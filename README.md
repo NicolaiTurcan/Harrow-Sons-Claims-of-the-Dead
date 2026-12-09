@@ -1,0 +1,51 @@
+# Harrow & Sons: Claims of the Dead
+
+An offline detective game set in 1890s Britain. You play Nathaniel Graves, an insurance
+investigator, and question suspects in free text or by voice. A local language model gives
+the characters their voices, while a deterministic engine decides what is true, what has been
+found and how the case ends.
+
+> Status: early development. Bootcamp capstone project, built with a later Steam release in mind.
+
+## Design in one line
+
+The language model is the characters' **voice**, not the game's **brain**: evidence, unlocked
+facts and endings are decided by plain Python rules, so the plot stays consistent, testable and
+spoiler-safe.
+
+## Requirements
+
+- [uv](https://docs.astral.sh/uv/) (installs the right Python by itself)
+- For development: [Ollama](https://ollama.com/) running locally. Release builds bundle their
+  own model server, so players don't need Ollama.
+
+## Quick start
+
+```bash
+uv sync
+uv run hs --version
+```
+
+## Development
+
+```bash
+uv run pre-commit install    # once per clone: ruff + pyright before every commit
+uv run ruff check --fix      # lint
+uv run ruff format           # format
+uv run pyright               # type check
+uv run pytest                # tests (offline: no GPU, network or model needed)
+```
+
+## License
+
+- **Source code** is MIT-licensed, see [LICENSE](LICENSE).
+- **Game content**, meaning cases, series and character data, lore, dialogue, art and audio,
+  is © 2026 Nicolai Turcan, all rights reserved. It may not be redistributed or sold.
+- Third-party models, libraries and fonts keep their own licenses, listed in
+  [CREDITS.md](CREDITS.md). Every one of them permits commercial use.
+
+## AI disclosure
+
+Character dialogue is generated during play by a local language model, within guardrails that
+keep it to the case's facts. Scene and portrait art was generated with local image models and
+selected and edited by hand.
