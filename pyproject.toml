@@ -13,6 +13,7 @@ classifiers = [
     "Topic :: Games/Entertainment",
 ]
 dependencies = [
+    "openai>=3.66.0",
     "platformdirs>=4.14.10",
     "pydantic>=2.14.4",
     "pyyaml>=6.0.4",

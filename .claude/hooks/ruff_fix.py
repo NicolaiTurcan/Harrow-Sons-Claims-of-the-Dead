@@ -24,8 +24,11 @@ def main() -> None:
     if path.suffix not in {".py", ".pyi"} or not path.resolve().is_relative_to(project):
         return
 
-    run_ruff(project, "format", "--force-exclude", str(path))
-    result = run_ruff(project, "check", "--fix", "--force-exclude", str(path))
+    # Relative path: on Windows the drive letter's case can differ between the path and the
+    # working directory, and then ruff stops applying per-file-ignores such as `tests/**`.
+    relative = str(path.resolve().relative_to(project))
+    run_ruff(project, "format", "--force-exclude", relative)
+    result = run_ruff(project, "check", "--fix", "--force-exclude", relative)
     if result.returncode != 0:
         details = (result.stdout + result.stderr).strip()
         reason = f"ruff left problems in {path} that need a manual fix:\n{details}"

@@ -44,6 +44,9 @@ Licenses of runtime dependencies are listed here when they are added with `uv ad
 | pydantic | MIT |
 | PyYAML | MIT |
 | platformdirs | MIT |
+| openai (client for the local model server; no cloud calls) | Apache-2.0 |
+| httpx2, httpcore2, idna | BSD-3-Clause |
+| anyio, h11, jiter, sniffio, truststore | MIT |
 
 ## Fonts
 
