@@ -155,7 +155,7 @@ def run_prototype(options: PrototypeOptions) -> None:
     def root() -> None:
         build_page(scene, llm, server, transcriber, options)
 
-    if native:
+    if native and sys.platform == "win32":
         app.native.start_args["gui"] = "edgechromium"  # never fall back to Internet Explorer
     ui.run(
         root,
@@ -203,6 +203,8 @@ def build_page(
                 field = ui.input(placeholder="Ask Molly something…").classes("grow")
                 mic = ui.button(icon="mic").props("round flat").tooltip("Hold to speak")
                 send_button = ui.button(icon="send").props("round flat")
+    for control in (field, send_button, mic):
+        control.disable()  # `prepare` enables them once the models can answer
 
     def show_hotspot(event: GenericEventArguments) -> None:
         element_id = str(event.args.get("element_id", ""))
@@ -296,6 +298,8 @@ def build_page(
             status.set_text(str(exc))
             status.classes(replace="text-xs text-red-400")
             return
+        field.enable()
+        send_button.enable()
         status.set_text("Loading the speech model…")
         try:
             await asyncio.to_thread(transcriber.load)
@@ -303,6 +307,7 @@ def build_page(
             status.set_text(str(exc))
             status.classes(replace="text-xs text-red-400")
             return
+        mic.enable()
         status.set_text("Ready.")
 
     picture.on("svg:pointerup", show_hotspot)

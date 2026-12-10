@@ -25,7 +25,7 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 | | Task | Status |
 |---|---|---|
 | [M] | Repository, uv, CI on Windows, Linux and macOS, ruff, pyright, pre-commit, Claude Code hooks and skills | ✅ |
-| [M] | **Technical prototype:** full-screen NiceGUI window → scene picture with clickable polygons → voice → whisper → input field → reply from Qwen 3.5 9B streamed through the OpenAI-compatible API (Ollama now, the same code against `llama-server` later). Checked on Windows and Linux | 🔶 |
+| [M] | **Technical prototype:** full-screen NiceGUI window → scene picture with clickable polygons → voice → whisper → input field → reply from Qwen 3.5 9B streamed through the OpenAI-compatible API (Ollama now, the same code against `llama-server` later). Checked on Windows and Linux | ✅ |
 | [M] | **Packaging check:** build the prototype into an exe together with `llama-server` and run it on a clean machine. If it does not build, we find out now, not in week 6 | ✅ |
 | [M] | Pydantic case schemas, condition language, case loader, i18n with English fallback | ⬜ |
 | [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case | ⬜ |
@@ -55,7 +55,12 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 - Packaging: `tools/build_exe.py` builds `dist/HarrowPrototype/` with PyInstaller (one folder,
   3.5 GB, almost all of it models). Tested in Windows Sandbox with no GPU and no network:
   the 4B model on the CPU answers in 0.5 s to the first words and 1.9 s for the whole reply.
-- 30 offline tests; ruff, pyright and CI are green.
+- Linux: the prototype runs in WSL Ubuntu 26.04 with a WebKitGTK window and the Linux build of
+  `llama-server`; the 4B model on the CPU answers in 0.6 s to the first words.
+- The input field and the buttons stay locked until the model can answer, so a question asked
+  while the model is still loading no longer fails.
+- 31 offline tests, among them the first test of the screen (NiceGUI's simulated user); ruff,
+  pyright and CI are green.
 
 ### Decisions
 
@@ -101,7 +106,7 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 | 6 | The same code works with `llama-server`; only the URL changes | ✅ |
 | 7 | The exe starts `llama-server` on a free port and stops it on exit, leaving no processes behind | ✅ also after a crash or a kill from Task Manager |
 | 8 | The exe runs in Windows Sandbox (4B on the CPU); response time recorded | ✅ first words 0.51 s, whole reply 1.85 s (Ryzen 7 3800XT, 8 cores) |
-| 9 | Window and streaming work in WSL Ubuntu | ⬜ |
+| 9 | Window and streaming work in WSL Ubuntu | ✅ WebKitGTK window, Linux `llama-server`, 4B on the CPU: first words 0.64 s, whole reply 2.87 s |
 | 10 | Schemas, condition language and loader are tested; `t()` falls back to English | ⬜ |
 | 11 | ruff, pyright, pytest and CI are green | ✅ |
 | 12 | Lore of the main case and the tutorial script are approved (may move to week 2) | ⬜ |
@@ -115,7 +120,14 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 - On a new machine the first long prompt on the GPU takes about 20 s while Vulkan compiles its
   shaders (once; the driver caches them). The game does it while loading, with the NPC's real
   prompt.
-- pywebview in WSLg needs GTK or Qt.
+- On Linux the window needs WebKitGTK and PyGObject from the system (`gir1.2-webkit2-4.1`,
+  `python3-gi`), so the Python environment must be built on the system Python. How the Linux
+  release ships them (Steam Runtime or a bundled Qt) is decided with the Linux builds.
+- On Linux a clean exit stops `llama-server`, but a killed game leaves it running: the Windows
+  job object has no Linux counterpart yet (`PR_SET_PDEATHSIG` would be one). Needed before the
+  Linux builds.
+- In WSL, Vulkan sees no GPU, so `llama-server` runs on the CPU there. This only matters for
+  testing; a real Linux machine with a GPU driver is not affected.
 - ComfyUI and Qwen do not fit into 10 GB of VRAM together. This only matters during
   development, because art is generated in advance.
 - SmartScreen warnings on an unsigned exe.
@@ -132,7 +144,7 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 3. Generate the study scene ✅
 4. `harrow.voice` and `hs prototype` ✅
 5. `llama-server`, exe and Windows Sandbox ✅
-6. WSL check ⬜
+6. WSL check ✅
 7. Schemas, conditions, loader, i18n ⬜
 8. Lore, between the other steps ⬜
 

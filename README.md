@@ -52,6 +52,19 @@ uv run hs prototype --gguf models/Qwen3.5-4B-Q4_K_M.gguf  # through the bundled 
 uv run python tools/build_exe.py                        # build dist/HarrowPrototype/
 ```
 
+On Linux (tested on Ubuntu 26.04 in WSL) the window needs WebKitGTK and PyGObject from the
+system, so build the environment on the system Python 3.14 with its packages visible:
+
+```bash
+sudo apt install gir1.2-webkit2-4.1 python3-gi libportaudio2
+uv venv --system-site-packages --python /usr/bin/python3
+uv sync
+uv run hs prototype --gguf models/Qwen3.5-4B-Q4_K_M.gguf --llama-server <path>/llama-server
+```
+
+Use the `bin-ubuntu-vulkan-x64` release of llama.cpp there. Inside WSL, point
+`UV_PROJECT_ENVIRONMENT` at a folder in the Linux home, so the Windows `.venv` stays untouched.
+
 ## License
 
 - **Source code** is MIT-licensed, see [LICENSE](LICENSE).
