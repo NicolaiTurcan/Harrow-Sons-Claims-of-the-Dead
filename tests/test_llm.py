@@ -70,7 +70,7 @@ async def test_unknown_model_error_says_how_to_pull_it() -> None:
         await collect(make_client(handler))
 
 
-async def test_warm_up_asks_for_one_token_without_thinking() -> None:
+async def test_warm_up_sends_the_npc_prompt_for_one_token_without_thinking() -> None:
     sent: list[dict[str, object]] = []
 
     def handler(request: httpx2.Request) -> httpx2.Response:
@@ -80,8 +80,11 @@ async def test_warm_up_asks_for_one_token_without_thinking() -> None:
         completion = {"id": "c1", "object": "chat.completion", "created": 0, "model": CONFIG.model}
         return httpx2.Response(200, json={**completion, "choices": [choice]})
 
-    await make_client(handler).warm_up()
+    await make_client(handler).warm_up([{"role": "system", "content": "You are Molly."}])
 
+    messages = sent[0]["messages"]
+    assert isinstance(messages, list)
+    assert messages[0] == {"role": "system", "content": "You are Molly."}
     assert sent[0]["max_tokens"] == 1
     assert sent[0]["reasoning_effort"] == "none"
 

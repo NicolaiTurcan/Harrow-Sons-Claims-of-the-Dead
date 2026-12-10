@@ -15,6 +15,8 @@ import numpy as np
 import numpy.typing as npt
 from pydantic import BaseModel, ConfigDict
 
+from harrow.paths import MODELS_DIR
+
 type Audio = npt.NDArray[np.float32]
 
 SAMPLE_RATE = 16_000  # whisper.cpp expects 16 kHz mono float32 samples
@@ -30,7 +32,7 @@ class VoiceConfig(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    model_file: Path = Path("models/ggml-small-q8_0.bin")
+    model_file: Path = MODELS_DIR / "ggml-small-q8_0.bin"
 
 
 class VoiceUnavailableError(Exception):

@@ -36,6 +36,7 @@ module-name = "harrow"
 [dependency-groups]
 dev = [
     "pre-commit>=4.7.0",
+    "pyinstaller>=6.22.3",
     "pyright[nodejs]>=1.1.414",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",

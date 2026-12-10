@@ -26,7 +26,7 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 |---|---|---|
 | [M] | Repository, uv, CI on Windows, Linux and macOS, ruff, pyright, pre-commit, Claude Code hooks and skills | ✅ |
 | [M] | **Technical prototype:** full-screen NiceGUI window → scene picture with clickable polygons → voice → whisper → input field → reply from Qwen 3.5 9B streamed through the OpenAI-compatible API (Ollama now, the same code against `llama-server` later). Checked on Windows and Linux | 🔶 |
-| [M] | **Packaging check:** build the prototype into an exe together with `llama-server` and run it on a clean machine. If it does not build, we find out now, not in week 6 | ⬜ |
+| [M] | **Packaging check:** build the prototype into an exe together with `llama-server` and run it on a clean machine. If it does not build, we find out now, not in week 6 | ✅ |
 | [M] | Pydantic case schemas, condition language, case loader, i18n with English fallback | ⬜ |
 | [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case | ⬜ |
 | [S] | Art style guide and first generations in ComfyUI | ✅ |
@@ -48,7 +48,14 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
   regenerated.
 - The first scene is generated and approved. Style: realistic oil painting in the manner of
   British painters of the 1890s.
-- 19 offline tests; ruff, pyright and CI are green.
+- `harrow.llama_server`: the game starts its own `llama-server` on a free local port with a
+  random API key, waits until the model is loaded and stops the server on exit. On Windows the
+  server is also stopped when the game crashes or is killed (job object). `hs prototype --gguf`
+  uses it; the packaged build always does.
+- Packaging: `tools/build_exe.py` builds `dist/HarrowPrototype/` with PyInstaller (one folder,
+  3.5 GB, almost all of it models). Tested in Windows Sandbox with no GPU and no network:
+  the 4B model on the CPU answers in 0.5 s to the first words and 1.9 s for the whole reply.
+- 30 offline tests; ruff, pyright and CI are green.
 
 ### Decisions
 
@@ -65,7 +72,9 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 9. Speech recognition uses **whisper.cpp (`pywhispercpp`, MIT) instead of `faster-whisper`**.
    `faster-whisper` depends on PyAV, whose wheels bundle FFmpeg with GPL codecs (x264, x265),
    which is not clear enough for a commercial game.
-10. Qwen's "thinking" mode is switched off: it costs seconds per line of dialogue.
+10. Qwen's "thinking" mode is switched off: it costs seconds per line of dialogue. The same
+    request field works in Ollama and `llama-server`; the bundled server also starts with
+    thinking off.
 11. Screen layout for week 4, decided after testing the prototype:
     - **Investigation** scenes have no chat. Clicking an object opens a pop-up with a close-up
       and a description. The player either keeps it in the notebook or puts it back.
@@ -74,19 +83,24 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
     - **Interrogation** scenes show the NPC painted into the scene at full height, with the
       dialogue box at the bottom of the screen. A portrait card in the dialogue box shows the
       NPC's emotion.
+12. Packaging uses PyInstaller in one-folder mode. Nuitka is dropped as the fallback: it is now
+    AGPL-3.0.
+13. The model server is llama.cpp b13146, Vulkan build, with Qwen 3.5 4B Q4_K_M in GGUF
+    (ggml-org, Apache-2.0). On Windows it needs the Microsoft Visual C++ Redistributable:
+    Steam installs it for the player, other builds ship Microsoft's installer.
 
 ### Acceptance criteria
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | `hs prototype` opens a full-screen window, F11 toggles it, `--browser` is the fallback | 🔶 browser mode works; without WebView2 the game falls back to the browser by itself. The native window is still to be checked |
+| 1 | `hs prototype` opens a full-screen window, F11 toggles it, `--browser` is the fallback | ✅ native window with WebView2; without it the game opens in the browser by itself (tested in Windows Sandbox) |
 | 2 | Hover highlights the glass, a click shows its description; polygons are stored as 0–1 fractions | ✅ |
 | 3 | Hold the mic button, release it, and the text (en/de) appears in the input field | ✅ English tested live; German not yet tested by voice |
 | 4 | The reply streams and time to first words is shown; works with 9B and 4B; `--lang de` answers in German | ✅ |
 | 5 | Model server off → a clear message, no crash | ✅ covered by tests |
-| 6 | The same code works with `llama-server`; only the URL changes | ⬜ |
-| 7 | The exe starts `llama-server` on a free port and stops it on exit, leaving no processes behind | ⬜ |
-| 8 | The exe runs in Windows Sandbox (4B on the CPU); response time recorded | ⬜ |
+| 6 | The same code works with `llama-server`; only the URL changes | ✅ |
+| 7 | The exe starts `llama-server` on a free port and stops it on exit, leaving no processes behind | ✅ also after a crash or a kill from Task Manager |
+| 8 | The exe runs in Windows Sandbox (4B on the CPU); response time recorded | ✅ first words 0.51 s, whole reply 1.85 s (Ryzen 7 3800XT, 8 cores) |
 | 9 | Window and streaming work in WSL Ubuntu | ⬜ |
 | 10 | Schemas, condition language and loader are tested; `t()` falls back to English | ⬜ |
 | 11 | ruff, pyright, pytest and CI are green | ✅ |
@@ -94,15 +108,22 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 
 ### Risks
 
-- Switching off Qwen's thinking works differently in Ollama and `llama-server`. Solved for
-  Ollama; still to check for `llama-server`.
 - Players on Windows 10 may lack Microsoft Edge WebView2, which the game window needs. The game
   falls back to the browser for now. The release will ship Microsoft's free WebView2
-  installer.
+  installer; the Standalone Installer is safer than the Bootstrapper, which once failed to
+  download during testing.
+- On a new machine the first long prompt on the GPU takes about 20 s while Vulkan compiles its
+  shaders (once; the driver caches them). The game does it while loading, with the NPC's real
+  prompt.
 - pywebview in WSLg needs GTK or Qt.
 - ComfyUI and Qwen do not fit into 10 GB of VRAM together. This only matters during
   development, because art is generated in advance.
-- Native libraries (whisper.cpp, ggml) inside the exe; SmartScreen warnings on an unsigned exe.
+- SmartScreen warnings on an unsigned exe.
+- The response time was measured on a fast 8-core CPU; weak laptops without a GPU will be
+  slower.
+
+Resolved in week 1: switching off thinking in `llama-server` (the same request field as in
+Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and PortAudio).
 
 ### Steps
 
@@ -110,7 +131,7 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 2. Dependencies and `harrow.llm` ✅
 3. Generate the study scene ✅
 4. `harrow.voice` and `hs prototype` ✅
-5. `llama-server`, exe and Windows Sandbox ⬜
+5. `llama-server`, exe and Windows Sandbox ✅
 6. WSL check ⬜
 7. Schemas, conditions, loader, i18n ⬜
 8. Lore, between the other steps ⬜

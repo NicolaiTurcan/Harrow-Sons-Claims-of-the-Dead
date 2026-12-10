@@ -36,6 +36,22 @@ uv run pyright               # type check
 uv run pytest                # tests (offline: no GPU, network or model needed)
 ```
 
+### Prototype and Windows build
+
+Model files go into `models/` (git-ignored):
+
+- `ggml-small-q8_0.bin` from https://huggingface.co/ggerganov/whisper.cpp
+- `Qwen3.5-4B-Q4_K_M.gguf` from https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF
+- `llama.cpp/`: the `bin-win-vulkan-x64` release from https://github.com/ggml-org/llama.cpp/releases,
+  plus its `LICENSE` and `licenses/LICENSE-jsonhpp`
+- `redist/vc_redist.x64.exe` from https://aka.ms/vs/17/release/vc_redist.x64.exe
+
+```bash
+uv run hs prototype                                     # through Ollama
+uv run hs prototype --gguf models/Qwen3.5-4B-Q4_K_M.gguf  # through the bundled llama-server
+uv run python tools/build_exe.py                        # build dist/HarrowPrototype/
+```
+
 ## License
 
 - **Source code** is MIT-licensed, see [LICENSE](LICENSE).

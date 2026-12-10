@@ -7,7 +7,7 @@ Every entry must allow commercial use. Check before adding; keep this file curre
 | Component | License | Source |
 |---|---|---|
 | Qwen3.5-9B (dialogue, `high` profile) | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-9B |
-| Qwen3.5-4B (dialogue, `lite` profile) | Apache-2.0 (check model card when adopted) | https://huggingface.co/Qwen |
+| Qwen3.5-4B, GGUF Q4_K_M (`Qwen3.5-4B-Q4_K_M.gguf`, dialogue, `lite` profile, bundled with `llama-server`) | Apache-2.0 | https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF (from https://huggingface.co/Qwen/Qwen3.5-4B) |
 | Embedding model | to choose: bge-m3 (MIT) or Qwen3-Embedding (Apache-2.0) | |
 | Whisper small, ggml q8_0 (`ggml-small-q8_0.bin`, speech recognition) | MIT | https://huggingface.co/ggerganov/whisper.cpp |
 
@@ -32,8 +32,13 @@ Not allowed (non-commercial): FLUX.2 [klein] 9B, FLUX.1/FLUX.2 [dev], FLUX Konte
 
 | Component | License |
 |---|---|
-| llama.cpp server (bundled in release builds) | MIT |
+| llama.cpp `llama-server`, release b13146, Windows Vulkan build (bundled; ships its `LICENSE`) | MIT; bundles nlohmann/json (MIT, `LICENSE-jsonhpp`) |
+| LLVM OpenMP runtime `libomp.dll` (part of the llama.cpp Windows build) | Apache-2.0 WITH LLVM-exception (`LICENSE-LLVM-OpenMP`) |
+| Microsoft Visual C++ 2015-2022 Redistributable (x64), needed by `llama-server` on Windows; Steam installs it, other builds ship Microsoft's installer in `redist/` | Microsoft redistributable, free to ship with applications |
 | Ollama (development only) | MIT |
+
+`vulkan-1.dll` comes with the player's graphics driver and is not shipped. Without it
+`llama-server` runs on the CPU.
 
 ## Python libraries
 
@@ -64,7 +69,19 @@ Not used: `faster-whisper`. It depends on PyAV, whose wheels bundle FFmpeg built
 x265 (GPL), which is unclear for a commercial game.
 
 Game window on Windows: Microsoft Edge WebView2 Runtime (Microsoft, free to redistribute with
-the Evergreen Bootstrapper). Windows 11 ships it.
+the Evergreen Bootstrapper or the Evergreen Standalone Installer). Windows 11 ships it. Without
+it the game opens in the web browser.
+
+## Build tools (not shipped, except where noted)
+
+| Tool | License |
+|---|---|
+| PyInstaller (packs the game into an executable; its bootloader is in the build) | GPL-2.0-or-later with an exception that allows distributing the built program under any license, commercial included |
+| pyinstaller-hooks-contrib (its runtime hooks are in the build) | runtime hooks Apache-2.0; the rest GPL-2.0-or-later, build time only |
+| altgraph, pefile, setuptools | MIT |
+| pywin32-ctypes | BSD-3-Clause |
+
+Not used: Nuitka. It is AGPL-3.0, which is unclear for a commercial game.
 
 ## Fonts
 

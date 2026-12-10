@@ -5,6 +5,7 @@ the real game screen comes in week 4.
 """
 
 import asyncio
+import atexit
 import struct
 import sys
 import time
@@ -15,6 +16,7 @@ from nicegui import app, ui
 from nicegui.events import GenericEventArguments, KeyEventArguments
 from openai.types.chat import ChatCompletionMessageParam
 
+from harrow.llama_server import LlamaServer, LlamaServerConfig
 from harrow.llm import LLMClient, LLMConfig, LLMUnavailableError
 from harrow.scene import Scene, hotspots_svg, load_scene
 from harrow.voice import Recorder, Transcriber, VoiceConfig, VoiceUnavailableError
@@ -24,7 +26,7 @@ LANGUAGES = {"en": "English", "de": "German"}
 WEBVIEW2_MISSING = (
     "The game window needs Microsoft Edge WebView2, which is not installed. "
     "Opening the prototype in your web browser instead. Get WebView2 (free) from "
-    "https://developer.microsoft.com/microsoft-edge/webview2/ (Evergreen Bootstrapper)."
+    "https://developer.microsoft.com/microsoft-edge/webview2/ (Evergreen Standalone Installer)."
 )
 
 NPC_NAME = "Molly Pascoe, housemaid"
@@ -74,6 +76,7 @@ class PrototypeOptions:
     voice: VoiceConfig
     language: str
     browser: bool
+    server: LlamaServerConfig | None = None  # None: use the server at `llm.base_url` (Ollama)
 
 
 def png_size(path: Path) -> tuple[int, int]:
@@ -108,16 +111,41 @@ def webview2_installed() -> bool:
         try:
             with winreg.OpenKey(hive, key) as opened:
                 version = str(winreg.QueryValueEx(opened, "pv")[0])
+                try:
+                    location = str(winreg.QueryValueEx(opened, "location")[0])
+                except OSError:
+                    location = None
         except OSError:
             continue
-        if any(part.strip("0") for part in version.split(".")):  # an uninstall leaves 0.0.0.0
+        if webview2_present(version, location):
             return True
     return False
 
 
+def webview2_present(version: str, location: str | None) -> bool:
+    """Whether a WebView2 registry entry points at a runtime that is really there.
+
+    An uninstall leaves version 0.0.0.0 behind, and a fresh Windows Sandbox has the entry
+    without the files, so the program file itself is checked when the entry says where it is.
+    """
+    if not any(part.strip("0") for part in version.split(".")):
+        return False
+    if location is None:
+        return True
+    return (Path(location) / version / "msedgewebview2.exe").is_file()
+
+
 def run_prototype(options: PrototypeOptions) -> None:
+    """Open the prototype window; raises `LLMUnavailableError` if llama-server cannot start."""
     scene = load_scene(options.scene_file)
-    llm = LLMClient(options.llm)
+    server = None
+    llm_config = options.llm
+    if options.server is not None:
+        server = LlamaServer(options.server)
+        server.start()
+        atexit.register(server.stop)
+        llm_config = server.llm_config()
+    llm = LLMClient(llm_config)
     transcriber = Transcriber(options.voice)
     native = not options.browser
     if native and not webview2_installed():
@@ -125,7 +153,7 @@ def run_prototype(options: PrototypeOptions) -> None:
         native = False
 
     def root() -> None:
-        build_page(scene, llm, transcriber, options)
+        build_page(scene, llm, server, transcriber, options)
 
     if native:
         app.native.start_args["gui"] = "edgechromium"  # never fall back to Internet Explorer
@@ -142,7 +170,11 @@ def run_prototype(options: PrototypeOptions) -> None:
 
 
 def build_page(
-    scene: Scene, llm: LLMClient, transcriber: Transcriber, options: PrototypeOptions
+    scene: Scene,
+    llm: LLMClient,
+    server: LlamaServer | None,
+    transcriber: Transcriber,
+    options: PrototypeOptions,
 ) -> None:
     history = npc_messages(options.language)
     recorder = Recorder()
@@ -220,7 +252,7 @@ def build_page(
         total = time.perf_counter() - started
         status.set_text(
             f"First words after {first_words or total:.2f} s, whole reply {total:.2f} s "
-            f"({options.llm.model}, {LANGUAGES[options.language]})"
+            f"({llm.config.model}, {LANGUAGES[options.language]})"
         )
 
     def start_listening() -> None:
@@ -253,10 +285,13 @@ def build_page(
             app.native.main_window.toggle_fullscreen()
 
     async def prepare() -> None:
-        status.set_text(f"Loading {options.llm.model}…")
         try:
+            if server is not None:
+                status.set_text("Starting the model server…")
+                await server.wait_until_ready()
+            status.set_text(f"Loading {llm.config.model}…")
             await llm.ensure_ready()
-            await llm.warm_up()
+            await llm.warm_up(history)
         except LLMUnavailableError as exc:
             status.set_text(str(exc))
             status.classes(replace="text-xs text-red-400")

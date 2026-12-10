@@ -21,6 +21,7 @@ class LLMConfig(BaseModel):
 
     base_url: str = OLLAMA_URL
     model: str = "qwen3.5:9b"
+    api_key: str = "local"  # Ollama ignores it; the bundled llama-server gets a random one
     temperature: float = 0.7
     top_p: float = 0.8
     max_tokens: int = 512
@@ -39,7 +40,7 @@ class LLMClient:
         self.config = config
         self._client = openai.AsyncOpenAI(
             base_url=config.base_url,
-            api_key="local",  # Local servers ignore the key; the SDK refuses to run without one.
+            api_key=config.api_key,
             timeout=httpx2.Timeout(config.read_timeout, connect=config.connect_timeout),
             max_retries=0,
             http_client=http_client,
@@ -54,15 +55,17 @@ class LLMClient:
         if self.config.model not in served:
             raise LLMUnavailableError(self._missing_model_message())
 
-    async def warm_up(self) -> None:
-        """Ask for a single token, so the server loads the model before the player speaks.
+    async def warm_up(self, messages: Sequence[ChatCompletionMessageParam]) -> None:
+        """Ask for a single token, so the slow first request happens before the player speaks.
 
-        The first request after start-up waits for the model to load (about 5 s for 9B).
+        The first request waits for the model to load (about 5 s for 9B in Ollama), and on a
+        new machine for the GPU to compile its shaders (about 20 s with llama-server on
+        Vulkan). Sending the NPC's real prompt also leaves it in the server's prompt cache.
         """
         try:
             await self._client.chat.completions.create(
                 model=self.config.model,
-                messages=[{"role": "user", "content": "Hello"}],
+                messages=[*messages, {"role": "user", "content": "Hello"}],
                 max_tokens=1,
                 reasoning_effort="none",
             )
