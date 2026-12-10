@@ -13,10 +13,14 @@ classifiers = [
     "Topic :: Games/Entertainment",
 ]
 dependencies = [
+    "nicegui>=4.1.0",
     "openai>=3.66.0",
     "platformdirs>=4.14.10",
     "pydantic>=2.14.4",
+    "pywebview>=6.2.1",
+    "pywhispercpp>=1.5.1",
     "pyyaml>=6.0.4",
+    "sounddevice>=0.5.6",
 ]
 
 [project.scripts]
@@ -84,7 +88,7 @@ ban-relative-imports = "all"
 
 # ---------------------------------------------------------------- pyright
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "tools"]
 pythonVersion = "3.14"
 venvPath = "."
 venv = ".venv"

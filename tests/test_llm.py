@@ -70,6 +70,22 @@ async def test_unknown_model_error_says_how_to_pull_it() -> None:
         await collect(make_client(handler))
 
 
+async def test_warm_up_asks_for_one_token_without_thinking() -> None:
+    sent: list[dict[str, object]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        message = {"role": "assistant", "content": "Hi"}
+        choice = {"index": 0, "message": message, "finish_reason": "length"}
+        completion = {"id": "c1", "object": "chat.completion", "created": 0, "model": CONFIG.model}
+        return httpx2.Response(200, json={**completion, "choices": [choice]})
+
+    await make_client(handler).warm_up()
+
+    assert sent[0]["max_tokens"] == 1
+    assert sent[0]["reasoning_effort"] == "none"
+
+
 @pytest.mark.parametrize(
     ("served", "ready"),
     [(["qwen3.5:9b", "qwen3.5:4b"], True), (["qwen3.5:9b"], False)],

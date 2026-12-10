@@ -54,6 +54,21 @@ class LLMClient:
         if self.config.model not in served:
             raise LLMUnavailableError(self._missing_model_message())
 
+    async def warm_up(self) -> None:
+        """Ask for a single token, so the server loads the model before the player speaks.
+
+        The first request after start-up waits for the model to load (about 5 s for 9B).
+        """
+        try:
+            await self._client.chat.completions.create(
+                model=self.config.model,
+                messages=[{"role": "user", "content": "Hello"}],
+                max_tokens=1,
+                reasoning_effort="none",
+            )
+        except (openai.APIError, httpx2.TransportError) as exc:
+            raise self._unavailable(exc) from exc
+
     async def stream_reply(
         self, messages: Sequence[ChatCompletionMessageParam]
     ) -> AsyncIterator[str]:

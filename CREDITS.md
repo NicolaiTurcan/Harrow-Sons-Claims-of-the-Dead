@@ -9,7 +9,7 @@ Every entry must allow commercial use. Check before adding; keep this file curre
 | Qwen3.5-9B (dialogue, `high` profile) | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-9B |
 | Qwen3.5-4B (dialogue, `lite` profile) | Apache-2.0 (check model card when adopted) | https://huggingface.co/Qwen |
 | Embedding model | to choose: bge-m3 (MIT) or Qwen3-Embedding (Apache-2.0) | |
-| Speech recognition (faster-whisper, Whisper weights) | MIT | https://github.com/SYSTRAN/faster-whisper |
+| Whisper small, ggml q8_0 (`ggml-small-q8_0.bin`, speech recognition) | MIT | https://huggingface.co/ggerganov/whisper.cpp |
 
 ## Models used to create art (not shipped)
 
@@ -47,6 +47,24 @@ Licenses of runtime dependencies are listed here when they are added with `uv ad
 | openai (client for the local model server; no cloud calls) | Apache-2.0 |
 | httpx2, httpcore2, idna | BSD-3-Clause |
 | anyio, h11, jiter, sniffio, truststore | MIT |
+| pywhispercpp (speech recognition; bundles whisper.cpp and ggml, both MIT, and the redistributable MSVC runtime DLLs) | MIT |
+| sounddevice (microphone; bundles PortAudio, MIT, on Windows and macOS) | MIT |
+| numpy | BSD-3-Clause (bundled parts: 0BSD, MIT, Zlib, CC0-1.0) |
+| nicegui, fastapi, python-socketio, python-engineio, httptools, ifaddr, markdown2, simple-websocket, wsproto, watchfiles, annotated-doc, annotated-types, attrs, charset-normalizer, urllib3, typing-inspection, bottle, proxy_tools, pythonnet, clr_loader, uvloop (Linux/macOS), qtpy (Linux), pyobjc (macOS) | MIT |
+| cffi | MIT-0 |
+| pywebview, starlette, uvicorn, websockets, jinja2, markupsafe, itsdangerous, python-dotenv, tinycss2, webencodings, click, colorama, pycparser | BSD-3-Clause |
+| pygments | BSD-2-Clause |
+| packaging | Apache-2.0 OR BSD-2-Clause |
+| aiohttp (Apache-2.0 AND MIT), aiofiles, aiosignal, frozenlist, multidict, propcache, yarl, python-multipart, opentelemetry-api, requests | Apache-2.0 |
+| aiohappyeyeballs, typing-extensions | PSF-2.0 |
+| certifi, bidict, orjson (also Apache-2.0 OR MIT), tqdm (also MIT) | MPL-2.0, used unmodified |
+| docutils | Public domain and BSD-2-Clause (its GPL part, an Emacs mode, is not in the Python package) |
+
+Not used: `faster-whisper`. It depends on PyAV, whose wheels bundle FFmpeg built with x264 and
+x265 (GPL), which is unclear for a commercial game.
+
+Game window on Windows: Microsoft Edge WebView2 Runtime (Microsoft, free to redistribute with
+the Evergreen Bootstrapper). Windows 11 ships it.
 
 ## Fonts
 

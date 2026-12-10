@@ -23,6 +23,7 @@ htmlcov/
 PLAN.md
 
 # Model weights and runtime data
+models/
 *.gguf
 *.safetensors
 *.sqlite

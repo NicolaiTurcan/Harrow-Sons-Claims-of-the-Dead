@@ -1,0 +1,65 @@
+# Every generated asset: how to make it again and which candidate was chosen.
+# Generate candidates:  uv run python tools/gen_assets.py <asset_id>
+# Style rules and sizes: art/STYLE_GUIDE.md
+
+style_prefix: >-
+  Realistic Victorian oil painting, academic realism like late 19th-century British genre painting, detailed brushwork, dramatic chiaroscuro, cold grey daylight against warm oil-lamp glow, 1890s England, moody, atmospheric, the painting fills the whole frame edge to edge, no text, no lettering, no signature, no monogram, no watermark
+
+workflows:
+  z_image_turbo:
+    file: art/workflows/z_image_turbo_t2i.json  # transcribed from ComfyUI template image_z_image_turbo
+    prompt_node: "27"
+    seed_node: "3"
+    size_nodes: ["13"]
+    output_node: "9"
+  flux2_klein_4b:
+    file: art/workflows/flux2_klein_4b_t2i.json  # transcribed from template image_flux2_klein_text_to_image (4B distilled)
+    prompt_node: "74"
+    seed_node: "73"
+    seed_input: noise_seed
+    size_nodes: ["62", "66"]
+    output_node: "9"
+  flux2_klein_4b_edit:
+    file: art/workflows/flux2_klein_4b_edit.json  # transcribed from template image_flux2_klein_image_edit_4b_distilled
+    prompt_node: "74"
+    seed_node: "73"
+    seed_input: noise_seed
+    image_node: "76"
+    megapixels_node: "80"
+    output_node: "9"
+    style_prefix: false  # the prompt is an edit instruction; the style comes from the source image
+  z_image_turbo_inpaint:
+    file: art/workflows/z_image_turbo_inpaint.json  # Z-Image t2i plus a soft rectangular repaint mask
+    prompt_node: "27"
+    seed_node: "3"
+    size_nodes: ["41"]
+    image_node: "76"
+    mask_size_node: "42"
+    mask_position_node: "43"
+    output_node: "9"
+
+assets:
+  greyhallow_study:
+    workflow: z_image_turbo
+    width: 1920
+    height: 1088
+    output: cases/01_greyhallow/assets/scenes/study.png
+    chosen_seed: 1621447419
+    prompt: >-
+      The study on the first floor of Wrenfield House, a large and wealthy Victorian manor on the
+      Cornish coast, grey early morning in November 1891. Dark oak panelling below dark green
+      patterned wallpaper, a framed landscape painting on the wall. The room is lit only by an oil
+      lamp on the desk and grey storm light from the window. Bookshelves with leather-bound ledgers
+      on the left. In the middle of the room stands a heavy mahogany pedestal desk with brass
+      drawer handles. Behind it, in a single leather wingback armchair, sits the dead master of the
+      house, an elderly grey-bearded gentleman in a black frock coat: eyes closed, head fallen
+      heavily sideways onto his shoulder, mouth slack, his hands lying still on the desk, away from
+      the pen. Beside his right hand stands a cut-crystal brandy glass with a little brandy and
+      dark sediment at the bottom, and next to it a small empty brown glass medicine vial with its
+      cork. A letter and a pen lie on the desk. Behind the desk, a tall sash window streaked with
+      rain looks out over the stormy grey sea far below. On the right wall is a wide doorway with
+      a dark oak frame. Its heavy panelled oak door, as wide as the doorway, has been forced open
+      and swung all the way back against the inner wall of the study. Through the empty doorway
+      a dim interior corridor of the house is visible: dark green wallpaper, dark wainscoting and
+      a long red carpet runner. Wooden splinters from the broken lock lie on the floorboards at
+      the threshold.
