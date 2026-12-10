@@ -1,0 +1,19 @@
+scene: pantry
+persona: The widow, cold and quick, who answers a question with a question.
+pressure: 10
+facts:
+  - id: bought_poison
+    unlock:
+      all:
+        - presented: {evidence: receipt, npc: widow}
+        - pressure: {npc: widow, gte: 50}
+    knowledge: You bought the arsenic in town, for the rats, or so you told the chemist.
+    effects:
+      - set_flag: widow_confessed
+deals:
+  - id: quiet_settlement
+    offered_when: {flag: widow_confessed}
+    on_accept:
+      - set_flag: settlement_accepted
+    on_decline:
+      - pressure: {npc: widow, add: 20}

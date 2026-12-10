@@ -1,0 +1,5 @@
+# A tiny made-up case for tests: every condition, effect and file kind appears at least once.
+id: manor
+languages: [en, de]
+start_scene: library
+clock: {start: "08:00", end: "day 2, 12:00"}

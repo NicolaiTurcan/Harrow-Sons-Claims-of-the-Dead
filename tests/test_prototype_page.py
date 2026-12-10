@@ -7,14 +7,15 @@ import pytest
 from nicegui import ui
 from nicegui.testing.user_simulation import user_simulation
 
+from harrow.engine.cases.loader import load_case
+from harrow.i18n import use_case
 from harrow.llm import LLMClient, LLMConfig
 from harrow.prototype import PrototypeOptions, build_page
-from harrow.scene import load_scene
 from harrow.voice import Transcriber, VoiceConfig
 
 pytestmark = pytest.mark.anyio
 
-STUDY = Path(__file__).parents[1] / "cases" / "01_greyhallow" / "scenes" / "study.yaml"
+GREYHALLOW = Path(__file__).parents[1] / "cases" / "01_greyhallow"
 CONFIG = LLMConfig(base_url="http://model.test/v1", model="qwen3.5:4b")
 
 MODELS = {"object": "list", "data": [{"id": CONFIG.model, "object": "model", "created": 0}]}
@@ -56,12 +57,13 @@ async def test_player_can_ask_only_once_the_model_is_ready() -> None:
     llm = slowly_loading_server(loaded)
     transcriber = Transcriber(VoiceConfig(), load_model=lambda _: SilentWhisper())
     options = PrototypeOptions(
-        scene_file=STUDY, llm=CONFIG, voice=VoiceConfig(), language="en", browser=True
+        case_folder=GREYHALLOW, llm=CONFIG, voice=VoiceConfig(), language="en", browser=True
     )
-    scene = load_scene(STUDY)
+    case = load_case(GREYHALLOW)
+    use_case(case)
 
     def page() -> None:
-        build_page(scene, llm, None, transcriber, options)
+        build_page("study", case.scenes["study"], llm, None, transcriber, options)
 
     async with user_simulation(page) as user:
         await user.open("/")

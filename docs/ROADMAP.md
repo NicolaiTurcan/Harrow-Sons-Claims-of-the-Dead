@@ -27,7 +27,7 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 | [M] | Repository, uv, CI on Windows, Linux and macOS, ruff, pyright, pre-commit, Claude Code hooks and skills | ✅ |
 | [M] | **Technical prototype:** full-screen NiceGUI window → scene picture with clickable polygons → voice → whisper → input field → reply from Qwen 3.5 9B streamed through the OpenAI-compatible API (Ollama now, the same code against `llama-server` later). Checked on Windows and Linux | ✅ |
 | [M] | **Packaging check:** build the prototype into an exe together with `llama-server` and run it on a clean machine. If it does not build, we find out now, not in week 6 | ✅ |
-| [M] | Pydantic case schemas, condition language, case loader, i18n with English fallback | ⬜ |
+| [M] | Pydantic case schemas, condition language, case loader, i18n with English fallback | ✅ |
 | [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case | ⬜ |
 | [S] | Art style guide and first generations in ComfyUI | ✅ |
 
@@ -59,7 +59,14 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
   `llama-server`; the 4B model on the CPU answers in 0.6 s to the first words.
 - The input field and the buttons stay locked until the model can answer, so a question asked
   while the model is still loading no longer fails.
-- 31 offline tests, among them the first test of the screen (NiceGUI's simulated user); ruff,
+- Case format (`harrow.engine`): Pydantic schemas for every file of a case folder, the
+  condition language, effects, an immutable `CaseState`, and the choice of ending. The loader
+  reports every mistake at once, with the file and the place in it; `hs validate-case` prints
+  them, or how complete each translation is. A small made-up case in `tests/cases/manor`
+  exercises every part; the study of Greyhallow is the first real scene in the new format.
+- i18n: one catalog for the interface (`locales/`) and the open case, `t()` with English as the
+  fallback. The prototype's texts all come through it, and `--lang de` shows a German interface.
+- 114 offline tests, among them the first test of the screen (NiceGUI's simulated user); ruff,
   pyright and CI are green.
 
 ### Decisions
@@ -93,6 +100,23 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 13. The model server is llama.cpp b13146, Vulkan build, with Qwen 3.5 4B Q4_K_M in GGUF
     (ggml-org, Apache-2.0). On Windows it needs the Microsoft Visual C++ Redistributable:
     Steam installs it for the player, other builds ship Microsoft's installer.
+14. Case format, decided before step 7:
+    - Logic files hold only ids, conditions and effects. Every player-visible text lives in
+      `i18n/<lang>/` as nested YAML that mirrors the case. An NPC fact has two texts:
+      `knowledge` (English, for the model only) and a translated notebook entry.
+    - Conditions: `flag`, `evidence` (in the notebook), `presented` (shown to an NPC),
+      `trust` and `pressure` (always with `npc`, bounds inclusive), `time`, `visited`,
+      `accused` and `cited` (the final accusation), `all`, `any`, `not`, `always`.
+    - Time is written `"09:30"` on the first day and `"day 2, 08:00"` after it: the storm cuts
+      the island off for about 36 hours.
+    - Effects: only `set_flag` and shifts of trust or pressure, kept within 0–100. New scenes
+      and objects appear through `available_when`. Flags are not declared: a flag exists
+      where an effect sets it, and a condition on a flag nothing sets is an error.
+    - Endings are checked in order and the last one must be `always`. Deals live in the NPC
+      file with `on_accept` / `on_decline` effects; the pause for the player's choice comes
+      with the graph in week 2.
+    - Cases are written by the developer only, so there is no format version. Player-made
+      cases are out of scope until after the defence.
 
 ### Acceptance criteria
 
@@ -107,7 +131,7 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 | 7 | The exe starts `llama-server` on a free port and stops it on exit, leaving no processes behind | ✅ also after a crash or a kill from Task Manager |
 | 8 | The exe runs in Windows Sandbox (4B on the CPU); response time recorded | ✅ first words 0.51 s, whole reply 1.85 s (Ryzen 7 3800XT, 8 cores) |
 | 9 | Window and streaming work in WSL Ubuntu | ✅ WebKitGTK window, Linux `llama-server`, 4B on the CPU: first words 0.64 s, whole reply 2.87 s |
-| 10 | Schemas, condition language and loader are tested; `t()` falls back to English | ⬜ |
+| 10 | Schemas, condition language and loader are tested; `t()` falls back to English | ✅ every condition and mistake kind has a test; `validate-case` passes for Greyhallow |
 | 11 | ruff, pyright, pytest and CI are green | ✅ |
 | 12 | Lore of the main case and the tutorial script are approved (may move to week 2) | ⬜ |
 
@@ -145,7 +169,7 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 4. `harrow.voice` and `hs prototype` ✅
 5. `llama-server`, exe and Windows Sandbox ✅
 6. WSL check ✅
-7. Schemas, conditions, loader, i18n ⬜
+7. Schemas, conditions, loader, i18n ✅
 8. Lore, between the other steps ⬜
 
 ## Week 2: game engine and content
@@ -189,6 +213,7 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 |---|---|---|
 | [M] | Adversarial and other datasets, deepeval, a calibrated LLM judge, `EVAL_REPORT.md` | ⬜ |
 | [M] | German localisation: UI, strings and NPC sheets for both cases (lore stays English); LLM judge for German quality | ⬜ |
+| [M] | `hs validate-case --strict`: fails when a language listed in `case.yaml` is not fully translated; CI runs it for every case, so no incomplete translation reaches a release. Without `--strict` it only reports, as now | ⬜ |
 | [M] | Telemetry (events, OpenTelemetry, JSONL) and in-game dashboard: Case Report, Under the Hood, spoiler-free Progress | ⬜ |
 | [S] | Bot player; click heat map | ⬜ |
 

@@ -1,0 +1,14 @@
+image: ../pictures/library.png
+hotspots:
+  - id: decanter
+    polygon: [[0.1, 0.1], [0.2, 0.1], [0.2, 0.3]]
+    evidence: poisoned_decanter
+  - id: rug
+    polygon: [[0.5, 0.5], [0.6, 0.5], [0.6, 0.6]]
+  - id: drawer
+    polygon: [[0.7, 0.1], [0.8, 0.1], [0.8, 0.2]]
+    available_when: {flag: found_key}
+    evidence: receipt
+  - id: candle
+    polygon: [[0.3, 0.7], [0.4, 0.7], [0.4, 0.8]]
+    available_when: {time: {before: "day 2, 06:00"}}

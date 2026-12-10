@@ -23,3 +23,4 @@ def game_dir() -> Path:
 GAME_DIR = game_dir()
 MODELS_DIR = GAME_DIR / "models"
 CASES_DIR = GAME_DIR / "cases"
+LOCALES_DIR = GAME_DIR / "locales"

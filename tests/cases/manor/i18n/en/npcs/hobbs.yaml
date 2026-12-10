@@ -1,0 +1,8 @@
+name: Hobbs
+role: butler
+examples: |
+  "Very good, sir."
+  "I could not say, sir."
+facts:
+  served_brandy: {notebook: Hobbs served the brandy at ten.}
+  saw_widow: {notebook: Hobbs saw the widow leave the library at midnight.}

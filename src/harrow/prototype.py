@@ -16,9 +16,11 @@ from nicegui import app, ui
 from nicegui.events import GenericEventArguments, KeyEventArguments
 from openai.types.chat import ChatCompletionMessageParam
 
+from harrow.engine.cases.loader import load_case
+from harrow.engine.cases.schema import Scene
+from harrow.i18n import set_language, t, use_case
 from harrow.llama_server import LlamaServer, LlamaServerConfig
 from harrow.llm import LLMClient, LLMConfig, LLMUnavailableError
-from harrow.scene import Scene, hotspots_svg, load_scene
 from harrow.voice import Recorder, Transcriber, VoiceConfig, VoiceUnavailableError
 
 LANGUAGES = {"en": "English", "de": "German"}
@@ -30,6 +32,7 @@ WEBVIEW2_MISSING = (
 )
 
 NPC_NAME = "Molly Pascoe, housemaid"
+NPC_CALLED = "Molly"
 NPC_PROMPT = """\
 You are Molly Pascoe, nineteen, housemaid at Wrenfield House on the island of Greyhallow,
 Cornwall, on the morning of 15 November 1891. You are speaking to an insurance investigator
@@ -71,7 +74,7 @@ HOTSPOT_CSS = """
 
 @dataclass(frozen=True)
 class PrototypeOptions:
-    scene_file: Path
+    case_folder: Path
     llm: LLMConfig
     voice: VoiceConfig
     language: str
@@ -85,6 +88,23 @@ def png_size(path: Path) -> tuple[int, int]:
         header = file.read(24)
     width, height = struct.unpack(">II", header[16:24])
     return width, height
+
+
+def hotspots_svg(scene: Scene) -> str:
+    """SVG layer with one polygon per hotspot, drawn over the picture.
+
+    The nested `viewBox="0 0 1 1"` stretches over the whole picture, so polygon points stay in
+    the same 0..1 fractions as in the scene file.
+    """
+    polygons = "".join(
+        f'<polygon id="hotspot-{h.id}" class="hotspot" '
+        f'points="{" ".join(f"{x},{y}" for x, y in h.polygon)}" />'
+        for h in scene.hotspots
+    )
+    return (
+        '<svg x="0" y="0" width="100%" height="100%" viewBox="0 0 1 1" '
+        f'preserveAspectRatio="none">{polygons}</svg>'
+    )
 
 
 def npc_messages(language: str) -> list[ChatCompletionMessageParam]:
@@ -137,7 +157,11 @@ def webview2_present(version: str, location: str | None) -> bool:
 
 def run_prototype(options: PrototypeOptions) -> None:
     """Open the prototype window; raises `LLMUnavailableError` if llama-server cannot start."""
-    scene = load_scene(options.scene_file)
+    case = load_case(options.case_folder)
+    use_case(case)
+    set_language(options.language)
+    scene_id = case.manifest.start_scene
+    scene = case.scenes[scene_id]
     server = None
     llm_config = options.llm
     if options.server is not None:
@@ -153,14 +177,14 @@ def run_prototype(options: PrototypeOptions) -> None:
         native = False
 
     def root() -> None:
-        build_page(scene, llm, server, transcriber, options)
+        build_page(scene_id, scene, llm, server, transcriber, options)
 
     if native and sys.platform == "win32":
         app.native.start_args["gui"] = "edgechromium"  # never fall back to Internet Explorer
     ui.run(
         root,
         host="127.0.0.1",  # NiceGUI's browser mode would otherwise listen on the whole network
-        title="Harrow & Sons — prototype",
+        title=t("ui.prototype.window_title"),
         dark=True,
         native=native,
         fullscreen=native,
@@ -170,6 +194,7 @@ def run_prototype(options: PrototypeOptions) -> None:
 
 
 def build_page(
+    scene_id: str,
     scene: Scene,
     llm: LLMClient,
     server: LlamaServer | None,
@@ -188,20 +213,21 @@ def build_page(
             picture.style(f"width: min(100%, calc(100vh * {width} / {height}))")
 
         with ui.column().classes("w-[26rem] h-full p-4 gap-3 bg-stone-900 no-wrap"):
-            ui.label("Wrenfield House — the study").classes("text-xl text-amber-200")
+            ui.label(t(f"case.scenes.{scene_id}.title")).classes("text-xl text-amber-200")
             with ui.card().classes("w-full bg-stone-800"):
-                object_name = ui.label("Look around").classes("text-amber-100 font-bold")
-                object_text = ui.label(
-                    "Move the mouse over the picture and click whatever catches your eye."
-                ).classes("text-stone-300")
+                object_name = ui.label(t("ui.prototype.look_around"))
+                object_name.classes("text-amber-100 font-bold")
+                object_text = ui.label(t("ui.prototype.look_hint")).classes("text-stone-300")
             ui.separator()
-            ui.label(f"Talking to {NPC_NAME}").classes("text-stone-400")
+            ui.label(t("ui.prototype.talking_to", name=NPC_NAME)).classes("text-stone-400")
             with ui.scroll_area().classes("w-full grow bg-stone-950 rounded") as chat_area:
                 chat = ui.column().classes("w-full gap-2")
             status = ui.label("").classes("text-xs text-stone-400")
             with ui.row().classes("w-full no-wrap items-center"):
-                field = ui.input(placeholder="Ask Molly something…").classes("grow")
-                mic = ui.button(icon="mic").props("round flat").tooltip("Hold to speak")
+                field = ui.input(placeholder=t("ui.prototype.ask", name=NPC_CALLED))
+                field.classes("grow")
+                mic = ui.button(icon="mic").props("round flat")
+                mic.tooltip(t("ui.prototype.hold_to_speak"))
                 send_button = ui.button(icon="send").props("round flat")
     for control in (field, send_button, mic):
         control.disable()  # `prepare` enables them once the models can answer
@@ -210,8 +236,9 @@ def build_page(
         element_id = str(event.args.get("element_id", ""))
         hotspot = scene.hotspot(element_id.removeprefix("hotspot-"))
         if hotspot is not None:
-            object_name.set_text(hotspot.name)
-            object_text.set_text(hotspot.description)
+            key = f"case.scenes.{scene_id}.hotspots.{hotspot.id}"
+            object_name.set_text(t(f"{key}.name"))
+            object_text.set_text(t(f"{key}.description"))
 
     def add_line(speaker: str, text: str, color: str) -> ui.label:
         with chat:
@@ -230,7 +257,7 @@ def build_page(
         answering = True
         field.set_value("")
         send_button.props("loading")
-        add_line("You", question, "text-stone-200")
+        add_line(t("ui.prototype.you"), question, "text-stone-200")
         reply = add_line("Molly", "…", "text-amber-100")
         history.append({"role": "user", "content": question})
         started = time.perf_counter()
@@ -253,8 +280,13 @@ def build_page(
         history.append({"role": "assistant", "content": "".join(pieces)})
         total = time.perf_counter() - started
         status.set_text(
-            f"First words after {first_words or total:.2f} s, whole reply {total:.2f} s "
-            f"({llm.config.model}, {LANGUAGES[options.language]})"
+            t(
+                "ui.prototype.timing",
+                first=f"{first_words or total:.2f}",
+                total=f"{total:.2f}",
+                model=llm.config.model,
+                language=LANGUAGES[options.language],
+            )
         )
 
     def start_listening() -> None:
@@ -264,14 +296,14 @@ def build_page(
             ui.notify(str(exc), type="negative")
             return
         mic.props("color=red")
-        status.set_text("Listening… release the button when you are done.")
+        status.set_text(t("ui.prototype.listening"))
 
     async def stop_listening() -> None:
         if not recorder.recording:
             return
         audio = recorder.stop()
         mic.props(remove="color=red")
-        status.set_text("Recognising speech…")
+        status.set_text(t("ui.prototype.recognising"))
         started = time.perf_counter()
         try:
             text = await asyncio.to_thread(transcriber.transcribe, audio, options.language)
@@ -280,7 +312,9 @@ def build_page(
             status.set_text("")
             return
         field.set_value(f"{field.value} {text}".strip())
-        status.set_text(f"Speech recognised in {time.perf_counter() - started:.2f} s")
+        status.set_text(
+            t("ui.prototype.recognised", seconds=f"{time.perf_counter() - started:.2f}")
+        )
 
     def toggle_fullscreen(event: KeyEventArguments) -> None:
         if event.key == "F11" and event.action.keydown and app.native.main_window:
@@ -289,9 +323,9 @@ def build_page(
     async def prepare() -> None:
         try:
             if server is not None:
-                status.set_text("Starting the model server…")
+                status.set_text(t("ui.prototype.starting_server"))
                 await server.wait_until_ready()
-            status.set_text(f"Loading {llm.config.model}…")
+            status.set_text(t("ui.prototype.loading_model", model=llm.config.model))
             await llm.ensure_ready()
             await llm.warm_up(history)
         except LLMUnavailableError as exc:
@@ -300,7 +334,7 @@ def build_page(
             return
         field.enable()
         send_button.enable()
-        status.set_text("Loading the speech model…")
+        status.set_text(t("ui.prototype.loading_speech"))
         try:
             await asyncio.to_thread(transcriber.load)
         except VoiceUnavailableError as exc:
@@ -308,7 +342,7 @@ def build_page(
             status.classes(replace="text-xs text-red-400")
             return
         mic.enable()
-        status.set_text("Ready.")
+        status.set_text(t("ui.prototype.ready"))
 
     picture.on("svg:pointerup", show_hotspot)
     field.on("keydown.enter", send)

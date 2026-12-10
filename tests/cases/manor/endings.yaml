@@ -1,0 +1,15 @@
+- id: justice
+  when:
+    all:
+      - accused: widow
+      - cited: receipt
+      - cited: butler_testimony
+- id: bought_off
+  when: {flag: settlement_accepted}
+- id: wrong_verdict
+  when:
+    any:
+      - accused: hobbs
+      - accused: suicide
+- id: unsolved
+  when: always

@@ -6,12 +6,15 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from harrow import __version__
+from harrow.engine.cases.loader import load_case
+from harrow.engine.cases.problems import CaseError
+from harrow.engine.cases.texts import missing_translations, required_keys
 from harrow.llama_server import LlamaServerConfig
 from harrow.llm import OLLAMA_URL, LLMConfig, LLMUnavailableError
 from harrow.paths import CASES_DIR, is_packaged
 from harrow.voice import VoiceConfig
 
-STUDY_SCENE = CASES_DIR / "01_greyhallow" / "scenes" / "study.yaml"
+MAIN_CASE = CASES_DIR / "01_greyhallow"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -38,13 +41,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="llama-server executable, used with --gguf",
     )
     prototype.add_argument("--lang", choices=["en", "de"], default="en", help="dialogue language")
-    prototype.add_argument("--scene", type=Path, default=STUDY_SCENE, help="scene file")
+    prototype.add_argument(
+        "--case", type=Path, default=MAIN_CASE, help="case folder; its start scene is shown"
+    )
     prototype.add_argument(
         "--speech-model", type=Path, default=VoiceConfig().model_file, help="whisper.cpp model"
     )
     prototype.add_argument(
         "--browser", action="store_true", help="open in the web browser instead of a game window"
     )
+
+    validate = commands.add_parser(
+        "validate-case", help="check a case folder and list every problem in it"
+    )
+    validate.add_argument("folder", type=Path, help="case folder, such as cases/01_greyhallow")
     return parser
 
 
@@ -61,7 +71,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         try:
             run_prototype(
                 PrototypeOptions(
-                    scene_file=args.scene,
+                    case_folder=args.case,
                     llm=LLMConfig(base_url=args.base_url, model=args.model),
                     voice=VoiceConfig(model_file=args.speech_model),
                     language=args.lang,
@@ -69,9 +79,27 @@ def main(argv: Sequence[str] | None = None) -> int:
                     server=server,
                 )
             )
-        except LLMUnavailableError as exc:
+        except (CaseError, LLMUnavailableError) as exc:
             print(exc, file=sys.stderr)
             return 1
         return 0
+    if args.command == "validate-case":
+        return validate_case(args.folder)
     parser.print_help()
+    return 0
+
+
+def validate_case(folder: Path) -> int:
+    """Print every problem in the case, or how complete each translation is."""
+    try:
+        case = load_case(folder)
+    except CaseError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    total = len(required_keys(case))
+    print(f"{folder}: no problems; {total} English texts")
+    for language, missing in missing_translations(case).items():
+        print(f"{language}: {total - len(missing)} of {total} texts translated")
+        for key in missing:
+            print(f"  missing, shows in English: {key}")
     return 0

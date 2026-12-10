@@ -1,0 +1,8 @@
+name: Mrs Ashcombe
+role: the widow
+examples: |
+  "And why should that concern you?"
+facts:
+  bought_poison: {notebook: The widow admits buying arsenic.}
+deals:
+  quiet_settlement: {offer: She offers a settlement if the report says suicide.}

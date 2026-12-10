@@ -1,0 +1,22 @@
+title: The Manor
+scenes:
+  library:
+    title: The library
+    hotspots:
+      decanter: {name: Decanter, description: A crystal decanter with a bitter smell.}
+      rug: {name: Rug, description: A worn Persian rug.}
+      drawer: {name: Drawer, description: A desk drawer that was locked until now.}
+      candle: {name: Candle, description: A candle burnt halfway down.}
+  pantry:
+    title: The pantry
+    hotspots:
+      key_hook: {name: Key hook, description: A small key hangs on a nail.}
+evidence:
+  poisoned_decanter: {name: Poisoned decanter, description: The brandy smells of almonds.}
+  receipt: {name: Chemist's receipt, description: "Arsenic, one ounce, bought on Monday."}
+  butler_testimony: {name: Butler's testimony, description: Hobbs saw the widow at midnight.}
+endings:
+  justice: {title: Justice, text: The widow is taken away in the morning.}
+  bought_off: {title: Bought Off, text: The case is closed quietly.}
+  wrong_verdict: {title: Wrong Verdict, text: The guilty walk free.}
+  unsolved: {title: Unsolved, text: Nobody is ever charged.}

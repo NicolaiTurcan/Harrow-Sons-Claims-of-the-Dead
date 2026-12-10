@@ -34,7 +34,14 @@ uv run ruff check --fix      # lint
 uv run ruff format           # format
 uv run pyright               # type check
 uv run pytest                # tests (offline: no GPU, network or model needed)
+uv run hs validate-case cases/01_greyhallow   # check a case: every problem, with file and place
 ```
+
+A case is a folder of YAML files: logic (`case.yaml`, `scenes/`, `npcs/`, `evidence.yaml`,
+`endings.yaml`) refers to everything by id, and every text the player sees is in
+`i18n/<lang>/`. English is complete; another language may leave texts out, which then show in
+English. Interface texts are in `locales/<lang>.yaml`. `tests/cases/manor` is a small example
+that uses every part of the format.
 
 ### Prototype and Windows build
 

@@ -3,8 +3,9 @@
     uv run python tools/build_exe.py
 
 The result is `dist/HarrowPrototype/`: `HarrowPrototype.exe` with its Python runtime in
-`_internal/`, plus the game data next to it (`cases/`, and `models/` with the speech model,
-the dialogue model and `llama-server`). Copy the whole folder to test it on another machine.
+`_internal/`, plus the game data next to it (`cases/`, `locales/`, and `models/` with the
+speech model, the dialogue model and `llama-server`). Copy the whole folder to test it on
+another machine.
 
 On Windows `llama-server` needs the Microsoft Visual C++ Redistributable. Steam installs it
 for the player; for other copies its installer goes into `redist/`. Download it once into
@@ -66,7 +67,8 @@ def copy_if_changed(source: Path, target: Path) -> None:
 
 
 def copy_game_data() -> None:
-    shutil.copytree(ROOT / "cases", TARGET / "cases", dirs_exist_ok=True)
+    for folder in ("cases", "locales"):
+        shutil.copytree(ROOT / folder, TARGET / folder, dirs_exist_ok=True)
     for name in MODEL_FILES:
         copy_if_changed(MODELS / name, TARGET / "models" / name)
     for pattern in LLAMA_FILES:

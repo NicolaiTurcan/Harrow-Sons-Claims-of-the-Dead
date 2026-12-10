@@ -1,0 +1,51 @@
+# English texts of Case I. Logic files refer to these by id; other languages mirror this file.
+title: Greyhallow
+scenes:
+  study:
+    title: Wrenfield House — the study
+    hotspots:
+      body:
+        name: Sir Edmund Vael
+        description: >-
+          No wound, no bruise, no sign of a struggle. His lips and fingernails are faintly blue, and
+          when you lift an eyelid the pupil has shrunk to a pinpoint. Opium, and a great deal of it.
+      oil_lamp:
+        name: Oil lamp
+        description: >-
+          A brass oil lamp, its chimney smoked from the night. An ordinary lamp; nothing remarkable
+          about it.
+      landscape_painting:
+        name: Landscape painting
+        description: >-
+          A Cornish landscape in oils: a river winding towards the sea under a heavy sky. Pleasant
+          enough, but it has nothing to say about Sir Edmund's death.
+      door_splinters:
+        name: Splinters
+        description: >-
+          Splinters of oak on the corridor floor, knocked out of the frame when the door was broken
+          in this morning. Nothing more.
+      brandy_glass:
+        name: Brandy glass
+        description: >-
+          A cut-crystal glass with a finger of brandy left in it. A dark sediment has settled at the
+          bottom.
+      laudanum_vial:
+        name: Brown vial
+        description: >-
+          A small brown bottle with a chemist's label: laudanum. It is empty, and the cork is pushed
+          firmly home.
+      letter:
+        name: Unfinished letter
+        description: >-
+          A letter in Sir Edmund's hand, addressed to Mr Croft. It breaks off after one line: "I
+          will no longer tolerate this..."
+      door_lock:
+        name: Door lock
+        description: >-
+          The lock plate hangs loose and the frame is splintered: the door was forced from the
+          corridor side. The key is still turned in the lock on the inside.
+endings:
+  storm_passes:
+    title: The Storm Passes
+    # Placeholder until the lore and the endings are approved (step 8, week 2).
+    text: The storm passes, and the case remains unsolved.

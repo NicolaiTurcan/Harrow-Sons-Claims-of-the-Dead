@@ -1,0 +1,17 @@
+# Draft translation, to be proofread in week 5.
+prototype:
+  window_title: Harrow & Sons — Prototyp
+  you: Sie
+  look_around: Sehen Sie sich um
+  look_hint: Fahren Sie mit der Maus über das Bild und klicken Sie auf alles, was Ihnen auffällt.
+  talking_to: Im Gespräch mit {name}
+  ask: Fragen Sie {name} etwas…
+  hold_to_speak: Zum Sprechen gedrückt halten
+  starting_server: Der Modellserver startet…
+  loading_model: "{model} wird geladen…"
+  loading_speech: Das Spracherkennungsmodell wird geladen…
+  ready: Bereit.
+  listening: Ich höre zu… lassen Sie die Taste los, wenn Sie fertig sind.
+  recognising: Sprache wird erkannt…
+  recognised: Sprache erkannt in {seconds} s
+  timing: Erste Worte nach {first} s, ganze Antwort nach {total} s ({model}, {language})

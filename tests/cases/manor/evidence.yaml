@@ -1,0 +1,11 @@
+- id: poisoned_decanter
+  on_present:
+    - npc: hobbs
+      effects:
+        - trust: {npc: hobbs, add: 25}
+- id: receipt
+  on_present:
+    - npc: widow
+      effects:
+        - pressure: {npc: widow, add: 40}
+- id: butler_testimony

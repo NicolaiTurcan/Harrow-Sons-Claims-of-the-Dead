@@ -1,0 +1,19 @@
+# Interface texts, read under `ui.`: t("ui.prototype.look_around").
+# English is complete; other languages may leave texts out, which then show in English.
+# Placeholders such as {name} must stay the same in every language.
+prototype:
+  window_title: Harrow & Sons — prototype
+  you: You
+  look_around: Look around
+  look_hint: Move the mouse over the picture and click whatever catches your eye.
+  talking_to: Talking to {name}
+  ask: Ask {name} something…
+  hold_to_speak: Hold to speak
+  starting_server: Starting the model server…
+  loading_model: Loading {model}…
+  loading_speech: Loading the speech model…
+  ready: Ready.
+  listening: Listening… release the button when you are done.
+  recognising: Recognising speech…
+  recognised: Speech recognised in {seconds} s
+  timing: First words after {first} s, whole reply {total} s ({model}, {language})

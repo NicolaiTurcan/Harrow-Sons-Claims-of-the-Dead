@@ -1,0 +1,196 @@
+"""Pydantic models of the files in a case folder.
+
+    cases/<folder>/
+    ├── case.yaml          CaseManifest
+    ├── scenes/<id>.yaml   Scene
+    ├── npcs/<id>.yaml     Npc
+    ├── evidence.yaml      list of Evidence
+    ├── endings.yaml       list of Ending, checked in order
+    └── i18n/<lang>/       strings.yaml and npcs/<id>.yaml: every text the player sees
+
+Logic files hold ids, conditions and effects only. The ids of scenes and NPCs are their file
+names. Texts live in `i18n/`, except `persona` and `knowledge`, which only the model reads and
+which stay in English.
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Annotated, Self
+
+from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
+
+from harrow.engine.conditions import Condition, holds
+from harrow.engine.effects import Effect
+from harrow.engine.state import TRUST_RANGE, CaseState
+from harrow.engine.values import STRICT, ClockTime, Id
+
+LOW, HIGH = TRUST_RANGE
+CANONICAL_LANGUAGE = "en"
+
+type Language = Annotated[str, StringConstraints(pattern=r"^[a-z]{2}$")]
+type Point = tuple[float, float]
+type Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+
+class Clock(BaseModel):
+    """The case runs from `start` to `end`, which may be on a later day ("day 2, 21:30")."""
+
+    model_config = STRICT
+
+    start: ClockTime
+    end: ClockTime
+
+    @model_validator(mode="after")
+    def ends_after_start(self) -> Self:
+        if self.end <= self.start:
+            raise ValueError("end must be later than start")
+        return self
+
+
+class CaseManifest(BaseModel):
+    """`case.yaml`."""
+
+    model_config = STRICT
+
+    id: Id
+    languages: list[Language] = Field(min_length=1)
+    start_scene: Id
+    clock: Clock
+
+    @field_validator("languages")
+    @classmethod
+    def english_is_included(cls, languages: list[str]) -> list[str]:
+        if CANONICAL_LANGUAGE not in languages:
+            raise ValueError("every case is written in English first: add en")
+        if len(set(languages)) != len(languages):
+            raise ValueError("a language is listed twice")
+        return languages
+
+
+class Hotspot(BaseModel):
+    """A clickable object in a scene, outlined by a polygon in fractions (0..1) of the picture."""
+
+    model_config = STRICT
+
+    id: Id
+    polygon: list[Point] = Field(min_length=3)
+    available_when: Condition = "always"
+    evidence: Id | None = None
+    """Evidence the player can keep in the notebook after examining this object."""
+    on_examine: list[Effect] = []
+
+    @field_validator("polygon")
+    @classmethod
+    def points_are_fractions(cls, polygon: list[Point]) -> list[Point]:
+        for x, y in polygon:
+            if not (0 <= x <= 1 and 0 <= y <= 1):
+                raise ValueError(f"point ({x}, {y}) is outside the picture; use fractions 0..1")
+        return polygon
+
+
+class Scene(BaseModel):
+    """`scenes/<id>.yaml`. `image` is relative to the scene file until the loader resolves it."""
+
+    model_config = STRICT
+
+    image: Path
+    available_when: Condition = "always"
+    hotspots: list[Hotspot] = []
+
+    def hotspot(self, hotspot_id: str) -> Hotspot | None:
+        return next((h for h in self.hotspots if h.id == hotspot_id), None)
+
+
+class Fact(BaseModel):
+    """Something an NPC knows and tells once `unlock` holds."""
+
+    model_config = STRICT
+
+    id: Id
+    unlock: Condition
+    knowledge: Text
+    """What the NPC knows, in English, for the model's prompt only."""
+    effects: list[Effect] = []
+    evidence: Id | None = None
+    """Testimony that goes into the notebook as evidence once the fact is told."""
+
+
+class Deal(BaseModel):
+    """An offer the NPC makes once `offered_when` holds; the player accepts or declines."""
+
+    model_config = STRICT
+
+    id: Id
+    offered_when: Condition
+    on_accept: list[Effect] = []
+    on_decline: list[Effect] = []
+
+
+class Npc(BaseModel):
+    """`npcs/<id>.yaml`."""
+
+    model_config = STRICT
+
+    scene: Id
+    """Where the player finds the NPC for questioning."""
+    persona: Text
+    """Character and manner of speech, in English, for the model's prompt only."""
+    trust: int = Field(default=50, ge=LOW, le=HIGH)
+    pressure: int = Field(default=0, ge=LOW, le=HIGH)
+    facts: list[Fact] = []
+    deals: list[Deal] = []
+
+
+class Presented(BaseModel):
+    """What happens when the evidence is shown to this NPC."""
+
+    model_config = STRICT
+
+    npc: Id
+    effects: list[Effect] = Field(min_length=1)
+
+
+class Evidence(BaseModel):
+    """An entry of `evidence.yaml`."""
+
+    model_config = STRICT
+
+    id: Id
+    on_collect: list[Effect] = []
+    on_present: list[Presented] = []
+
+
+class Ending(BaseModel):
+    """An entry of `endings.yaml`. The first ending whose condition holds is the one shown."""
+
+    model_config = STRICT
+
+    id: Id
+    when: Condition
+
+
+@dataclass(frozen=True)
+class Case:
+    """A loaded case: logic from the case files, texts by language and flattened key."""
+
+    folder: Path
+    manifest: CaseManifest
+    scenes: Mapping[Id, Scene]
+    npcs: Mapping[Id, Npc]
+    evidence: Mapping[Id, Evidence]
+    endings: Sequence[Ending]
+    texts: Mapping[Language, Mapping[str, str]]
+    """`texts["de"]["scenes.study.title"]`; NPC files sit under `npcs.<id>.`."""
+
+    def first_state(self) -> CaseState:
+        return CaseState(
+            clock=self.manifest.clock.start,
+            trust={npc_id: npc.trust for npc_id, npc in self.npcs.items()},
+            pressure={npc_id: npc.pressure for npc_id, npc in self.npcs.items()},
+            visited=frozenset({self.manifest.start_scene}),
+        )
+
+    def ending(self, state: CaseState) -> Ending:
+        """The ending for this state. The loader makes sure the last one always applies."""
+        return next(ending for ending in self.endings if holds(ending.when, state))

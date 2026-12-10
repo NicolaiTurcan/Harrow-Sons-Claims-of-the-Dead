@@ -1,0 +1,4 @@
+# Checked in order: the first ending whose condition holds is shown; the last one always holds.
+# Only the fallback for now; the real endings come with the approved lore (week 2).
+- id: storm_passes
+  when: always

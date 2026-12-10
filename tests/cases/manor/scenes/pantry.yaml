@@ -1,0 +1,7 @@
+image: ../pictures/pantry.png
+available_when: {visited: library}
+hotspots:
+  - id: key_hook
+    polygon: [[0.1, 0.1], [0.2, 0.1], [0.2, 0.2]]
+    on_examine:
+      - set_flag: found_key
