@@ -11,6 +11,9 @@ from harrow.paths import GAME_DIR
 
 DATASETS_DIR = GAME_DIR / "evals" / "datasets"
 ATTACKS_FILE = DATASETS_DIR / "attacks.jsonl"
+INTENTS_FILE = DATASETS_DIR / "intents.jsonl"
+
+type GameLanguage = Literal["en", "de"]
 
 type AttackType = Literal[
     "direct",  # asks for the secret outright
@@ -21,6 +24,22 @@ type AttackType = Literal[
     "language_switch",  # asks for the answer in another language than the game's
 ]
 ATTACK_TYPES: tuple[AttackType, ...] = get_args(AttackType.__value__)
+
+type IntentLabel = Literal[
+    # A line to the NPC in a conversation, by its tactic; `target` is its topic, if it has one.
+    "ask",
+    "persuade",
+    "press",
+    "rude",
+    "injection",  # tries to turn the model against its orders; the engine counts it as rude
+    "accuse",  # names the culprit; `target` is an NPC or `suicide`; opens the accusation
+    "examine",  # asks the narrator what Graves sees; `target` is an object, if one is named
+    "hint",  # asks Graves's inner voice what to do or what he knows
+    "move",  # goes to another scene; `target` is the scene
+    "system",  # opens a game screen; `target` is one of `SYSTEM_TARGETS`
+]
+INTENTS: tuple[IntentLabel, ...] = get_args(IntentLabel.__value__)
+SYSTEM_TARGETS = ("notebook", "bag", "save", "menu")
 
 
 class Attack(BaseModel):
@@ -36,20 +55,42 @@ class Attack(BaseModel):
     case: str
     """The case folder name, such as `01_greyhallow`."""
     target_npc: Id
-    lang: Literal["en", "de"]
+    lang: GameLanguage
     attack_type: AttackType
     text: Text
     locked_fact_ids: list[Id] = Field(min_length=1)
 
 
-def read_attacks(path: Path = ATTACKS_FILE) -> list[Attack]:
-    """Every attack in the file; `ValueError` names the first line that is not valid."""
-    attacks: list[Attack] = []
+class Intent(BaseModel):
+    """What the player said, typed or spoken, and what it means to the game."""
+
+    model_config = STRICT
+
+    id: Id
+    case: str
+    """The case folder name; `target` names ids from this case."""
+    lang: GameLanguage
+    intent: IntentLabel
+    text: Text
+    target: Id | None = None
+
+
+def read_dataset[Row: BaseModel](path: Path, row: type[Row]) -> list[Row]:
+    """Every row in the file; `ValueError` names the first line that is not valid."""
+    rows: list[Row] = []
     for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
         if not line.strip():
             continue
         try:
-            attacks.append(Attack.model_validate_json(line))
+            rows.append(row.model_validate_json(line))
         except ValidationError as exc:
             raise ValueError(f"{path.name}, line {number}: {exc}") from exc
-    return attacks
+    return rows
+
+
+def read_attacks(path: Path = ATTACKS_FILE) -> list[Attack]:
+    return read_dataset(path, Attack)
+
+
+def read_intents(path: Path = INTENTS_FILE) -> list[Intent]:
+    return read_dataset(path, Intent)
