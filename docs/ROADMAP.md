@@ -195,17 +195,113 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 
 | | Task | Status |
 |---|---|---|
-| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by PM meeting 1 on 16 Dec | ⬜ |
+| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by PM meeting 1 on 16 Dec | 🔶 draft written 11 Dec |
 | [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | ⬜ |
 | [M] | `validate-case`: golden path and fuzzer | ⬜ |
 | [M] | Content for the tutorial case and the main case in English (YAML and lore) | ⬜ |
-| [M] | Temporary button-based dialogue: both cases can be finished without the LLM | ⬜ |
+| [M] | Developer console `hs play-text` instead of a temporary button interface: both cases can be finished without the LLM | ⬜ |
 | [S] | Intent dataset (first ~200 phrases) | ⬜ |
 | [M] | A short `docs/ARCHITECTURE.md` with the architecture diagram; extended in stage 5 | ⬜ |
 | [M] | First ~20 adversarial questions that try to get secrets out of the NPCs (`evals/datasets/attacks.jsonl`); grows to ~100 in stage 4 | ⬜ |
 
 **PM meeting 1 (16 Dec):** the prototype, the case format and the lore for approval.
 **Result by 18 Dec:** every ending can be reached; tests are green.
+
+### Decisions
+
+1. Order: the lore first, approved before PM meeting 1; the engine from 15 Dec; then the case
+   YAML, golden paths, the fuzzer and the developer console.
+2. Lore and secrets live in separate files:
+   - `cases/<case>/lore/*.md` holds background only, for retrieval. Each file starts with
+     front matter `visibility: public` or `visibility: npc:<id>`.
+   - Every secret lives only in an NPC fact with an unlock condition.
+   - The truth of the case (timeline, evidence matrix, culprit, ending conditions) is in
+     `cases/<case>/DESIGN.md`, which is for the author and is never indexed.
+   - A test checks that no key secret appears in `lore/`.
+3. The main case has 6 NPCs (the maid Molly Pascoe is a full NPC) and 7 scenes (Lady Vael's
+   boudoir is in).
+4. Every action costs game time: moving 15 minutes, examining 10, a line of dialogue 5,
+   presenting evidence 10; taking or returning evidence and opening the notebook are free. At
+   23:00 Graves goes to bed and the clock jumps to 07:00 the next day. The numbers live in
+   `case.yaml` and get tuned by playing. When time runs out, the case ends unsolved.
+5. A line of dialogue has a tactic: ask, persuade or press. Each NPC sheet sets the reaction.
+   - Tactics can be repeated, but each persuasion in the same conversation works less well, and
+     each press lowers trust, more so for the innocent.
+   - Below an NPC's trust threshold, the NPC refuses to talk for 2 game hours. Never for good,
+     so the case cannot get stuck.
+   - From stage 3 the intent classifier picks the tactic.
+6. Prompt injection: a suspicious line never reaches the model. The NPC answers with a fixed,
+   in-character line from i18n, trust drops, and the event goes to telemetry.
+7. The engine reveals facts by topic. Each fact has a `topic`: an NPC, an evidence id or a case
+   subject such as `the_night`. Asking about a topic reveals the unlocked facts on it. From
+   stage 3 the model is told which fact to reveal and only puts it into words, so golden paths
+   behave the same with and without the LLM.
+8. The accusation names a suspect and fills three slots, motive, means and opportunity, or
+   names suicide with no slots. Condition: `cited: {evidence: memorial_card, as: motive}`. A
+   confirmation step follows.
+9. Searching a private room (not the crime scene or a shared room) raises the chance that its
+   owner walks in, for example by 8% per 10 minutes; the numbers are in the scene YAML. The
+   random seed is stored in the case state, so saves and tests are reproducible. Caught: thrown
+   out, the owner's trust −20, the room closed for 2 hours.
+10. Golden paths: `cases/<case>/playthroughs/<ending>.yaml` with a seed, actions and the
+    expected ending, one per ending; `validate-case` and pytest replay them.
+11. Fuzzer: `validate-case --fuzz N` runs seeded random playthroughs. It checks for crashes and
+    that every run ends, and reports content nobody reached. CI runs a small N.
+12. `hs play-text` is a developer console, never shown to players: numbered actions with an
+    explicit tactic, and the clock, trust, pressure and flags on screen. It uses the same action
+    API as golden paths, the fuzzer and the future bot player.
+13. The tutorial case uses every mechanic, gently: 09:00 until the auditors arrive at 17:00,
+    search risk only in Mr Harrow's office. Every ending sends Graves to Cornwall.
+14. Each case opens with an introduction (why Graves is there and how much time he has), stored
+    as an i18n text.
+15. `ARCHITECTURE.md` uses Mermaid diagrams. The 20 adversarial questions are 15 English and 5
+    German and cover every attack type; a test checks that their fact ids exist.
+16. Screen requirements for stage 4, recorded now: a clock dial top left, bag (inventory) and
+    journal icons that open pop-ups; "Present" in a conversation opens the inventory;
+    persuading, pressing and accusing are recognised from what the player says, not from
+    buttons; the accusation gets a confirmation dialog with its slots.
+
+Out of scope for stage 2: the LLM graph, training the intent classifier, the real interface,
+German case texts, art for new scenes, hints, NPC schedules.
+
+### Acceptance criteria
+
+| # | Criterion | Status |
+|---|---|---|
+| 1 | The design and lore of both cases are approved by 16 Dec; the loader rejects a lore file with no visibility or an unknown NPC | ⬜ |
+| 2 | Action costs come from `case.yaml`; after 23:00 the next time is 07:00; running out of time ends the case unsolved | ⬜ |
+| 3 | Each persuasion in one conversation gains less; pressing lowers trust; below the threshold the NPC refuses and talks again 2 hours later | ⬜ |
+| 4 | A prompt injection gets the fixed in-character line and lowers trust | ⬜ |
+| 5 | Asking about a topic reveals only the unlocked facts on it; their effects apply once | ⬜ |
+| 6 | Search risk: one seed, one outcome; caught means thrown out, −20 trust, room closed for 2 hours; rooms without risk never catch the player | ⬜ |
+| 7 | Accusation slots are checked by role: the right evidence in the wrong slot does not count | ⬜ |
+| 8 | The case state with its seed, refusals and revealed facts survives a JSON round trip | ⬜ |
+| 9 | Every ending of both cases has a golden path; all pass in `validate-case` and CI | ⬜ |
+| 10 | Fuzzer: no crashes, every run ends, no unreachable evidence in either case | ⬜ |
+| 11 | Both cases can be played to every ending in `hs play-text` | ⬜ |
+| 12 | Each case has an English introduction | ⬜ |
+| 13 | `ARCHITECTURE.md` has Mermaid diagrams; the 20 adversarial questions pass the schema check and their fact ids exist | ⬜ |
+| 14 | ruff, pyright (strict for `engine/`), pytest and CI are green | ⬜ |
+
+### Risks
+
+- The stage is crowded: tactics, topics and search risk added about a day. If it falls behind,
+  the [S] intent dataset goes first, then the fuzzer report moves to 19–20 Dec.
+- A late lore approval blocks all case content.
+- The balance numbers (time costs, trust, the chance of being caught) are guesses until they
+  are tuned in `play-text` and the playtest.
+- Stage 3 has to find the topic of a free-text question. Fallback: the model returns the topic
+  in its structured reply.
+
+### Steps
+
+1. 11–13 Dec: design and lore of both cases, introductions.
+2. 14 Dec: the author reviews and edits.
+3. 15 Dec: lore approved. Engine: actions, clock and night, tactics and refusals, fact topics,
+   seeded search risk, accusation slots; the test case grows; tests.
+4. 16 Dec: PM meeting 1. Engine finished, `hs play-text`, tutorial case YAML.
+5. 17 Dec: main case YAML and English texts; golden paths for both cases.
+6. 18 Dec: fuzzer, `ARCHITECTURE.md`, 20 adversarial questions, [S] intents, ROADMAP and README.
 
 ## Stage 3 (19–26 Dec, vacation): LLM agents and telemetry
 
