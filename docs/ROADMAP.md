@@ -196,7 +196,7 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 | | Task | Status |
 |---|---|---|
 | [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by PM meeting 1 on 16 Dec | 🔶 approved by the author 11 Dec; PM meeting 16 Dec |
-| [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | 🔶 actions (move, examine, take, put back), clock and night done 11 Dec |
+| [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | 🔶 11 Dec: actions (move, examine, take, put back, talk, present), clock and night, tactics and refusals, fact topics |
 | [M] | `validate-case`: golden path and fuzzer | ⬜ |
 | [M] | Content for the tutorial case and the main case in English (YAML and lore) | ⬜ |
 | [M] | Developer console `hs play-text` instead of a temporary button interface: both cases can be finished without the LLM | ⬜ |
@@ -270,12 +270,12 @@ German case texts, art for new scenes, hints, NPC schedules.
 |---|---|---|
 | 1 | The design and lore of both cases are approved by 16 Dec; the loader rejects a lore file with no visibility or an unknown NPC | 🔶 approved by the author 11 Dec; visibility and secrets are checked, unknown NPCs on 17 Dec |
 | 2 | Action costs come from `case.yaml`; after 23:00 the next time is 07:00; running out of time ends the case unsolved | ✅ |
-| 3 | Each persuasion in one conversation gains less; pressing lowers trust; below the threshold the NPC refuses and talks again 2 hours later | ⬜ |
+| 3 | Each persuasion in one conversation gains less; pressing lowers trust; below the threshold the NPC refuses and talks again 2 hours later | ✅ |
 | 4 | A prompt injection gets the fixed in-character line and lowers trust | ⬜ |
-| 5 | Asking about a topic reveals only the unlocked facts on it; their effects apply once | ⬜ |
+| 5 | Asking about a topic reveals only the unlocked facts on it; their effects apply once | ✅ |
 | 6 | Search risk: one seed, one outcome; caught means thrown out, −20 trust, room closed for 2 hours; rooms without risk never catch the player | ⬜ |
 | 7 | Accusation slots are checked by role: the right evidence in the wrong slot does not count | ⬜ |
-| 8 | The case state with its seed, refusals and revealed facts survives a JSON round trip | ⬜ |
+| 8 | The case state with its seed, refusals and revealed facts survives a JSON round trip | 🔶 refusals and facts done; the seed comes with search risk |
 | 9 | Every ending of both cases has a golden path; all pass in `validate-case` and CI | ⬜ |
 | 10 | Fuzzer: no crashes, every run ends, no unreachable evidence in either case | ⬜ |
 | 11 | Both cases can be played to every ending in `hs play-text` | ⬜ |
@@ -297,7 +297,7 @@ German case texts, art for new scenes, hints, NPC schedules.
 
 1. 11–13 Dec: design and lore of both cases, introductions ✅
 2. 14 Dec: the author reviews and edits.
-3. 15 Dec: lore approved. Engine: actions ✅, clock and night ✅ (started 11 Dec), tactics and refusals, fact topics,
+3. 15 Dec: lore approved. Engine: actions ✅, clock and night ✅, tactics and refusals ✅, fact topics ✅ (started 11 Dec),
    seeded search risk, accusation slots; the test case grows; tests.
 4. 16 Dec: PM meeting 1. Engine finished, `hs play-text`, tutorial case YAML.
 5. 17 Dec: main case YAML and English texts; golden paths for both cases. With the NPC files in

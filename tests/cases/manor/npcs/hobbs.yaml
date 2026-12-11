@@ -1,11 +1,18 @@
 scene: library
 persona: A butler of sixty, loyal to the house and slow to speak.
 trust: 40
+tactics:
+  persuade: 15
+  press: {pressure: 10, trust: -15}
+  refuse_below: 20
+  refuse_for: 120
 facts:
   - id: served_brandy
+    topic: the_night
     unlock: always
     knowledge: You served the master his brandy at ten o'clock, as every night.
   - id: saw_widow
+    topic: widow
     unlock: {trust: {npc: hobbs, gte: 60}}
     knowledge: At midnight you saw the widow leave the library with an empty glass.
     evidence: butler_testimony

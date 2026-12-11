@@ -92,6 +92,9 @@ class CaseManifest(BaseModel):
     costs: Costs
     night: Night | None = None
     """None: the case ends before anyone goes to bed."""
+    topics: list[Id] = []
+    """Subjects of the case, such as `the_night`, that Graves can ask about. Every NPC and every
+    piece of evidence is a topic too."""
     lore_secrets: list[Text] = []
     """Phrases that give a secret away. No lore file may contain one; case, line breaks and the
     kind of apostrophe are ignored."""
@@ -157,11 +160,13 @@ class Scene(BaseModel):
 
 
 class Fact(BaseModel):
-    """Something an NPC knows and tells once `unlock` holds."""
+    """Something an NPC tells when asked about its `topic` while `unlock` holds."""
 
     model_config = STRICT
 
     id: Id
+    topic: Id
+    """An NPC, a piece of evidence or one of the case's `topics`."""
     unlock: Condition
     knowledge: Text
     """What the NPC knows, in English, for the model's prompt only."""
@@ -181,6 +186,29 @@ class Deal(BaseModel):
     on_decline: list[Effect] = []
 
 
+class Press(BaseModel):
+    """What one press does to the NPC: pressure rises, trust falls, more so for the innocent."""
+
+    model_config = STRICT
+
+    pressure: int = Field(ge=0, le=HIGH)
+    trust: int = Field(ge=-HIGH, le=0)
+
+
+class Tactics(BaseModel):
+    """How the NPC takes a line. Asking changes nothing."""
+
+    model_config = STRICT
+
+    persuade: int = Field(ge=0, le=HIGH)
+    """Trust gained by the first persuasion in a conversation; each next one gains half."""
+    press: Press
+    refuse_below: int = Field(ge=LOW, le=HIGH)
+    """A line that lowers trust below this makes the NPC refuse to talk for a while."""
+    refuse_for: int = Field(gt=0)
+    """Minutes the refusal lasts."""
+
+
 class Npc(BaseModel):
     """`npcs/<id>.yaml`."""
 
@@ -192,6 +220,7 @@ class Npc(BaseModel):
     """Character and manner of speech, in English, for the model's prompt only."""
     trust: int = Field(default=50, ge=LOW, le=HIGH)
     pressure: int = Field(default=0, ge=LOW, le=HIGH)
+    tactics: Tactics
     facts: list[Fact] = []
     deals: list[Deal] = []
 
@@ -279,6 +308,9 @@ class Case:
             pressure={npc_id: npc.pressure for npc_id, npc in self.npcs.items()},
             visited=frozenset({self.manifest.start_scene}),
         )
+
+    def is_topic(self, topic: str) -> bool:
+        return topic in self.npcs or topic in self.evidence or topic in self.manifest.topics
 
     def is_over(self, state: CaseState) -> bool:
         """An accusation ends the case, and so does running out of time."""

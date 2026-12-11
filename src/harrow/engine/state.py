@@ -43,6 +43,14 @@ class CaseState(BaseModel):
     examined: frozenset[Id] = frozenset()
     """Hotspots examined at least once: their `on_examine` effects apply once."""
     presented: frozenset[Presentation] = frozenset()
+    revealed: frozenset[Id] = frozenset()
+    """Facts the NPCs have told: their effects apply once."""
+    refusing: Mapping[Id, int] = Field(default_factory=dict[Id, int])
+    """NPCs who will not talk until this clock."""
+    talking_to: Id | None = None
+    """The NPC of the conversation going on; moving to another scene ends it."""
+    persuasions: int = Field(default=0, ge=0)
+    """Persuasions so far in this conversation: each one gains half the trust of the one before."""
     visited: frozenset[Id] = frozenset()
     accused: Id | None = None
     cited: frozenset[Id] = frozenset()

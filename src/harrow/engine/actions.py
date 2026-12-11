@@ -7,19 +7,25 @@ one-key mapping, like an effect:
     - examine: key_hook
     - take: receipt
     - put_back: receipt
+    - talk: {npc: widow, topic: the_night, tactic: press}
+    - present: {evidence: receipt, npc: widow}
 
 Every action costs the minutes `case.yaml` gives it, except taking and putting back evidence.
+A line of dialogue or a presented piece of evidence reveals the facts on its topic that are
+unlocked by then, so the engine, not the model, decides what an NPC tells.
 """
 
-from typing import Annotated, assert_never
+from typing import Annotated, Literal, assert_never
 
 from pydantic import BaseModel, Discriminator, Tag
 
-from harrow.engine.cases.schema import Case, Hotspot
+from harrow.engine.cases.schema import Case, Hotspot, Npc, Tactics
 from harrow.engine.conditions import holds
-from harrow.engine.effects import apply
-from harrow.engine.state import CaseState
-from harrow.engine.values import STRICT, Id, single_key
+from harrow.engine.effects import apply, shifted
+from harrow.engine.state import CaseState, Presentation
+from harrow.engine.values import STRICT, Id, clock_from_minutes, single_key
+
+type Tactic = Literal["ask", "persuade", "press"]
 
 
 class RefusedError(Exception):
@@ -50,15 +56,41 @@ class PutBack(BaseModel):
     put_back: Id
 
 
+class Line(BaseModel):
+    model_config = STRICT
+
+    npc: Id
+    topic: Id
+    tactic: Tactic = "ask"
+
+
+class Talk(BaseModel):
+    """One line of dialogue: ask, persuade or press an NPC about a topic."""
+
+    model_config = STRICT
+    talk: Line
+
+
+class Present(BaseModel):
+    """Show evidence from the notebook to an NPC, which also asks about that evidence."""
+
+    model_config = STRICT
+    present: Presentation
+
+
 type Action = Annotated[
     Annotated[Move, Tag("move")]
     | Annotated[Examine, Tag("examine")]
     | Annotated[Take, Tag("take")]
-    | Annotated[PutBack, Tag("put_back")],
+    | Annotated[PutBack, Tag("put_back")]
+    | Annotated[Talk, Tag("talk")]
+    | Annotated[Present, Tag("present")],
     Discriminator(
         single_key,
         custom_error_type="action",
-        custom_error_message="an action is a mapping with one key: move, examine, take, put_back",
+        custom_error_message=(
+            "an action is a mapping with one key: move, examine, take, put_back, talk, present"
+        ),
     ),
 ]
 
@@ -76,6 +108,10 @@ def act(case: Case, state: CaseState, action: Action) -> CaseState:
             return take(case, state, evidence_id)
         case PutBack(put_back=evidence_id):
             return put_back(case, state, evidence_id)
+        case Talk(talk=line):
+            return talk(case, state, line)
+        case Present(present=shown):
+            return present(case, state, shown)
         case _:
             assert_never(action)
 
@@ -86,7 +122,14 @@ def move(case: Case, state: CaseState, scene_id: Id) -> CaseState:
         raise RefusedError(f"scene '{scene_id}' is not open to Graves")
     if scene_id == state.scene:
         raise RefusedError(f"Graves is already in '{scene_id}'")
-    state = state.model_copy(update={"scene": scene_id, "visited": state.visited | {scene_id}})
+    state = state.model_copy(
+        update={
+            "scene": scene_id,
+            "visited": state.visited | {scene_id},
+            "talking_to": None,
+            "persuasions": 0,
+        }
+    )
     return spend(case, state, case.manifest.costs.move)
 
 
@@ -106,6 +149,11 @@ def take(case: Case, state: CaseState, evidence_id: Id) -> CaseState:
     source = source_here(case, state, evidence_id)
     if source is None or source.id not in state.examined:
         raise RefusedError(f"examine the object that holds '{evidence_id}' here first")
+    return collect(case, state, evidence_id)
+
+
+def collect(case: Case, state: CaseState, evidence_id: Id) -> CaseState:
+    """Put evidence into the notebook; its `on_collect` effects apply the first time only."""
     if evidence_id not in state.collected:
         state = apply(case.evidence[evidence_id].on_collect, state)
     return state.model_copy(
@@ -134,6 +182,88 @@ def source_here(case: Case, state: CaseState, evidence_id: Id) -> Hotspot | None
         ),
         None,
     )
+
+
+def talk(case: Case, state: CaseState, line: Line) -> CaseState:
+    """The tactic shifts trust and pressure first, so a press can unlock what it asks about.
+    A line that drops trust below the NPC's threshold reveals nothing: the NPC refuses."""
+    npc = listener(case, state, line.npc)
+    if not case.is_topic(line.topic):
+        raise RefusedError(f"'{line.topic}' is not a topic of this case")
+    state = conversation_with(state, line.npc)
+    trust_before = state.trust[line.npc]
+    state = with_tactic(state, line.npc, npc.tactics, line.tactic)
+    state = spend(case, state, case.manifest.costs.talk)
+    trust = state.trust[line.npc]
+    if trust < trust_before and trust < npc.tactics.refuse_below:
+        return refuse(state, line.npc, npc.tactics.refuse_for)
+    return reveal(case, state, line.npc, line.topic)
+
+
+def present(case: Case, state: CaseState, shown: Presentation) -> CaseState:
+    """Its `on_present` effects for this NPC apply the first time only."""
+    listener(case, state, shown.npc)
+    if shown.evidence not in state.notebook:
+        raise RefusedError(f"'{shown.evidence}' is not in the notebook")
+    state = conversation_with(state, shown.npc)
+    if shown not in state.presented:
+        reactions = case.evidence[shown.evidence].on_present
+        effects = [effect for r in reactions if r.npc == shown.npc for effect in r.effects]
+        state = apply(effects, state.model_copy(update={"presented": state.presented | {shown}}))
+    state = spend(case, state, case.manifest.costs.present)
+    return reveal(case, state, shown.npc, shown.evidence)
+
+
+def listener(case: Case, state: CaseState, npc_id: Id) -> Npc:
+    """The NPC, if Graves can talk to them here and now."""
+    npc = case.npcs.get(npc_id)
+    if npc is None or npc.scene != state.scene:
+        raise RefusedError(f"'{npc_id}' is not here")
+    until = state.refusing.get(npc_id, 0)
+    if until > state.clock:
+        raise RefusedError(f"'{npc_id}' refuses to talk until {clock_from_minutes(until)}")
+    return npc
+
+
+def conversation_with(state: CaseState, npc_id: Id) -> CaseState:
+    """Talking to someone new starts a new conversation, so persuasion works fully again."""
+    if state.talking_to == npc_id:
+        return state
+    return state.model_copy(update={"talking_to": npc_id, "persuasions": 0})
+
+
+def with_tactic(state: CaseState, npc_id: Id, tactics: Tactics, tactic: Tactic) -> CaseState:
+    match tactic:
+        case "ask":
+            return state
+        case "persuade":
+            gain = tactics.persuade >> state.persuasions
+            trust = shifted(state.trust, npc_id, gain)
+            return state.model_copy(update={"trust": trust, "persuasions": state.persuasions + 1})
+        case "press":
+            trust = shifted(state.trust, npc_id, tactics.press.trust)
+            pressure = shifted(state.pressure, npc_id, tactics.press.pressure)
+            return state.model_copy(update={"trust": trust, "pressure": pressure})
+        case _:
+            assert_never(tactic)
+
+
+def refuse(state: CaseState, npc_id: Id, minutes: int) -> CaseState:
+    refusing = {**state.refusing, npc_id: state.clock + minutes}
+    return state.model_copy(update={"refusing": refusing, "talking_to": None, "persuasions": 0})
+
+
+def reveal(case: Case, state: CaseState, npc_id: Id, topic: Id) -> CaseState:
+    """Tell each unlocked fact on `topic` not told yet, in the order of the NPC file. A fact's
+    effects apply once; its testimony goes into the notebook."""
+    for fact in case.npcs[npc_id].facts:
+        if fact.topic != topic or fact.id in state.revealed or not holds(fact.unlock, state):
+            continue
+        state = state.model_copy(update={"revealed": state.revealed | {fact.id}})
+        state = apply(fact.effects, state)
+        if fact.evidence is not None:
+            state = collect(case, state, fact.evidence)
+    return state
 
 
 def spend(case: Case, state: CaseState, minutes: int) -> CaseState:

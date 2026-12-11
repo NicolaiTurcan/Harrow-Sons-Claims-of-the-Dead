@@ -1,8 +1,14 @@
 scene: pantry
 persona: The widow, cold and quick, who answers a question with a question.
 pressure: 10
+tactics:
+  persuade: 5
+  press: {pressure: 15, trust: -5}
+  refuse_below: 10
+  refuse_for: 120
 facts:
   - id: bought_poison
+    topic: receipt
     unlock:
       all:
         - presented: {evidence: receipt, npc: widow}

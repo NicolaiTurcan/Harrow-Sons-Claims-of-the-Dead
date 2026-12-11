@@ -160,14 +160,21 @@ def check_scenes(checker: Checker) -> None:
 
 
 def check_npcs(checker: Checker) -> None:
+    """Fact ids are unique in the whole case, like hotspot ids."""
     case = checker.case
+    owner_of: dict[str, str] = {}
     for npc_id, npc in case.npcs.items():
         top = Place(f"npcs/{npc_id}.yaml", "")
         checker.need("scene", npc.scene, case.scenes, top.at("scene"))
-        checker.unique([f.id for f in npc.facts], "fact", top.at("facts"))
         checker.unique([d.id for d in npc.deals], "deal", top.at("deals"))
         for index, fact in enumerate(npc.facts):
             place = top.at(f"facts[{index}]")
+            if fact.id in owner_of:
+                checker.report(place, f"fact '{fact.id}' is already told by '{owner_of[fact.id]}'")
+            owner_of[fact.id] = npc_id
+            if not case.is_topic(fact.topic):
+                message = f"unknown topic '{fact.topic}'; add it to `topics` in case.yaml"
+                checker.report(place.at("topic"), message)
             checker.condition(fact.unlock, place.at("unlock"))
             checker.effects(fact.effects, place.at("effects"))
             if fact.evidence is not None:

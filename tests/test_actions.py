@@ -91,6 +91,9 @@ def test_examining_opens_hidden_objects(manor: Case) -> None:
             "already in the notebook",
         ),
         ([{"put_back": "poisoned_decanter"}], "not in the notebook"),
+        ([{"talk": {"npc": "widow", "topic": "the_night"}}], "'widow' is not here"),
+        ([{"talk": {"npc": "hobbs", "topic": "the_weather"}}], "not a topic of this case"),
+        ([{"present": {"evidence": "receipt", "npc": "hobbs"}}], "not in the notebook"),
         (
             [
                 {"examine": "decanter"},
@@ -136,7 +139,84 @@ def test_running_out_of_time_ends_the_case_unsolved(manor: Case) -> None:
         act(manor, state, Examine(examine="rug"))
 
 
+def test_asking_reveals_only_the_unlocked_facts_on_its_topic(manor: Case) -> None:
+    state = play(
+        manor,
+        [
+            {"talk": {"npc": "hobbs", "topic": "the_night"}},
+            {"talk": {"npc": "hobbs", "topic": "widow"}},  # trust 40; this fact needs 60
+        ],
+    )
+
+    assert state.revealed == {"served_brandy"}
+    assert clock_from_minutes(state.clock) == "08:10"
+
+
+def test_each_persuasion_in_a_conversation_gains_half_as_much(manor: Case) -> None:
+    persuade = {"talk": {"npc": "hobbs", "topic": "the_night", "tactic": "persuade"}}
+
+    state = play(manor, [persuade, persuade, persuade])
+    assert state.trust["hobbs"] == 40 + 15 + 7 + 3
+
+    state = play(manor, [{"move": "pantry"}, {"move": "library"}, persuade], state)
+    assert state.trust["hobbs"] == 65 + 15  # leaving the room ended the conversation
+
+
+def test_an_unlocked_fact_gives_its_testimony_once(manor: Case) -> None:
+    persuade = {"talk": {"npc": "hobbs", "topic": "widow", "tactic": "persuade"}}
+
+    state = play(manor, [persuade, persuade])  # trust 55, then 62: the fact needs 60
+    assert state.revealed == {"saw_widow"}
+    assert state.notebook == {"butler_testimony"}
+
+    asked_again = play(manor, [{"talk": {"npc": "hobbs", "topic": "widow"}}], state)
+    assert asked_again.notebook == state.notebook
+
+
+def test_pressing_too_hard_makes_the_npc_refuse_for_a_while(manor: Case) -> None:
+    press = {"talk": {"npc": "hobbs", "topic": "widow", "tactic": "press"}}
+
+    state = play(manor, [press, press])  # trust 40 -> 25 -> 10, below 20
+
+    assert state.trust["hobbs"] == 10
+    assert state.pressure["hobbs"] == 20
+    with pytest.raises(RefusedError, match="refuses to talk until 10:10"):
+        play(manor, [{"talk": {"npc": "hobbs", "topic": "the_night"}}], state)
+    later = state.model_copy(update={"clock": minutes_from_clock("10:10")})
+    assert play(manor, [{"talk": {"npc": "hobbs", "topic": "the_night"}}], later).revealed == {
+        "served_brandy"
+    }
+
+
+def test_presenting_evidence_reacts_once_and_asks_about_it(manor: Case) -> None:
+    found = play(
+        manor,
+        [
+            {"move": "pantry"},
+            {"examine": "key_hook"},
+            {"move": "library"},
+            {"examine": "drawer"},
+            {"take": "receipt"},
+            {"move": "pantry"},
+        ],
+    )
+    show = {"present": {"evidence": "receipt", "npc": "widow"}}
+
+    shown = play(manor, [show], found)
+    shown_again = play(manor, [show], shown)
+
+    assert shown.pressure["widow"] == 50  # 10 + 40 for the receipt
+    assert shown.revealed == {"bought_poison"}  # the receipt is the fact's topic
+    assert "widow_confessed" in shown.flags
+    assert shown_again.pressure["widow"] == 50
+    assert shown_again.clock == shown.clock + 10
+
+
 def test_case_state_survives_a_json_round_trip(manor: Case) -> None:
-    state = play(manor, [{"examine": "decanter"}, {"take": "poisoned_decanter"}])
+    ask = {"talk": {"npc": "hobbs", "topic": "the_night"}}
+    press = {"talk": {"npc": "hobbs", "topic": "the_night", "tactic": "press"}}
+    state = play(manor, [{"examine": "decanter"}, {"take": "poisoned_decanter"}, ask, press])
+    assert state.refusing
+    assert state.revealed
 
     assert CaseState.model_validate_json(state.model_dump_json()) == state

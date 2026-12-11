@@ -64,13 +64,16 @@ def apply(effects: Sequence[Effect], state: CaseState) -> CaseState:
             case SetFlag(set_flag=flag):
                 state = state.model_copy(update={"flags": state.flags | {flag}})
             case ShiftTrust(trust=shift):
-                state = state.model_copy(update={"trust": shifted(state.trust, shift)})
+                trust = shifted(state.trust, shift.npc, shift.add)
+                state = state.model_copy(update={"trust": trust})
             case ShiftPressure(pressure=shift):
-                state = state.model_copy(update={"pressure": shifted(state.pressure, shift)})
+                pressure = shifted(state.pressure, shift.npc, shift.add)
+                state = state.model_copy(update={"pressure": pressure})
             case _:
                 assert_never(effect)
     return state
 
 
-def shifted(values: Mapping[Id, int], shift: Shift) -> dict[Id, int]:
-    return {**values, shift.npc: min(HIGH, max(LOW, values[shift.npc] + shift.add))}
+def shifted(values: Mapping[Id, int], npc: Id, add: int) -> dict[Id, int]:
+    """`values` with `add` added to one NPC's value, kept within 0-100."""
+    return {**values, npc: min(HIGH, max(LOW, values[npc] + add))}

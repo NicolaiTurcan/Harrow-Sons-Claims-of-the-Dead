@@ -152,6 +152,24 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
             "case.yaml: costs.examine: Input should be greater than 0",
         ),
         (
+            "npcs/hobbs.yaml",
+            "topic: widow",
+            "topic: widdow",
+            "npcs/hobbs.yaml: facts[1].topic: unknown topic 'widdow'",
+        ),
+        (
+            "npcs/widow.yaml",
+            "id: bought_poison",
+            "id: saw_widow",
+            "npcs/widow.yaml: facts[0]: fact 'saw_widow' is already told by 'hobbs'",
+        ),
+        (
+            "npcs/widow.yaml",
+            "refuse_for: 120",
+            "refuse_for: 0",
+            "npcs/widow.yaml: tactics.refuse_for: Input should be greater than 0",
+        ),
+        (
             "scenes/pantry.yaml",
             "id: key_hook",
             "id: rug",
