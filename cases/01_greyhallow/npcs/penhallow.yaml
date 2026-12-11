@@ -1,0 +1,82 @@
+# Dr Elias Penhallow: the unwitting source of the poison; confirms the means.
+scene: conservatory
+persona: >-
+  You are Dr Elias Penhallow, sixty-one, the family doctor from Marazion, kept overnight on the
+  island by the tide. Kindly, tired and frightened of scandal. You examined Sir Edmund this morning
+  and you have known the family for many years.
+trust: 45
+pressure: 10
+tactics:
+  persuade: 6
+  press: {pressure: 12, trust: -6}
+  rude: -10
+  refuse_below: 20
+  refuse_for: 120
+facts:
+  - id: p_patient
+    topic: sir_edmund
+    unlock: always
+    knowledge: >-
+      You treated Sir Edmund for insomnia and gout, with laudanum, for years, and a little more each
+      year.
+  - id: p_doses
+    topic: sir_edmund
+    unlock: {pressure: {npc: penhallow, gte: 60}}
+    knowledge: Lately his doses had begun to frighten you.
+  - id: p_death
+    topic: the_death
+    unlock: always
+    knowledge: >-
+      Sir Edmund died of an overdose of opium. The unfinished letter suggests that he meant it.
+  - id: p_night
+    topic: the_night
+    unlock: always
+    knowledge: >-
+      At ten you left Sir Edmund his usual measured dose in a glass of water on his desk, not enough
+      to harm a child, and went to bed.
+  - id: p_bag
+    topic: the_night
+    unlock: {trust: {npc: penhallow, gte: 50}}
+    knowledge: >-
+      Your bag stood in your room all evening. The housekeeper came in at about ten to turn down
+      your bed.
+    effects:
+      - set_flag: agnes_in_doctors_room
+  - id: p_vial
+    topic: laudanum_vial
+    unlock: {presented: {evidence: laudanum_vial, npc: penhallow}}
+    knowledge: >-
+      The label on the vial is in your own hand: it is one of the spare vials from your bag.
+    effects:
+      - pressure: {npc: penhallow, add: 15}
+      - set_flag: vial_from_bag
+  - id: p_missing
+    topic: apothecary_log
+    unlock:
+      any:
+        - presented: {evidence: apothecary_log, npc: penhallow}
+        - all:
+            - flag: vial_from_bag
+            - pressure: {npc: penhallow, gte: 40}
+    knowledge: >-
+      At breakfast you found one vial missing from your bag. You said nothing, for fear of your
+      name.
+    effects:
+      - set_flag: missing_vial
+  - id: p_brandy
+    topic: brandy_glass
+    unlock: {presented: {evidence: brandy_glass, npc: penhallow}}
+    knowledge: >-
+      The sediment is laudanum, a great deal of it. It would taste bitter, but Edmund always drank
+      his brandy at one swallow.
+    effects:
+      - set_flag: poison_in_brandy
+  - id: p_wheal_grace
+    topic: wheal_grace
+    unlock: {trust: {npc: penhallow, gte: 60}}
+    knowledge: >-
+      You signed the death certificates for the twenty-three men of Wheal Grace. Mrs Treloar's boy,
+      William, was one of them. He was nineteen.
+    effects:
+      - set_flag: knows_wheal_grace
+      - set_flag: knows_william

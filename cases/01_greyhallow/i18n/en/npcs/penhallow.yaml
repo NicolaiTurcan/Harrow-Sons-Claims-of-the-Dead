@@ -1,0 +1,19 @@
+name: Dr Penhallow
+role: the family doctor
+rebuff: I am a physician, Mr Graves, not a music-hall turn. Good day.
+examples: |
+  "An overdose of opium. I have signed worse things, God help me, but none sadder."
+  "I've known this family twenty years. I should be glad not to know any more of them."
+facts:
+  p_patient: {notebook: "Dr Penhallow gave Sir Edmund laudanum for years, a little more each year."}
+  p_doses: {notebook: "Dr Penhallow admits Sir Edmund's doses had begun to frighten him."}
+  p_death: {notebook: "Dr Penhallow: an overdose of opium; the letter suggests he meant it."}
+  p_night: {notebook: "Dr Penhallow left the usual measured dose at ten and went to bed."}
+  p_bag: {notebook: "Dr Penhallow: the housekeeper came into his room at about ten."}
+  p_vial: {notebook: "Dr Penhallow: the empty vial is one of the spares from his own bag."}
+  p_missing: {notebook: Dr Penhallow found a vial missing from his bag at breakfast and told nobody.}
+  p_brandy: {notebook: "Dr Penhallow: the sediment in the brandy glass is laudanum, a great deal of it."}
+  p_wheal_grace:
+    notebook: >-
+      Dr Penhallow signed the certificates after Wheal Grace. Mrs Treloar's son William was among
+      the dead, aged nineteen.

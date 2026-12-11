@@ -1,0 +1,12 @@
+seed: 0
+ending: bought_off
+actions:
+  - move: pantry
+  - examine: key_hook
+  - move: library
+  - examine: drawer
+  - take: receipt
+  - move: pantry
+  - present: {evidence: receipt, npc: widow}
+  - accept: quiet_settlement
+  - accuse: {suspect: suicide}

@@ -1,0 +1,23 @@
+name: Lady Vael
+role: Sir Edmund's widow
+rebuff: I don't know what you imagine you are doing, Mr Graves, but you will not do it here.
+examples: |
+  "You will forgive me if I do not offer you tea, Mr Graves. It has been a trying morning."
+  "My husband was not a man who explained himself. Least of all to me."
+facts:
+  c_policy:
+    notebook: >-
+      Lady Vael: Sir Edmund took out the policy "in case Croft finishes me", a week before he
+      died.
+  c_marriage: {notebook: "Lady Vael: Sir Edmund was generous to her, and hard on everyone else."}
+  c_thomas: {notebook: "Lady Vael: father and son quarrelled about money at dinner."}
+  c_croft: {notebook: "Lady Vael: Mr Croft came uninvited; she cannot bear him."}
+  c_night_true:
+    notebook: "Lady Vael: she paid Mr Croft in the conservatory at half past nine, then went to bed."
+  c_night_lie: {notebook: "Lady Vael: in bed at ten, slept until morning."}
+  c_safe_key: {notebook: Lady Vael gave me the key to the study safe; the will is inside.}
+  c_jewels: {notebook: Lady Vael sold her diamonds in Plymouth and wears copies. She will not say why.}
+  c_blackmail:
+    notebook: >-
+      Mr Croft has blackmailed Lady Vael since October with her old letters; she paid him at half
+      past nine last night.

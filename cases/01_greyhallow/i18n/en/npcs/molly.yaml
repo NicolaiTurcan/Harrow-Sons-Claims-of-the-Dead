@@ -1,0 +1,17 @@
+name: Molly
+role: the housemaid
+rebuff: I don't hold with that sort of talk, sir, and Mrs Treloar don't neither.
+examples: |
+  "I never meant no harm, sir. I only looked."
+  "Mrs Treloar says I'm to answer the gentleman proper."
+facts:
+  m_quarrel: {notebook: "Molly: shouting from the study at nine, \"reports\" and \"hanged\"."}
+  m_agnes_there: {notebook: "Molly: Mrs Treloar was at the study door at nine too, white as chalk."}
+  m_morning: {notebook: "Molly: no answer at the study at half past seven; she fetched the gentlemen."}
+  m_keyhole:
+    notebook: >-
+      Molly looked through the study keyhole at half past seven and saw the master. No key in the
+      lock then.
+  m_first_in: {notebook: "Molly: Mrs Treloar went into the study first, straight to the master."}
+  m_shawl: {notebook: "Molly: the grey shawl is Mrs Treloar's."}
+  m_boots: {notebook: "Molly: Mr Thomas's boots were wet through this morning."}

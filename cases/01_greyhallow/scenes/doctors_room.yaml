@@ -1,0 +1,17 @@
+# Dr Penhallow's guest room. Private: he may walk in from the conservatory.
+# The picture is a plain placeholder until the art is made (stage 4); the polygons are
+# placeholders too, to be redrawn on the real picture.
+image: ../assets/scenes/doctors_room.png
+risk: {owner: penhallow, chance: 8, trust: -20, closed_for: 120, exit: guest_corridor}
+hotspots:
+  - id: apothecary_log
+    polygon: [[0.05, 0.10], [0.23, 0.10], [0.23, 0.30], [0.05, 0.30]]
+    evidence: apothecary_log
+  - id: doctors_bag
+    polygon: [[0.28, 0.10], [0.46, 0.10], [0.46, 0.30], [0.28, 0.30]]
+  - id: death_certificate
+    polygon: [[0.51, 0.10], [0.69, 0.10], [0.69, 0.30], [0.51, 0.30]]
+  - id: travelling_clock
+    polygon: [[0.74, 0.10], [0.92, 0.10], [0.92, 0.30], [0.74, 0.30]]
+  - id: medical_books
+    polygon: [[0.05, 0.35], [0.23, 0.35], [0.23, 0.55], [0.05, 0.55]]

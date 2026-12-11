@@ -10,6 +10,18 @@ clock: {start: "09:30", end: "day 2, 21:30"}
 costs: {move: 15, examine: 5, conversation: 15}
 # At 23:00 Graves goes to bed and wakes at 07:00 the next day.
 night: {bedtime: "23:00", wake: "07:00"}
+# Subjects to ask about besides the NPCs and the evidence.
+topics:
+  - sir_edmund
+  - the_night
+  - the_quarrel
+  - the_morning
+  - the_death
+  - the_policy
+  - the_will
+  - the_study_key
+  - wheal_grace
+  - money
 # Phrases that give the solution away. The loader rejects any lore file that contains one.
 lore_secrets:
   - William Treloar

@@ -5,7 +5,10 @@ secret and the ending conditions. It is never indexed for retrieval and never sh
 Background that NPCs may know lives in `lore/`, and every secret lives only in an NPC fact with an
 unlock condition (`npcs/*.yaml`).
 
-Status: draft of 11 December 2026, for approval before PM meeting 1 (16 December).
+Status: draft of 11 December 2026, for approval before PM meeting 1 (16 December). The case
+files (`case.yaml`, `scenes/`, `npcs/`, `evidence.yaml`, `endings.yaml`, `i18n/en/`) were written
+from this design on 11 December. Only the study has its picture; the other scenes have plain
+placeholder pictures and polygons until the art is made in stage 4.
 
 ## 1. The case in one paragraph
 
@@ -155,7 +158,9 @@ is; that Thomas's boots were soaked.
 ## 7. Scenes
 
 Seven investigation scenes and six talk scenes. *Risk:* searching a private room raises the
-chance that its owner walks in, +8% for every object examined (first guess).
+chance that its owner walks in, +8% for every object examined (first guess). Caught, Graves is
+put out where the owner came from: the kitchen (Agnes), the guest corridor (Penhallow) or the
+drawing room (Constance).
 
 | Scene | Kind | Owner (risk) | Available when |
 |---|---|---|---|
@@ -200,9 +205,9 @@ of a secret that is not the death (the paste necklace, Thomas's IOU), or nothing
 - **boathouse:** **`thomas_iou`** (a wet letter from a London moneylender demanding £600 by the
   20th), `footprints` (a man's boots, going and coming back), decoys `rowing_boat`, `nets`.
 
-The study picture of 11 December shows the wax drop (a small pale spot on the floor inside the
-door) and the safe (left of the desk, behind the lamp). Their hotspots come with the evidence and
-the flags on 17 December.
+The study picture of 11 December shows the wax drop (a small pale spot on the floor between the
+desk and the door) and the safe (left of the desk, behind the lamp). Both hotspots are in
+`scenes/study.yaml` since 11 December.
 
 ## 8. Topics
 
@@ -359,10 +364,13 @@ fills motive, means and opportunity, or names suicide with no slots. Endings are
 | 4 | `wrong_man` | accused `constance`, `thomas`, `croft`, `penhallow` or `molly` | The constable takes the person Graves named. The epilogue shows Agnes alone in the kitchen, folding a grey shawl |
 | 5 | `storm_passes` | always (time ran out, a weak case against Agnes, or suicide without knowing the truth) | The constable arrives with the evening tide and accepts the doctor's word: suicide. The company pays nothing. Graves leaves Greyhallow knowing he has missed something |
 
-## 12. Golden paths (sketches)
+## 12. Golden paths
 
-Each becomes `playthroughs/<ending>.yaml` once the engine is ready. Moves to talk scenes are left
-out here.
+Kept in `playthroughs/<ending>.yaml` since 11 December, all on seed 0; `validate-case` replays
+them and needs one for every ending. The sketches below were the plan; the files differ where the
+numbers made a shorter route: the memorial card shows once Agnes trusts Graves (55 + one
+persuasion = 61), so justice and mercy go through her and not through Penhallow, who cannot reach
+60 trust in one conversation (45 + 6 + 3 + 1). Thomas needs two persuasions to reach 40.
 
 - **justice:** study: examine `door_lock`, take `brandy_glass`, `laudanum_vial`; corridor: take
   `muddy_boots`; Molly: ask `the_morning` (→ `molly_keyhole` through `examined_lock`); Thomas:

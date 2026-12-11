@@ -20,6 +20,8 @@ hotspots:
               [0.305, 0.605], [0.318, 0.580], [0.320, 0.440], [0.307, 0.425], [0.305, 0.385],
               [0.320, 0.360]]
   - id: door_lock
+    on_examine:
+      - set_flag: examined_lock
     polygon: [[0.848, 0.075], [0.872, 0.075], [0.880, 0.400], [0.882, 0.770], [0.858, 0.770],
               [0.850, 0.400]]
   - id: door_splinters
@@ -28,10 +30,23 @@ hotspots:
   - id: brandy_glass
     polygon: [[0.378, 0.535], [0.411, 0.535], [0.410, 0.585], [0.399, 0.595], [0.400, 0.605],
               [0.406, 0.617], [0.383, 0.617], [0.389, 0.605], [0.390, 0.595], [0.379, 0.585]]
+    evidence: brandy_glass
   - id: laudanum_vial
     polygon: [[0.433, 0.558], [0.446, 0.558], [0.447, 0.575], [0.449, 0.585], [0.449, 0.622],
               [0.431, 0.622], [0.431, 0.585], [0.433, 0.575]]
+    evidence: laudanum_vial
   - id: letter
     polygon: [[0.484, 0.597], [0.553, 0.595], [0.571, 0.628], [0.492, 0.630]]
+    evidence: letter_fragment
   - id: measured_dose
     polygon: [[0.605, 0.565], [0.630, 0.565], [0.628, 0.625], [0.608, 0.628]]
+  # The safe stands left of the desk, behind the lamp; Lady Vael's key opens it.
+  - id: safe
+    polygon: [[0.206, 0.320], [0.288, 0.320], [0.290, 0.578], [0.206, 0.578]]
+    available_when: {flag: safe_key_given}
+    evidence: vael_will
+  # A pale spot on the floor right of the desk, noticed when Graves looks at the door.
+  - id: wax_drop
+    polygon: [[0.748, 0.902], [0.776, 0.902], [0.779, 0.935], [0.746, 0.936]]
+    available_when: {flag: examined_lock}
+    evidence: wax_drop

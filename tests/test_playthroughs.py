@@ -1,28 +1,68 @@
+import shutil
 from pathlib import Path
 
 import pytest
-import yaml
 
+from harrow.cli import main
 from harrow.engine.cases.loader import load_case
-from harrow.engine.playthroughs import Playthrough, replay
+from harrow.engine.playthroughs import check_playthroughs
 
-CASES = Path(__file__).parents[1] / "cases"
-GOLDEN_PATHS = sorted(CASES.glob("*/playthroughs/*.yaml"))
-
-
-@pytest.mark.parametrize("path", GOLDEN_PATHS, ids=lambda path: f"{path.parts[-3]}/{path.stem}")
-def test_golden_path_reaches_its_ending(path: Path) -> None:
-    case = load_case(path.parents[1])
-    playthrough = Playthrough.model_validate(yaml.safe_load(path.read_text(encoding="utf-8")))
-
-    state = replay(case, playthrough)
-
-    assert case.is_over(state)
-    assert case.ending(state).id == playthrough.ending == path.stem
+ROOT = Path(__file__).parents[1]
+MANOR = Path(__file__).parent / "cases" / "manor"
+CASES = [ROOT / "cases" / "00_missing_ledger", ROOT / "cases" / "01_greyhallow", MANOR]
 
 
-def test_every_ending_of_the_tutorial_has_a_golden_path() -> None:
-    case = load_case(CASES / "00_missing_ledger")
-    folder = case.folder / "playthroughs"
+@pytest.mark.parametrize("folder", CASES, ids=lambda folder: folder.name)
+def test_every_ending_is_reached_by_its_golden_path(folder: Path) -> None:
+    assert check_playthroughs(load_case(folder)) == []
 
-    assert {path.stem for path in folder.glob("*.yaml")} == {ending.id for ending in case.endings}
+
+def manor_with(tmp_path: Path, file: str, text: str) -> list[str]:
+    """The golden path problems of the manor after writing `text` into `playthroughs/<file>`."""
+    folder = Path(shutil.copytree(MANOR, tmp_path / "manor"))
+    (folder / "playthroughs" / file).write_text(text, encoding="utf-8")
+    return [str(problem) for problem in check_playthroughs(load_case(folder))]
+
+
+@pytest.mark.parametrize(
+    ("file", "text", "problem"),
+    [
+        (
+            "wrong_verdict.yaml",
+            "ending: justice\nactions:\n  - accuse: {suspect: suicide}\n",
+            "playthroughs/wrong_verdict.yaml: ending: the actions reach 'wrong_verdict' instead",
+        ),
+        (
+            "wrong_verdict.yaml",
+            "ending: wrong_verdict\nactions:\n  - move: pantry\n  - move: cellar\n",
+            "playthroughs/wrong_verdict.yaml: actions[1]: refused: scene 'cellar' is not open",
+        ),
+        (
+            "wrong_verdict.yaml",
+            "ending: wrong_verdict\nactions:\n  - move: pantry\n",
+            "playthroughs/wrong_verdict.yaml: actions: the case is not over after the last action",
+        ),
+        (
+            "wrong_verdict.yaml",
+            "ending: wrong_verdict\nactions:\n  - fly: pantry\n",
+            "playthroughs/wrong_verdict.yaml: actions[0]: an action is a mapping with one key",
+        ),
+    ],
+)
+def test_a_broken_golden_path_is_reported(
+    tmp_path: Path, file: str, text: str, problem: str
+) -> None:
+    problems = manor_with(tmp_path, file, text)
+
+    assert any(found.startswith(problem) for found in problems), problems
+    assert "playthroughs/wrong_verdict.yaml: missing: every ending needs a golden path" in problems
+
+
+def test_validate_case_fails_on_a_broken_golden_path(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = Path(shutil.copytree(MANOR, tmp_path / "manor"))
+    (folder / "playthroughs" / "unsolved.yaml").unlink()
+
+    assert main(["validate-case", str(folder)]) == 1
+    assert "playthroughs/unsolved.yaml: missing: every ending" in capsys.readouterr().err

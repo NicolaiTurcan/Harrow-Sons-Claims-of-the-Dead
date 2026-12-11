@@ -11,6 +11,7 @@ from harrow import __version__
 from harrow.engine.cases.loader import load_case
 from harrow.engine.cases.problems import CaseError
 from harrow.engine.cases.texts import missing_translations, required_keys
+from harrow.engine.playthroughs import check_playthroughs
 from harrow.i18n import set_language
 from harrow.llama_server import LlamaServerConfig
 from harrow.llm import OLLAMA_URL, LLMConfig, LLMUnavailableError
@@ -103,14 +104,20 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def validate_case(folder: Path) -> int:
-    """Print every problem in the case, or how complete each translation is."""
+    """Print every problem in the case, golden paths included, or how complete each
+    translation is."""
     try:
         case = load_case(folder)
     except CaseError as exc:
         print(exc, file=sys.stderr)
         return 1
+    problems = check_playthroughs(case)
+    if problems:
+        print(CaseError(folder, problems), file=sys.stderr)
+        return 1
     total = len(required_keys(case))
-    print(f"{folder}: no problems; {total} English texts")
+    endings = len(case.endings)
+    print(f"{folder}: no problems; {total} English texts; golden paths reach all {endings} endings")
     for language, missing in missing_translations(case).items():
         print(f"{language}: {total - len(missing)} of {total} texts translated")
         for key in missing:

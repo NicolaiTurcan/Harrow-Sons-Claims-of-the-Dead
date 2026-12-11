@@ -1,0 +1,10 @@
+seed: 0
+ending: wrong_man
+actions:
+  - examine: brandy_glass
+  - take: brandy_glass
+  - examine: laudanum_vial
+  - take: laudanum_vial
+  - examine: letter
+  - take: letter_fragment
+  - accuse: {suspect: thomas, motive: letter_fragment, means: laudanum_vial, opportunity: brandy_glass}

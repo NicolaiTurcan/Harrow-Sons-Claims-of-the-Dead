@@ -1,0 +1,16 @@
+name: Mrs Treloar
+role: the housekeeper
+rebuff: That's no way to speak in this house, sir.
+examples: |
+  "Yes, sir. Will that be all, sir?"
+  "The master was particular, sir. We did things his way."
+facts:
+  a_service: {notebook: "Mrs Treloar: thirty years in the house."}
+  a_night_lie: {notebook: "Mrs Treloar: brandy at half past ten, bed at eleven, heard nothing."}
+  a_key_lie: {notebook: "Mrs Treloar: only Sir Edmund had a key to the study."}
+  a_key: {notebook: "Mrs Treloar: she kept a study key from the old owner's time, never used."}
+  a_shawl: {notebook: "Mrs Treloar: \"There are a good many grey shawls in Cornwall, sir.\""}
+  a_william: {notebook: "Mrs Treloar's son William died at Wheal Grace, aged nineteen."}
+  a_quarrel:
+    notebook: >-
+      Mrs Treloar was at the study door at nine and heard Sir Edmund say the men knew the risks.

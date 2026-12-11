@@ -1,0 +1,66 @@
+# Molly Pascoe, the housemaid: tells the truth as far as she understands it.
+scene: guest_corridor
+persona: >-
+  You are Molly Pascoe, nineteen, the housemaid at Wrenfield, from Marazion. Fond of Mrs Treloar,
+  frightened of the gentry, sharp-eyed. You tell the truth as far as you understand it, and you
+  speak plainly, in the Cornish way.
+trust: 60
+pressure: 0
+tactics:
+  persuade: 8
+  press: {pressure: 15, trust: -12}
+  rude: -10
+  refuse_below: 30
+  refuse_for: 120
+facts:
+  - id: m_quarrel
+    topic: the_quarrel
+    unlock: always
+    knowledge: >-
+      At nine, carrying hot water up the guest corridor, you heard shouting from the study:
+      "reports", and "I'll see you hanged first".
+  - id: m_agnes_there
+    topic: the_quarrel
+    unlock: {trust: {npc: molly, gte: 65}}
+    knowledge: >-
+      Mrs Treloar was at the study door too, with the coal scuttle, white as chalk. She told you to
+      mind your business.
+    effects:
+      - set_flag: agnes_overheard
+  - id: m_morning
+    topic: the_morning
+    unlock: always
+    knowledge: >-
+      At half past seven you knocked at the study with the master's tea and got no answer, so you
+      fetched the gentlemen.
+  - id: m_keyhole
+    topic: the_morning
+    unlock:
+      any:
+        - trust: {npc: molly, gte: 50}
+        - flag: examined_lock
+    knowledge: >-
+      Before you fetched the gentlemen you knelt and looked through the keyhole. You saw the lamp
+      still burning and the master in his chair.
+    evidence: molly_keyhole
+    effects:
+      - set_flag: keyhole_clear
+  - id: m_first_in
+    topic: the_morning
+    unlock: {flag: keyhole_clear}
+    knowledge: >-
+      When the gentlemen broke the door in, Mrs Treloar went in first, past them, straight to the
+      master.
+    effects:
+      - set_flag: agnes_first_in
+  - id: m_shawl
+    topic: grey_shawl
+    unlock: {presented: {evidence: grey_shawl, npc: molly}}
+    knowledge: >-
+      That grey shawl is Mrs Treloar's. Yours is brown; it was your mother's.
+    effects:
+      - set_flag: shawl_is_agnes
+  - id: m_boots
+    topic: thomas
+    unlock: {trust: {npc: molly, gte: 55}}
+    knowledge: Mr Thomas's boots were outside his door this morning, wet through.

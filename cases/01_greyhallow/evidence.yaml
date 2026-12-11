@@ -1,0 +1,55 @@
+# Every piece of evidence: what collecting it and showing it to an NPC does. What each one proves
+# is in DESIGN.md §10; names and descriptions are in i18n. Reactions that tell something are
+# facts in the NPC files; the reactions here only move trust and pressure or set a flag.
+- id: brandy_glass
+- id: laudanum_vial
+- id: letter_fragment
+- id: wax_drop
+  on_collect:
+    - set_flag: someone_entered_at_night
+  on_present:
+    - npc: agnes
+      effects:
+        - pressure: {npc: agnes, add: 10}
+- id: vael_will
+  on_collect:
+    - set_flag: thomas_disinherited
+  on_present:
+    - npc: thomas
+      effects:
+        - trust: {npc: thomas, add: 5}
+- id: muddy_boots
+- id: thomas_iou
+  on_present:
+    - npc: thomas
+      effects:
+        - trust: {npc: thomas, add: 5}
+- id: thomas_testimony_shawl
+  on_present:
+    - npc: agnes
+      effects:
+        - pressure: {npc: agnes, add: 20}
+- id: molly_keyhole
+  on_present:
+    - npc: agnes
+      effects:
+        - pressure: {npc: agnes, add: 15}
+- id: chatelaine_key
+  on_collect:
+    - set_flag: duplicate_key
+- id: grey_shawl
+- id: memorial_card
+  on_collect:
+    - set_flag: agnes_motive
+- id: apothecary_log
+  on_collect:
+    - set_flag: missing_vial
+- id: paste_necklace
+- id: blackmail_letters
+- id: croft_reports_1879
+  on_collect:
+    - set_flag: wheal_grace_truth
+  on_present:
+    - npc: agnes
+      effects:
+        - pressure: {npc: agnes, add: 20}

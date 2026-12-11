@@ -1,0 +1,86 @@
+# Julian Croft: false lead 3, the blackmailer, and the key to the exposure ending.
+# Facts are told in file order; see constance.yaml.
+scene: library
+persona: >-
+  You are Julian Croft, fifty-two, a mining engineer, Sir Edmund's partner in his mines until he
+  dissolved the partnership three years ago. Clever, bitter and contemptuous of the family. You
+  came to Wrenfield uninvited on the fourteenth, and the storm keeps you here.
+trust: 25
+pressure: 15
+tactics:
+  persuade: 4
+  press: {pressure: 12, trust: -4}
+  rude: -10
+  refuse_below: 10
+  refuse_for: 120
+facts:
+  - id: cr_quarrel_true
+    topic: the_quarrel
+    unlock:
+      any:
+        - presented: {evidence: letter_fragment, npc: croft}
+        - pressure: {npc: croft, gte: 50}
+    knowledge: >-
+      At nine you and Edmund quarrelled in his study. He threatened to prosecute you; you threatened
+      to publish certain reports. He said the reports went into the fire twelve years ago, and that
+      he would see you hanged first.
+    effects:
+      - set_flag: reports_exist
+  - id: cr_quarrel_lie
+    topic: the_quarrel
+    unlock: {not: {flag: reports_exist}}
+    knowledge: You and Edmund had a disagreement over old accounts, nothing more.
+  - id: cr_wheal_grace
+    topic: wheal_grace
+    unlock:
+      any:
+        - trust: {npc: croft, gte: 50}
+        - presented: {evidence: memorial_card, npc: croft}
+        - flag: reports_exist
+    knowledge: >-
+      In 1878 you warned Edmund in writing that the timbering on the forty-fathom level of Wheal
+      Grace was rotten. He would not pay to re-timber it. After the collapse he had your reports
+      taken from the mine office. You kept copies.
+    effects:
+      - set_flag: knows_wheal_grace
+  - id: cr_reports_deal
+    topic: wheal_grace
+    unlock: {flag: croft_deal_accepted}
+    knowledge: >-
+      As agreed, you hand Mr Graves copies of your reports. The Western Morning News will have them
+      too.
+    evidence: croft_reports_1879
+  - id: cr_reports_cornered
+    topic: wheal_grace
+    unlock:
+      all:
+        - flag: blackmail_confessed
+        - pressure: {npc: croft, gte: 70}
+    knowledge: >-
+      "Read them, then, damn you." You hand Mr Graves copies of your reports.
+    evidence: croft_reports_1879
+  - id: cr_wheal_grace_public
+    topic: wheal_grace
+    unlock: {not: {flag: knows_wheal_grace}}
+    knowledge: >-
+      Wheal Grace was a tragedy. The inquest said accident, and that is all there is to say.
+  - id: cr_blackmail
+    topic: blackmail_letters
+    unlock: {presented: {evidence: blackmail_letters, npc: croft}}
+    knowledge: >-
+      Yes, you have been taking money from Lady Vael for her letters. A gentleman's arrangement, you
+      call it.
+    effects:
+      - pressure: {npc: croft, add: 20}
+      - set_flag: blackmail_confessed
+deals:
+  - id: croft_silence
+    offered_when:
+      all:
+        - flag: blackmail_confessed
+        - flag: knows_wheal_grace
+    on_accept:
+      - set_flag: croft_deal_accepted
+    on_decline:
+      - trust: {npc: croft, add: -10}
+      - pressure: {npc: croft, add: 10}

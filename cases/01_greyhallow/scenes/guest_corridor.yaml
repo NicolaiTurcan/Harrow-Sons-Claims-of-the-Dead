@@ -1,0 +1,14 @@
+# The guest corridor on the first floor; Molly is met here. Shared: no search risk.
+# The picture is a plain placeholder until the art is made (stage 4); the polygons are
+# placeholders too, to be redrawn on the real picture.
+image: ../assets/scenes/guest_corridor.png
+hotspots:
+  - id: muddy_boots
+    polygon: [[0.05, 0.10], [0.23, 0.10], [0.23, 0.30], [0.05, 0.30]]
+    evidence: muddy_boots
+  - id: corridor_window
+    polygon: [[0.28, 0.10], [0.46, 0.10], [0.46, 0.30], [0.28, 0.30]]
+  - id: hall_table
+    polygon: [[0.51, 0.10], [0.69, 0.10], [0.69, 0.30], [0.51, 0.30]]
+  - id: croft_door
+    polygon: [[0.74, 0.10], [0.92, 0.10], [0.92, 0.30], [0.74, 0.30]]

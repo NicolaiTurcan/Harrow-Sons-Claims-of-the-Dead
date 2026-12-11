@@ -1,0 +1,13 @@
+seed: 0
+ending: justice
+actions:
+  - talk: {npc: hobbs, topic: widow, tactic: persuade}
+  - talk: {npc: hobbs, topic: widow, tactic: persuade}
+  - examine: decanter
+  - take: poisoned_decanter
+  - move: pantry
+  - examine: key_hook
+  - move: library
+  - examine: drawer
+  - take: receipt
+  - accuse: {suspect: widow, motive: poisoned_decanter, means: receipt, opportunity: butler_testimony}

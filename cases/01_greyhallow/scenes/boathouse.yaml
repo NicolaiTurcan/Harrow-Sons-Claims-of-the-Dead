@@ -1,0 +1,15 @@
+# The boathouse at the slipway, open once Thomas admits he went out.
+# The picture is a plain placeholder until the art is made (stage 4); the polygons are
+# placeholders too, to be redrawn on the real picture.
+image: ../assets/scenes/boathouse.png
+available_when: {flag: thomas_went_out}
+hotspots:
+  - id: thomas_iou
+    polygon: [[0.05, 0.10], [0.23, 0.10], [0.23, 0.30], [0.05, 0.30]]
+    evidence: thomas_iou
+  - id: footprints
+    polygon: [[0.28, 0.10], [0.46, 0.10], [0.46, 0.30], [0.28, 0.30]]
+  - id: rowing_boat
+    polygon: [[0.51, 0.10], [0.69, 0.10], [0.69, 0.30], [0.51, 0.30]]
+  - id: nets
+    polygon: [[0.74, 0.10], [0.92, 0.10], [0.92, 0.30], [0.74, 0.30]]

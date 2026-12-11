@@ -1,0 +1,4 @@
+seed: 0
+ending: wrong_verdict
+actions:
+  - accuse: {suspect: suicide}

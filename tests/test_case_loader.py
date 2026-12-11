@@ -288,6 +288,12 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
             "lore/hobbs.md: visibility: String should match pattern",
         ),
         (
+            "lore/hobbs.md",
+            "visibility: npc:hobbs",
+            "visibility: npc:hobbes",
+            "lore/hobbs.md: visibility: unknown NPC 'hobbes'",
+        ),
+        (
             "lore/house.md",
             "---\nvisibility: public\n---\n",
             "",

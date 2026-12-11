@@ -225,9 +225,13 @@ def check_endings(checker: Checker) -> None:
 
 
 def check_lore(checker: Checker) -> None:
-    """Lore is background for retrieval; a secret in it would reach the model unlocked."""
+    """Lore is background for retrieval; a secret in it would reach the model unlocked, and lore
+    for an NPC the case does not have would never be read."""
     secrets = checker.case.manifest.lore_secrets
     for lore in checker.case.lore:
+        npc_id = lore.visibility.removeprefix("npc:")
+        if npc_id != lore.visibility and npc_id not in checker.case.npcs:
+            checker.report(Place(f"lore/{lore.name}", "visibility"), f"unknown NPC '{npc_id}'")
         for heading, text in lore.sections():
             for secret in secrets:
                 if plain(secret) in plain(text):

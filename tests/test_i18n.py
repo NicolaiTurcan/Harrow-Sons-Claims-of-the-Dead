@@ -80,7 +80,8 @@ def test_case_texts_replace_the_previous_case() -> None:
     assert t("case.scenes.pantry.title") == "The pantry"
 
     use_case(load_case(ROOT / "cases" / "01_greyhallow"))
-    assert "case.scenes.library.title" not in i18n.catalog().keys("en")
+    assert "case.scenes.pantry.title" not in i18n.catalog().keys("en")
+    assert "case.scenes.library.title" not in i18n.catalog().keys("de")
     assert t("ui.prototype.ready") == "Bereit."
 
 

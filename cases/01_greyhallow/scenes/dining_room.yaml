@@ -1,0 +1,17 @@
+# The dining room, where the birthday dinner was held. Shared: no search risk.
+# The picture is a plain placeholder until the art is made (stage 4); the polygons are
+# placeholders too, to be redrawn on the real picture.
+image: ../assets/scenes/dining_room.png
+hotspots:
+  - id: brandy_decanter
+    polygon: [[0.05, 0.10], [0.23, 0.10], [0.23, 0.30], [0.05, 0.30]]
+    on_examine:
+      - set_flag: decanter_clean
+  - id: place_cards
+    polygon: [[0.28, 0.10], [0.46, 0.10], [0.46, 0.30], [0.28, 0.30]]
+  - id: dinner_remains
+    polygon: [[0.51, 0.10], [0.69, 0.10], [0.69, 0.30], [0.51, 0.30]]
+  - id: birthday_cake
+    polygon: [[0.74, 0.10], [0.92, 0.10], [0.92, 0.30], [0.74, 0.30]]
+  - id: eleanor_portrait
+    polygon: [[0.05, 0.35], [0.23, 0.35], [0.23, 0.55], [0.05, 0.55]]

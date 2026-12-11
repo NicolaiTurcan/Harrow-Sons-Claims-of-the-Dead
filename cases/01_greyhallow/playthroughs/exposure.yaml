@@ -1,0 +1,32 @@
+seed: 0
+ending: exposure
+actions:
+  - examine: letter
+  - take: letter_fragment
+  - examine: door_lock
+  - examine: brandy_glass
+  - take: brandy_glass
+  - move: guest_corridor
+  - examine: muddy_boots
+  - take: muddy_boots
+  - talk: {npc: molly, topic: the_morning}
+  - move: billiard_room
+  - present: {evidence: muddy_boots, npc: thomas}
+  - talk: {npc: thomas, topic: the_night, tactic: persuade}
+  - talk: {npc: thomas, topic: the_night, tactic: persuade}
+  - move: kitchen
+  - talk: {npc: agnes, tactic: persuade}
+  - move: housekeepers_room
+  - examine: memorial_card
+  - take: memorial_card
+  - move: boudoir
+  - examine: blackmail_letters
+  - take: blackmail_letters
+  - move: library
+  - present: {evidence: letter_fragment, npc: croft}
+  - talk: {npc: croft, topic: the_quarrel}
+  - talk: {npc: croft, topic: wheal_grace}
+  - present: {evidence: blackmail_letters, npc: croft}
+  - accept: croft_silence
+  - talk: {npc: croft, topic: wheal_grace}
+  - accuse: {suspect: agnes, motive: memorial_card, means: brandy_glass, opportunity: thomas_testimony_shawl}

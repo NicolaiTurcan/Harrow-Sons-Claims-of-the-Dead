@@ -1,0 +1,11 @@
+seed: 0
+ending: mercy
+actions:
+  - move: kitchen
+  - talk: {npc: agnes, tactic: persuade}
+  - move: housekeepers_room
+  - examine: chatelaine_key
+  - take: chatelaine_key
+  - examine: memorial_card
+  - take: memorial_card
+  - accuse: {suspect: suicide}

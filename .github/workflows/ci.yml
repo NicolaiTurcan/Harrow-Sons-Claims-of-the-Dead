@@ -38,3 +38,6 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: uv run pytest -m "not llm" --cov --cov-report=term
+      # Every problem in the cases, and every golden path replayed to its ending.
+      - run: uv run hs validate-case cases/00_missing_ledger
+      - run: uv run hs validate-case cases/01_greyhallow

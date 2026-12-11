@@ -1,0 +1,20 @@
+seed: 0
+ending: justice
+actions:
+  - examine: door_lock
+  - examine: brandy_glass
+  - take: brandy_glass
+  - move: guest_corridor
+  - examine: muddy_boots
+  - take: muddy_boots
+  - talk: {npc: molly, topic: the_morning}
+  - move: billiard_room
+  - present: {evidence: muddy_boots, npc: thomas}
+  - talk: {npc: thomas, topic: the_night, tactic: persuade}
+  - talk: {npc: thomas, topic: the_night, tactic: persuade}
+  - move: kitchen
+  - talk: {npc: agnes, tactic: persuade}
+  - move: housekeepers_room
+  - examine: memorial_card
+  - take: memorial_card
+  - accuse: {suspect: agnes, motive: memorial_card, means: brandy_glass, opportunity: thomas_testimony_shawl}

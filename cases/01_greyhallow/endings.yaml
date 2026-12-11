@@ -1,4 +1,39 @@
 # Checked in order: the first ending whose condition holds is shown; the last one always holds.
-# Only the fallback for now; the real endings come with the approved lore (stage 2).
+
+# A full case against Agnes: her motive, one means and one opportunity, each in its own slot.
+- id: exposure
+  when:
+    all:
+      - &full_case
+        all:
+          - accused: agnes
+          - cited: {evidence: memorial_card, as: motive}
+          - any:
+              - cited: {evidence: apothecary_log, as: means}
+              - cited: {evidence: brandy_glass, as: means}
+              - cited: {evidence: laudanum_vial, as: means}
+          - any:
+              - cited: {evidence: chatelaine_key, as: opportunity}
+              - cited: {evidence: thomas_testimony_shawl, as: opportunity}
+              - cited: {evidence: molly_keyhole, as: opportunity}
+      - flag: croft_deal_accepted
+- id: justice
+  when: *full_case
+# Graves calls it suicide knowing that it was not.
+- id: mercy
+  when:
+    all:
+      - accused: suicide
+      - flag: agnes_motive
+      - flag: duplicate_key
+- id: wrong_man
+  when:
+    any:
+      - accused: constance
+      - accused: thomas
+      - accused: croft
+      - accused: penhallow
+      - accused: molly
+# Time ran out, a weak case against Agnes, or suicide without knowing the truth.
 - id: storm_passes
   when: always

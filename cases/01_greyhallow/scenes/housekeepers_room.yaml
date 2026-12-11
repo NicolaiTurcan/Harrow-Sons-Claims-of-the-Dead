@@ -1,0 +1,29 @@
+# Mrs Treloar's room below stairs. Private: Agnes may walk in from the kitchen.
+# The picture is a plain placeholder until the art is made (stage 4); the polygons are
+# placeholders too, to be redrawn on the real picture.
+image: ../assets/scenes/housekeepers_room.png
+risk: {owner: agnes, chance: 8, trust: -20, closed_for: 120, exit: kitchen}
+hotspots:
+  - id: chatelaine_key
+    polygon: [[0.05, 0.10], [0.23, 0.10], [0.23, 0.30], [0.05, 0.30]]
+    evidence: chatelaine_key
+  - id: grey_shawl
+    polygon: [[0.28, 0.10], [0.46, 0.10], [0.46, 0.30], [0.28, 0.30]]
+    evidence: grey_shawl
+  - id: casket
+    polygon: [[0.51, 0.10], [0.69, 0.10], [0.69, 0.30], [0.51, 0.30]]
+  - id: memorial_card
+    polygon: [[0.74, 0.10], [0.92, 0.10], [0.92, 0.30], [0.74, 0.30]]
+    # Graves notices the card once he knows the name, or once Agnes trusts him.
+    available_when:
+      any:
+        - flag: knows_william
+        - flag: knows_wheal_grace
+        - trust: {npc: agnes, gte: 60}
+    evidence: memorial_card
+  - id: candle_stub
+    polygon: [[0.05, 0.35], [0.23, 0.35], [0.23, 0.55], [0.05, 0.55]]
+  - id: household_accounts
+    polygon: [[0.28, 0.35], [0.46, 0.35], [0.46, 0.55], [0.28, 0.55]]
+  - id: bible
+    polygon: [[0.51, 0.35], [0.69, 0.35], [0.69, 0.55], [0.51, 0.55]]

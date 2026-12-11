@@ -1,0 +1,14 @@
+# The right suspect with the evidence in the wrong slots.
+seed: 0
+ending: unsolved
+actions:
+  - talk: {npc: hobbs, topic: widow, tactic: persuade}
+  - talk: {npc: hobbs, topic: widow, tactic: persuade}
+  - examine: decanter
+  - take: poisoned_decanter
+  - move: pantry
+  - examine: key_hook
+  - move: library
+  - examine: drawer
+  - take: receipt
+  - accuse: {suspect: widow, motive: receipt, means: butler_testimony, opportunity: poisoned_decanter}

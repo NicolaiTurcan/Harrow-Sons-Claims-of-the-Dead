@@ -197,9 +197,9 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 |---|---|---|
 | [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by PM meeting 1 on 16 Dec | 🔶 approved by the author 11 Dec; PM meeting 16 Dec |
 | [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | ✅ 11 Dec |
-| [M] | `validate-case`: golden path and fuzzer | ⬜ |
-| [M] | Content for the tutorial case and the main case in English (YAML and lore) | 🔶 lore of both 11 Dec; tutorial YAML 11 Dec (placeholder pictures); main case 17 Dec |
-| [M] | Developer console `hs play-text` instead of a temporary button interface: both cases can be finished without the LLM | 🔶 the console 11 Dec; the tutorial case plays to every ending; the main case with its YAML |
+| [M] | `validate-case`: golden path and fuzzer | 🔶 golden paths 11 Dec: replayed by `validate-case`, every ending needs one; the fuzzer 18 Dec |
+| [M] | Content for the tutorial case and the main case in English (YAML and lore) | ✅ 11 Dec: lore and YAML of both cases; scene pictures other than the study are placeholders until stage 4 |
+| [M] | Developer console `hs play-text` instead of a temporary button interface: both cases can be finished without the LLM | ✅ 11 Dec |
 | [S] | Intent dataset (first ~200 phrases) | ⬜ |
 | [M] | A short `docs/ARCHITECTURE.md` with the architecture diagram; extended in stage 5 | ⬜ |
 | [M] | First ~20 adversarial questions that try to get secrets out of the NPCs (`evals/datasets/attacks.jsonl`); grows to ~100 in stage 4 | ⬜ |
@@ -274,7 +274,7 @@ German case texts, art for new scenes, hints, NPC schedules.
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | The design and lore of both cases are approved by 16 Dec; the loader rejects a lore file with no visibility or an unknown NPC | 🔶 approved by the author 11 Dec; visibility and secrets are checked, unknown NPCs on 17 Dec |
+| 1 | The design and lore of both cases are approved by 16 Dec; the loader rejects a lore file with no visibility or an unknown NPC | 🔶 approved by the author 11 Dec, PM meeting 16 Dec; the loader checks visibility, unknown NPCs (11 Dec) and secrets |
 | 2 | Action costs come from `case.yaml`; after 23:00 the next time is 07:00; running out of time ends the case unsolved | ✅ a conversation costs its time once since 11 Dec |
 | 3 | Each persuasion in one conversation gains less; pressing lowers trust; below the threshold the NPC refuses and talks again 2 hours later | ✅ |
 | 4 | A prompt injection gets the fixed in-character line and lowers trust | ✅ the engine side: a `rude` line and the `rebuff` text; telemetry in stage 3 |
@@ -282,9 +282,9 @@ German case texts, art for new scenes, hints, NPC schedules.
 | 6 | Search risk: one seed, one outcome; caught means thrown out, −20 trust, room closed for 2 hours; rooms without risk never catch the player | ✅ |
 | 7 | Accusation slots are checked by role: the right evidence in the wrong slot does not count | ✅ |
 | 8 | The case state with its seed, refusals and revealed facts survives a JSON round trip | ✅ |
-| 9 | Every ending of both cases has a golden path; all pass in `validate-case` and CI | 🔶 the tutorial's three, replayed by pytest; `validate-case` and the main case on 17 Dec |
+| 9 | Every ending of both cases has a golden path; all pass in `validate-case` and CI | ✅ 11 Dec: 3 + 5 golden paths in `playthroughs/`; `validate-case` replays them, in pytest and in CI |
 | 10 | Fuzzer: no crashes, every run ends, no unreachable evidence in either case | ⬜ |
-| 11 | Both cases can be played to every ending in `hs play-text` | 🔶 the tutorial case ✅; the main case with its YAML |
+| 11 | Both cases can be played to every ending in `hs play-text` | ✅ 11 Dec: every golden path plays through the console |
 | 12 | Each case has an English introduction | ✅ both, as the `intro` text |
 | 13 | `ARCHITECTURE.md` has Mermaid diagrams; the 20 adversarial questions pass the schema check and their fact ids exist | ⬜ |
 | 14 | ruff, pyright (strict for `engine/`), pytest and CI are green | ⬜ |
@@ -308,9 +308,8 @@ German case texts, art for new scenes, hints, NPC schedules.
 4. 16 Dec: PM meeting 1. Engine finished ✅, `hs play-text` ✅ (11 Dec; `save` writes a
    playthrough, the start of a golden path), tutorial case YAML ✅ (11 Dec, with golden paths for
    its three endings).
-5. 17 Dec: main case YAML and English texts; golden paths for both cases. With the NPC files in
-   place, the loader also rejects lore for an unknown NPC (it already checks the front matter
-   and `lore_secrets`).
+5. 17 Dec: main case YAML and English texts ✅; golden paths for both cases ✅; the loader rejects
+   lore for an unknown NPC ✅ (all done 11 Dec).
 6. 18 Dec: fuzzer, `ARCHITECTURE.md`, 20 adversarial questions, [S] intents, ROADMAP and README.
 
 ## Stage 3 (19–26 Dec, vacation): LLM agents and telemetry

@@ -1,0 +1,4 @@
+seed: 0
+ending: storm_passes
+actions:
+  - accuse: {suspect: suicide}

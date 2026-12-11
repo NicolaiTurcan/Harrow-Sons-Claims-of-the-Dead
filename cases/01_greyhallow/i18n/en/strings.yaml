@@ -75,7 +75,8 @@ scenes:
           from the corridor side. You are told the key was still turned in the lock on the inside.
         thought: >-
           A door locked from within is the best friend a suicide verdict has. Everything hangs on
-          that key. I should like to know who saw it in the lock, and when.
+          that key. I should like to know who saw it in the lock, and when. And what is that pale
+          spot on the boards by the desk?
       measured_dose:
         name: Glass of water
         description: >-
@@ -83,8 +84,371 @@ scenes:
           dose the doctor left at ten o'clock. It has not been touched.
         thought: >-
           His usual dose, untouched. Whatever killed Sir Edmund, it was not this glass.
+      wax_drop:
+        name: Drop of wax
+        description: >-
+          A pale drop of wax on the boards by the desk, between the desk and the door, hardened flat
+          where it fell. It smells faintly of honey: beeswax.
+        thought: >-
+          Sir Edmund allowed no candles in here, and the lamp burns oil. Someone came into this
+          room with a candle, and stood here long enough for it to drip. This goes in the notebook.
+      safe:
+        name: Iron safe
+        description: >-
+          A squat iron safe in the corner behind the lamp. Lady Vael's key turns stiffly. Inside
+          lie deeds, share certificates and a long envelope marked "My Will".
+        thought: >-
+          A dead man's will tells you who gains by his death. I'll take it with me.
+  dining_room:
+    title: Wrenfield House — the dining room
+    hotspots:
+      brandy_decanter:
+        name: Brandy decanter
+        description: >-
+          The cut-glass decanter on the sideboard, from which Sir Edmund's brandy was poured last
+          night. You pour a little into a clean glass: clear, sound brandy, with no sediment at all.
+        thought: >-
+          Whatever went into Sir Edmund's brandy went into the glass, not the decanter. So a hand
+          put it there, after the brandy was poured.
+      place_cards:
+        name: Place cards
+        description: >-
+          Little cards in Lady Vael's hand, still on the table from the birthday dinner: Sir Edmund
+          at the head, Lady Vael at the foot, Mr Thomas Vael, Mr Croft and Dr Penhallow between.
+        thought: >-
+          Five at table, and one of them dead by morning. The cards tell me who dined, and nothing
+          about who poured.
+      dinner_remains:
+        name: Remains of dinner
+        description: >-
+          Nobody has cleared the table: cold gravy, half a saddle of mutton, a spilt glass of claret
+          at Mr Thomas's place.
+        thought: >-
+          Five people ate the same mutton and drank the same claret. Dinner did not kill him.
+      birthday_cake:
+        name: Birthday cake
+        description: >-
+          A tall cake iced in white, with "60" piped on it in pink sugar. One slice has been cut.
+        thought: >-
+          One slice for sixty years. Nobody had much heart for celebrating. A sad thing, and no
+          clue.
+      eleanor_portrait:
+        name: Portrait over the sideboard
+        description: >-
+          A young woman in the dress of the sixties: Eleanor, the first Lady Vael, Mr Thomas's
+          mother.
+        thought: >-
+          She has been dead sixteen years. Whatever happened in this house last night, she had no
+          part in it.
+  guest_corridor:
+    title: Wrenfield House — the guest corridor
+    hotspots:
+      muddy_boots:
+        name: Boots by a door
+        description: >-
+          A gentleman's boots outside Mr Thomas Vael's door, left to be cleaned. They are soaked
+          through, crusted to the ankle with sand and weed.
+        thought: >-
+          Sand and seaweed, in the middle of a gale. Somebody in that room went down to the sea in
+          the dark, and has not mentioned it. This goes in the notebook.
+      corridor_window:
+        name: Window
+        description: >-
+          A tall window looking north to the causeway. There is no causeway: only grey water,
+          breaking white where the road should be.
+        thought: >-
+          Nobody leaves Greyhallow today, and nobody arrives. It tells me nothing about the death,
+          only that everyone who was here last night is here still.
+      hall_table:
+        name: Hall table
+        description: >-
+          A table under the window, with a vase of dying chrysanthemums and a tray for letters. The
+          tray is empty: the boatman's boy took the post across at dawn.
+        thought: >-
+          Nothing left here to read. Whatever went out this morning is on the mainland now.
+      croft_door:
+        name: Mr Croft's door
+        description: >-
+          A guest-room door, locked. Mr Croft keeps the key in his pocket.
+        thought: >-
+          I have no right to force a guest's door, and no reason yet. Whatever Mr Croft keeps in
+          there, he will have to show me himself.
+  housekeepers_room:
+    title: Wrenfield House — the housekeeper's room
+    hotspots:
+      chatelaine_key:
+        name: Ring of keys
+        description: >-
+          Mrs Treloar's ring of house keys hangs on a nail by her bedroom door: pantry, cellar,
+          linen, stores. One old brass key fits none of the locks below stairs.
+        thought: >-
+          Every key on this ring has its door but one, and that one is the size of a study key.
+          This goes in the notebook.
+      grey_shawl:
+        name: Grey shawl
+        description: >-
+          A plain knitted shawl of grey wool over the back of the rocking chair. A few spots of pale
+          wax have hardened in its fringe.
+        thought: >-
+          Wax on the fringe, as from a candle held close. A grey shawl, and a candle. I'll keep
+          it.
+      casket:
+        name: Tin box
+        description: >-
+          A small japanned tin box on the shelf, locked. Mrs Treloar keeps its key on her person.
+        thought: >-
+          Everyone keeps one box locked. I have no grounds to force hers, and I doubt it holds
+          poison.
+      memorial_card:
+        name: Memorial card
+        description: >-
+          Propped behind the tin box, face to the wall, a black-edged card: "In loving memory of
+          William Treloar, aged 19, who lost his life in the Wheal Grace disaster, March 1879."
+        thought: >-
+          Her son, nineteen, killed in Sir Edmund's mine, and she has kept Sir Edmund's house for
+          twelve years since. This goes in the notebook.
+      candle_stub:
+        name: Candle stub
+        description: >-
+          A candle burnt down to a stub in a brass chamberstick. Below stairs they burn tallow; this
+          one is beeswax.
+        thought: >-
+          Beeswax, the same as the drop on the study floor. The family's candles, in the
+          housekeeper's room. I shall remember it.
+      household_accounts:
+        name: Household accounts
+        description: >-
+          Neat columns in a firm hand: coals, candles, soap, wages. Every penny accounted for.
+        thought: >-
+          An honest set of books, which is more than some firms keep. Nothing in them about last
+          night.
+      bible:
+        name: Bible
+        description: >-
+          A worn Bible on the chest of drawers, a Methodist hymn book beside it, ribbons marking
+          the Psalms.
+        thought: >-
+          A devout woman's Bible, and nothing in it but scripture.
+  doctors_room:
+    title: Wrenfield House — Dr Penhallow's room
+    hotspots:
+      apothecary_log:
+        name: Dose book
+        description: >-
+          Dr Penhallow's pocket book of doses and supplies, in his own small hand. On Saturday he
+          counted six vials of laudanum in his bag. Beside it, in this morning's pencil: "5?",
+          underlined twice.
+        thought: >-
+          The doctor counted his vials this morning and came up one short, and he has told nobody.
+          This goes in the notebook.
+      doctors_bag:
+        name: Doctor's bag
+        description: >-
+          A black leather bag on the chair. In its fitted rack stand brown vials with chemist's
+          labels; one place in the row is empty.
+        thought: >-
+          An empty place in a row of brown vials, and an empty brown vial on Sir Edmund's desk. I
+          should like to hear the doctor on the subject.
+      death_certificate:
+        name: Death certificate
+        description: >-
+          A certificate half filled in on the writing table: "Edmund Vael, aged 60. Cause of death:
+          an overdose of opium." Then, in pencil: "self-administered?"
+        thought: >-
+          The doctor has not made up his mind, or has not dared to. That question mark is worth
+          twenty thousand pounds to my employers.
+      travelling_clock:
+        name: Travelling clock
+        description: >-
+          A brass travelling clock in a leather case, ticking on the night table.
+        thought: >-
+          It keeps the doctor's hours. Nothing to do with the death.
+      medical_books:
+        name: Medical books
+        description: >-
+          A small stack of books: a materia medica, a pharmacopoeia, a well-thumbed volume on the
+          diseases of miners.
+        thought: >-
+          A country doctor's library. Nothing here bears on last night.
+  boudoir:
+    title: Wrenfield House — Lady Vael's boudoir
+    hotspots:
+      paste_necklace:
+        name: Necklace
+        description: >-
+          In the jewel case, a necklace of diamonds on a velvet bed. Held to the window, the stones
+          are glass: good paste, foiled behind to make it shine.
+        thought: >-
+          Lady Vael wears glass and keeps it where diamonds were. Not the death, perhaps, but a
+          secret all the same. I'll keep it.
+      blackmail_letters:
+        name: Writing desk
+        description: >-
+          In the back of the writing desk, a bundle of notes on cheap paper, each asking for money
+          in a clipped hand, each signed "J.C.".
+        thought: >-
+          Someone has been bleeding Lady Vael for money and signing with two initials. Not the
+          death, but a secret that could make anyone desperate. This goes in the notebook.
+      perfume_bottles:
+        name: Perfume bottles
+        description: >-
+          Cut-glass bottles of scent on the dressing table: violets, lavender, something French.
+        thought: >-
+          Lady Vael has expensive tastes. That is no crime, and no clue.
+      constance_portrait:
+        name: Portrait of Lady Vael
+        description: >-
+          Lady Vael in white satin, painted the year of her marriage, diamonds at her throat.
+        thought: >-
+          A handsome portrait of a woman who married well. It tells me nothing of last night.
+      novel:
+        name: Novel
+        description: >-
+          A yellow-backed French novel, face down on the sofa, open at the middle.
+        thought: >-
+          Lady Vael reads French novels, like half the ladies in England. Nothing in it for me.
+  boathouse:
+    title: Greyhallow — the boathouse
+    hotspots:
+      thomas_iou:
+        name: Wet letter
+        description: >-
+          On the boards by the slipway, sodden but legible: a letter from Mr Isaac Shadbolt of
+          Holborn, moneylender, reminding Mr Thomas Vael that six hundred pounds fall due on the
+          twentieth.
+        thought: >-
+          So that is why a gentleman goes down to the sea at night. Not the death, but Mr Thomas's
+          secret. I'll keep it.
+      footprints:
+        name: Footprints
+        description: >-
+          In the sand on the boathouse floor, a man's boot prints: going in to the boat, and coming
+          out again, deeper, as if he slipped.
+        thought: >-
+          One man, there and back. He came for the boat and went home without it.
+      rowing_boat:
+        name: Rowing boat
+        description: >-
+          A heavy rowing boat on its trolley, the rope half cast off from the ring. Nobody could have
+          launched her in last night's sea.
+        thought: >-
+          Somebody untied her and thought better of it. The boat has nothing more to tell me.
+      nets:
+        name: Nets
+        description: >-
+          Old fishing nets hung on pegs to dry, stiff with salt.
+        thought: >-
+          Left from the pilchard days, I should think. Nothing to do with Sir Edmund.
+  drawing_room:
+    title: Wrenfield House — the drawing room
+  billiard_room:
+    title: Wrenfield House — the billiard room
+  library:
+    title: Wrenfield House — the library
+  conservatory:
+    title: Wrenfield House — the conservatory
+  kitchen:
+    title: Wrenfield House — the kitchen
+evidence:
+  brandy_glass:
+    name: Brandy glass
+    description: Sir Edmund's brandy glass, with a dark sediment at the bottom.
+  laudanum_vial:
+    name: Brown vial
+    description: An empty laudanum vial from Sir Edmund's desk, the cork pushed firmly home.
+  letter_fragment:
+    name: Unfinished letter
+    description: >-
+      Sir Edmund's last letter, addressed to Mr Croft: "I will no longer tolerate this..."
+  wax_drop:
+    name: Drop of beeswax
+    description: Beeswax on the study floor, in a room lit only by an oil lamp.
+  vael_will:
+    name: Sir Edmund's will
+    description: Everything goes to Lady Vael. Mr Thomas Vael receives nothing.
+  muddy_boots:
+    name: Mr Thomas's boots
+    description: Soaked through and crusted with sand and weed, left outside his door this morning.
+  thomas_iou:
+    name: Moneylender's letter
+    description: Mr Isaac Shadbolt of Holborn wants six hundred pounds from Mr Thomas by the 20th.
+  thomas_testimony_shawl:
+    name: Thomas on the figure
+    description: >-
+      At about two in the morning Thomas saw a figure in a grey shawl, with a candle, at the study
+      door.
+  molly_keyhole:
+    name: Molly at the keyhole
+    description: >-
+      At half past seven Molly looked through the study keyhole and saw the master in his chair. If
+      she could see through it, no key was in the lock.
+  chatelaine_key:
+    name: Old brass key
+    description: From Mrs Treloar's ring, a key that fits no lock below stairs.
+  grey_shawl:
+    name: Grey shawl
+    description: A grey wool shawl from the housekeeper's room, with beeswax in the fringe.
+  memorial_card:
+    name: Memorial card
+    description: >-
+      "In loving memory of William Treloar, aged 19, who lost his life in the Wheal Grace disaster,
+      March 1879."
+  apothecary_log:
+    name: Dr Penhallow's dose book
+    description: By his own count the doctor is one vial of laudanum short.
+  paste_necklace:
+    name: Paste necklace
+    description: Lady Vael's diamonds, replaced with glass.
+  blackmail_letters:
+    name: Letters signed J.C.
+    description: Demands for money sent to Lady Vael, each signed "J.C.".
+  croft_reports_1879:
+    name: Croft's reports
+    description: >-
+      Copies of Mr Croft's reports of 1878: the timbering on the forty-fathom level of Wheal Grace
+      was rotten, and Sir Edmund was told so in writing.
 endings:
+  exposure:
+    title: Exposure
+    text: |-
+      Mrs Treloar hears you out with her hands folded. Then she tells it plainly: the master's
+      voice through the study door, "the men knew the risks", the doctor's vial, the brandy, the
+      key from the old days. "My William was nineteen, sir."
+
+      A week later Mr Croft's reports appear in the Western Morning News. The widows of Wheal Grace
+      sue the estate. Harrow & Sons pays Lady Vael, and her letters never come to light. You kept a
+      blackmailer's secret to bring a dead man's crime into the open, and you will have to decide
+      for yourself whether that was a fair price.
+  justice:
+    title: Justice
+    text: |-
+      Mrs Treloar hears you out with her hands folded. Then she tells it plainly: the master's
+      voice through the study door, "the men knew the risks", the doctor's vial, the brandy, the
+      key from the old days. "My William was nineteen, sir."
+
+      The constable takes her to Bodmin to wait for the assizes. Harrow & Sons pays Lady Vael
+      twenty thousand pounds, and Wheal Grace stays buried with its twenty-three men.
+  mercy:
+    title: Mercy
+    text: |-
+      You write "suicide" in your report, knowing it is false. The company pays nothing, and Lady
+      Vael leaves Greyhallow with her paste and her debts. Mrs Treloar goes on keeping the empty
+      house.
+
+      Mr Harrow reads your report twice. He says nothing at all, and puts it in the file.
+  wrong_man:
+    title: The Wrong Man
+    text: |-
+      The constable comes with the evening tide and takes the person you named across the
+      causeway in irons.
+
+      In the kitchen at Wrenfield, Mrs Treloar folds a grey shawl, lays it in a drawer, and puts
+      the kettle on.
   storm_passes:
     title: The Storm Passes
-    # Placeholder until the lore and the endings are approved (stage 2).
-    text: The storm passes, and the case remains unsolved.
+    text: |-
+      The constable arrives with the evening tide and accepts the doctor's word: suicide. Harrow &
+      Sons pays nothing.
+
+      You cross the causeway the next morning with the sea still grey behind you, knowing you have
+      missed something, and not knowing what.

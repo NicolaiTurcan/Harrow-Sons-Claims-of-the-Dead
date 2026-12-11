@@ -1,0 +1,25 @@
+name: Mr Croft
+role: Sir Edmund's former partner
+rebuff: I have been threatened by better men than an insurance clerk, Mr Graves.
+examples: |
+  "Edmund Vael never did a decent thing in his life that he could not put a price on."
+  "You are wasting your time, Mr Graves, and your company's money. Ask me something worth asking."
+facts:
+  cr_quarrel_true:
+    notebook: >-
+      Croft: Sir Edmund threatened to prosecute him; he threatened to publish "certain reports".
+      Sir Edmund said they were burnt twelve years ago.
+  cr_quarrel_lie: {notebook: "Croft: a disagreement over old accounts."}
+  cr_wheal_grace:
+    notebook: >-
+      Croft warned Sir Edmund in writing in 1878 that Wheal Grace was unsafe. Sir Edmund had the
+      reports removed after the collapse. Croft kept copies.
+  cr_reports_deal: {notebook: Croft handed over his copies of the Wheal Grace reports.}
+  cr_reports_cornered: {notebook: Croft handed over his copies of the Wheal Grace reports.}
+  cr_wheal_grace_public: {notebook: "Croft: Wheal Grace was a tragedy; the inquest said accident."}
+  cr_blackmail: {notebook: Croft admits taking money from Lady Vael for her letters.}
+deals:
+  croft_silence:
+    offer: >-
+      Croft will send his reports to the Western Morning News if you leave Lady Vael's letters,
+      and his name, out of your report.
