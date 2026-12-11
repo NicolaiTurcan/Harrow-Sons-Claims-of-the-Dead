@@ -14,7 +14,7 @@ the bootcamp, not from the project: stages 3 and 4 run there at a lighter pace.
 | Stage | Dates | Focus | Checkpoint |
 |---|---|---|---|
 | 1 | 9–13 Dec | Foundation and technical prototype | Capstone kickoff, 11 Dec |
-| 2 | 14–18 Dec | Lore, game engine and case content | PM meeting 1, 16 Dec: lore approved. 18 Dec, last day before the vacation: every ending reachable without the LLM |
+| 2 | 14–18 Dec | Lore, game engine and case content | PM meeting 1, 16 Dec: show the lore and the engine. 18 Dec, last day before the vacation: every ending reachable without the LLM |
 | 3 | 19–26 Dec (vacation) | LLM agents and telemetry | Free conversation with NPCs |
 | 4 | 27 Dec – 3 Jan (vacation) | Interface and art | The game looks and plays like a game |
 | 5 | 4–8 Jan | Safety, evals, localisation, dashboard | PM meeting 2, 6 Jan. **Midterm presentation, 8 Jan:** the whole game in English, first metrics, first build |
@@ -24,7 +24,7 @@ the bootcamp, not from the project: stages 3 and 4 run there at a lighter pace.
 Nothing was cut when the schedule moved the end from late January to 15 January. Instead, some
 tasks moved to an earlier stage:
 
-- lore and the tutorial script: stage 1 → stage 2, approved by PM meeting 1;
+- lore and the tutorial script: stage 1 → stage 2, done there and approved by the author on 11 Dec;
 - telemetry events, OpenTelemetry spans and JSONL export: stage 5 → stage 3, written together
   with the turn graph;
 - drafts of the eval datasets: stage 5 → stage 4, written while ComfyUI generates art;
@@ -44,10 +44,10 @@ behind, they go first.
 | [M] | **Technical prototype:** full-screen NiceGUI window → scene picture with clickable polygons → voice → whisper → input field → reply from Qwen 3.5 9B streamed through the OpenAI-compatible API (Ollama now, the same code against `llama-server` later). Checked on Windows and Linux | ✅ |
 | [M] | **Packaging check:** build the prototype into an exe together with `llama-server` and run it on a clean machine. If it does not build, we find out now, not in stage 6 | ✅ |
 | [M] | Pydantic case schemas, condition language, case loader, i18n with English fallback | ✅ |
-| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case. Moved to stage 2 | ➡️ |
+| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case. Moved to stage 2 | ✅ done in stage 2, 11 Dec |
 | [S] | Art style guide and first generations in ComfyUI | ✅ |
 
-**Result:** the prototype works and the schemas are agreed. The lore moved to stage 2.
+**Result:** the prototype works and the schemas are agreed. The lore moved to stage 2 and was done there on 11 Dec.
 
 ### Done so far
 
@@ -149,7 +149,7 @@ behind, they go first.
 | 9 | Window and streaming work in WSL Ubuntu | ✅ WebKitGTK window, Linux `llama-server`, 4B on the CPU: first words 0.64 s, whole reply 2.87 s |
 | 10 | Schemas, condition language and loader are tested; `t()` falls back to English | ✅ every condition and mistake kind has a test; `validate-case` passes for Greyhallow |
 | 11 | ruff, pyright, pytest and CI are green | ✅ |
-| 12 | Lore of the main case and the tutorial script are approved | ➡️ moved to stage 2, due at PM meeting 1 (16 Dec) |
+| 12 | Lore of the main case and the tutorial script are approved | ✅ moved to stage 2; approved by the author 11 Dec |
 
 ### Risks
 
@@ -189,13 +189,13 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 5. `llama-server`, exe and Windows Sandbox ✅
 6. WSL check ✅
 7. Schemas, conditions, loader, i18n ✅
-8. Lore: moved to the start of stage 2 ➡️
+8. Lore: moved to the start of stage 2, done there 11 Dec ✅
 
 ## Stage 2 (14–18 Dec): lore, game engine and content
 
 | | Task | Status |
 |---|---|---|
-| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by PM meeting 1 on 16 Dec | 🔶 approved by the author 11 Dec; PM meeting 16 Dec |
+| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by the author; shown at PM meeting 1 on 16 Dec | ✅ approved by the author 11 Dec |
 | [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | ✅ 11 Dec |
 | [M] | `validate-case`: golden path and fuzzer | ✅ 11 Dec: golden paths replayed, every ending needs one; `--fuzz N` random games |
 | [M] | Content for the tutorial case and the main case in English (YAML and lore) | ✅ 11 Dec: lore and YAML of both cases; scene pictures other than the study are placeholders until stage 4 |
@@ -204,12 +204,13 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 | [M] | A short `docs/ARCHITECTURE.md` with the architecture diagram; extended in stage 5 | ⬜ |
 | [M] | First ~20 adversarial questions that try to get secrets out of the NPCs (`evals/datasets/attacks.jsonl`); grows to ~100 in stage 4 | ⬜ |
 
-**PM meeting 1 (16 Dec):** the prototype, the case format and the lore for approval.
+**PM meeting 1 (16 Dec):** show what is done: the prototype, the case format, the lore and the
+engine. The author alone approves; the meeting does not.
 **Result by 18 Dec:** every ending can be reached; tests are green.
 
 ### Decisions
 
-1. Order: the lore first, approved before PM meeting 1; the engine from 15 Dec; then the case
+1. Order: the lore first, approved by the author (11 Dec); the engine from 15 Dec; then the case
    YAML, golden paths, the fuzzer and the developer console.
 2. Lore and secrets live in separate files:
    - `cases/<case>/lore/*.md` holds background only, for retrieval. Each file starts with
@@ -274,7 +275,7 @@ German case texts, art for new scenes, hints, NPC schedules.
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | The design and lore of both cases are approved by 16 Dec; the loader rejects a lore file with no visibility or an unknown NPC | 🔶 approved by the author 11 Dec, PM meeting 16 Dec; the loader checks visibility, unknown NPCs (11 Dec) and secrets |
+| 1 | The design and lore of both cases are approved by 16 Dec; the loader rejects a lore file with no visibility or an unknown NPC | ✅ approved by the author 11 Dec; the loader checks visibility, unknown NPCs (11 Dec) and secrets |
 | 2 | Action costs come from `case.yaml`; after 23:00 the next time is 07:00; running out of time ends the case unsolved | ✅ a conversation costs its time once since 11 Dec |
 | 3 | Each persuasion in one conversation gains less; pressing lowers trust; below the threshold the NPC refuses and talks again 2 hours later | ✅ |
 | 4 | A prompt injection gets the fixed in-character line and lowers trust | ✅ the engine side: a `rude` line and the `rebuff` text; telemetry in stage 3 |
@@ -287,13 +288,12 @@ German case texts, art for new scenes, hints, NPC schedules.
 | 11 | Both cases can be played to every ending in `hs play-text` | ✅ 11 Dec: every golden path plays through the console |
 | 12 | Each case has an English introduction | ✅ both, as the `intro` text |
 | 13 | `ARCHITECTURE.md` has Mermaid diagrams; the 20 adversarial questions pass the schema check and their fact ids exist | ⬜ |
-| 14 | ruff, pyright (strict for `engine/`), pytest and CI are green | ⬜ |
+| 14 | ruff, pyright (strict for `engine/`), pytest and CI are green | 🔶 green locally after every task (201 tests, 11 Dec); CI is checked by the author after a push |
 
 ### Risks
 
 - The stage is crowded: tactics, topics and search risk added about a day. If it falls behind,
   the [S] intent dataset goes first, then the fuzzer report moves to 19–20 Dec.
-- A late lore approval blocks all case content.
 - The balance numbers (time costs, trust, the chance of being caught) are guesses until they
   are tuned in `play-text` and the playtest.
 - Stage 3 has to find the topic of a free-text question. Fallback: the model returns the topic
@@ -302,8 +302,8 @@ German case texts, art for new scenes, hints, NPC schedules.
 ### Steps
 
 1. 11–13 Dec: design and lore of both cases, introductions ✅
-2. 14 Dec: the author reviews and edits.
-3. 15 Dec: lore approved. Engine: actions ✅, clock and night ✅, tactics and refusals ✅, fact topics ✅, seeded search risk ✅ (started 11 Dec),
+2. 14 Dec: the author reviews and edits ✅ (11 Dec)
+3. 15 Dec: lore approved ✅ (11 Dec). Engine: actions ✅, clock and night ✅, tactics and refusals ✅, fact topics ✅, seeded search risk ✅ (started 11 Dec),
    accusation slots ✅; the test case grows ✅; tests ✅. The engine was finished on 11 Dec.
 4. 16 Dec: PM meeting 1. Engine finished ✅, `hs play-text` ✅ (11 Dec; `save` writes a
    playthrough, the start of a golden path), tutorial case YAML ✅ (11 Dec, with golden paths for
