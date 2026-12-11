@@ -15,6 +15,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
@@ -31,13 +32,15 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
+    # A hung job is stopped after 20 minutes instead of GitHub's default 6 hours.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
         with:
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run pytest -m "not llm" --cov --cov-report=term
+      - run: uv run pytest -m "not llm" --cov --cov-report=term --durations=10
       # Every problem in the cases, every golden path replayed to its ending, and 200 random
       # games each: no crash, every game ends, every piece of evidence can be collected.
       - run: uv run hs validate-case cases/00_missing_ledger --fuzz 200

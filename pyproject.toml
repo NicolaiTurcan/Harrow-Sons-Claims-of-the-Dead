@@ -102,6 +102,8 @@ reportUnnecessaryTypeIgnoreComment = "warning"
 testpaths = ["tests"]
 addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
 xfail_strict = true
+# A test still running after 120 s prints the stack of every thread, so a hang shows where it is.
+faulthandler_timeout = 120
 markers = [
     "llm: needs a running local LLM server; deselected in CI with -m 'not llm'",
 ]
