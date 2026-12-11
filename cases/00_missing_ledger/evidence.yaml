@@ -1,0 +1,22 @@
+# Every piece of evidence: what collecting it and showing it to an NPC does.
+# What each one proves is in DESIGN.md §7; names and descriptions are in i18n.
+- id: gowans_blotter
+  on_present:
+    - npc: gowan
+      effects:
+        - pressure: {npc: gowan, add: 15}
+- id: burnt_fragment
+- id: crane_note
+- id: bell_testimony_key
+  on_present:
+    - npc: gowan
+      effects:
+        - pressure: {npc: gowan, add: 10}
+- id: hidden_ledger
+  on_present:
+    - npc: gowan
+      effects:
+        - pressure: {npc: gowan, add: 20}
+    - npc: bell
+      effects:
+        - trust: {npc: bell, add: 10}

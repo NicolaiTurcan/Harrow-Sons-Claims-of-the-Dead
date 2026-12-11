@@ -1,0 +1,174 @@
+# English texts of Case 0. Logic files refer to these by id; other languages mirror this file.
+title: The Missing Ledger
+intro: |-
+  London, October 1891. At five o'clock this afternoon the auditors from Pyke & Dunmore will walk
+  into Harrow & Sons, and the claims ledger for the quarter has gone missing from the clerks'
+  office. Mr Harrow is at Lloyd's until the evening. He has left a note on your desk:
+
+  "Graves. Find the book before five, and find out who took it. Quietly. R.H."
+
+  You have until five o'clock.
+scenes:
+  clerks_office:
+    title: Harrow & Sons — the clerks' office
+    # description: what Graves sees. thought: what he makes of it, so the player can tell a
+    # clue, evidence of someone's secret and an object that does not matter.
+    hotspots:
+      ledger_shelf:
+        name: Ledger shelf
+        description: >-
+          A row of green claims ledgers, one for each quarter. Between the second and the fourth
+          there is a gap, and a clean strip in the dust where the third one stood.
+        thought: >-
+          So that is where it lived until last night. A book that size does not leave a room by
+          accident. Somebody carried it out, and somebody in this office knows where.
+      gowans_blotter:
+        name: Mr Gowan's blotter
+        description: >-
+          Fresh blotting paper on the senior clerk's desk. Held up to the window, the mirror
+          writing comes clear: one total, £4,800, written over and over, as if someone were
+          practising the hand.
+        thought: >-
+          A man does not practise a figure he only means to copy once. Somebody is getting ready to
+          write this total again, somewhere it will be read. This goes in the notebook.
+      fireplace:
+        name: Fireplace
+        description: >-
+          The grate is cold, but paper was burnt here not long ago. One corner escaped the fire:
+          ruled ledger paper, and in a clerk's hand, "...Marigold... surveyor's estimate £1,8—".
+        thought: >-
+          Ledger pages do not belong in a fire. Someone wanted a page gone, and the fire was too
+          low to finish the work. I'll keep this corner.
+      gowans_coat:
+        name: Mr Gowan's overcoat
+        description: >-
+          A good black overcoat on the stand by the door, the senior clerk's. In the inside pocket,
+          a folded note on cheap paper: "Our arrangement stands. With thanks. O.C."
+        thought: >-
+          An arrangement with whom, and thanks for what? A senior clerk does not carry notes like
+          this about the weather. This is for the notebook.
+      bells_desk:
+        name: Mr Bell's desk
+        description: >-
+          The junior clerk's desk, very tidy. Under the day book lies a sheaf of notes in a small,
+          careful hand: tables of mortality, premiums worked out to four places.
+        thought: >-
+          Not the ledger, but a secret all the same. The boy is studying for something, and he
+          hides it like a schoolboy hides a novel.
+      copying_press:
+        name: Copying press
+        description: >-
+          An iron letter press, with a damp book of tissue copies beside it: every letter of the
+          week, pressed in order.
+        thought: >-
+          A dull machine and an honest one. Nothing in it has to do with the ledger.
+      wall_clock:
+        name: Wall clock
+        description: >-
+          A plain office regulator, ticking loudly. It keeps good time.
+        thought: >-
+          It tells me how long I have until five, and nothing else.
+      window:
+        name: Window
+        description: >-
+          A grimy window over Fenchurch Street: cabs, clerks, a coal cart. The catch is painted
+          shut.
+        thought: >-
+          Painted shut for years. Whoever moved the book used the door, like everyone else.
+  harrows_office:
+    title: Harrow & Sons — Mr Harrow's office
+    hotspots:
+      archive_cabinet:
+        name: Archive cabinet
+        description: >-
+          A tall oak cabinet of old policy files. The bottom drawer pulls out barely a foot, yet
+          the cabinet is two feet deep.
+        thought: >-
+          A drawer shallower inside than out. Cabinetmakers do not make that mistake by accident.
+          There is room for something under it.
+      hidden_ledger:
+        name: Under the drawer
+        description: >-
+          Beneath the drawer lies a green claims ledger, the third quarter of 1891. Near the
+          Marigold entry a page has been torn out at the stitching.
+        thought: >-
+          The missing book, hidden in a room only a key holder can open. Whoever put it here had
+          the key. This goes in the notebook.
+      bookcase:
+        name: Bookcase
+        description: >-
+          Mr Harrow's shelf of actuarial works: Milne, Farr, the Carlisle tables. Two volumes are
+          missing from the middle, and the books on either side lean into the gap.
+        thought: >-
+          Not the ledger, but someone has been borrowing Mr Harrow's books and keeping quiet about
+          it.
+      harrows_desk:
+        name: Mr Harrow's desk
+        description: >-
+          A broad mahogany desk, cleared for the day: an inkstand, a calendar marked "Lloyd's", a
+          photograph of a yacht.
+        thought: >-
+          Mr Harrow keeps a tidy desk and an untidy temper. Nothing here has to do with the ledger.
+      globe:
+        name: Globe
+        description: >-
+          A library globe with the shipping lanes inked in red. Someone dusts it more carefully
+          than the files.
+        thought: >-
+          Every ship the firm insures is on it somewhere. It does not tell me which clerk lied
+          about one.
+      albion_ledger:
+        name: Old ledger
+        description: >-
+          A dusty ledger on the top shelf, older than the rest, with a faded crest on its spine: a
+          lion and a ship, and the words "Albion Mutual, Bristol".
+        thought: >-
+          Albion Mutual. I have not seen that crest in twenty-five years.
+evidence:
+  gowans_blotter:
+    name: Mr Gowan's blotter
+    description: "Mirror writing on fresh blotting paper: £4,800, practised over and over."
+  burnt_fragment:
+    name: Burnt fragment
+    description: >-
+      A charred corner of a ledger page: "...Marigold... surveyor's estimate £1,8—".
+  crane_note:
+    name: Note from O.C.
+    description: >-
+      Found in Mr Gowan's coat: "Our arrangement stands. With thanks. O.C."
+  bell_testimony_key:
+    name: Bell on the key
+    description: Bell says Mr Gowan keeps Mr Harrow's key whenever Mr Harrow is out.
+  hidden_ledger:
+    name: The claims ledger
+    description: >-
+      The missing ledger, hidden in Mr Harrow's locked office, with a page torn out near the
+      Marigold entry.
+endings:
+  solved:
+    title: You'll Do
+    text: |-
+      Faced with the note, the burnt page and the key, Silas Gowan sits down heavily and tells it
+      all: the Marigold claim, Mr Crane's thousand pounds, the doctor's bills. The auditors find
+      the book in order but for one page, and Mr Harrow deals with Mr Crane himself.
+
+      That evening he hands you a thin file. "You'll do, Graves. Cornwall. Twenty thousand pounds
+      on one man's life. Go and see."
+  mistake:
+    title: Look Before You Leap
+    text: |-
+      Mr Harrow hears you out, then goes through the office himself: the blotter, the coat, the
+      key. Silas Gowan is found out before the auditors have their coats off, and Arthur Bell
+      keeps his place, no thanks to you. "Next time, look before you leap."
+
+      Then he hands you a thin file. "Cornwall, Graves. Twenty thousand pounds on one man's life.
+      Go and see."
+  audit:
+    title: Five O'Clock
+    text: |-
+      At five the auditors from Pyke & Dunmore walk in, and by six they have found the hole in the
+      Marigold accounts. Silas Gowan is caught by the auditors, not by you, and Mr Harrow is not
+      pleased.
+
+      Still, he hands you a thin file. "Cornwall, Graves. Twenty thousand pounds on one man's
+      life. Go and see. And be quicker about it."

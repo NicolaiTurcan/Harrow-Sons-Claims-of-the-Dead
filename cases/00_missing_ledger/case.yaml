@@ -1,0 +1,23 @@
+# Case 0, the tutorial. Texts are in i18n/<lang>/; German is added in stage 5.
+# The whole truth of the case is in DESIGN.md.
+id: missing_ledger
+languages: [en]
+start_scene: clerks_office
+# The auditors from Pyke & Dunmore arrive at five. One day, no night.
+clock: {start: "09:00", end: "17:00"}
+# Minutes: moving to a scene, examining any object, starting a conversation. The lines of a
+# conversation, presenting evidence in it, the notebook and taking evidence are free.
+costs: {move: 15, examine: 5, conversation: 15}
+# Subjects to ask about besides the NPCs and the evidence.
+topics: [the_ledger, the_marigold, harrows_office]
+# Phrases that give the solution away. The loader rejects any lore file that contains one.
+lore_secrets:
+  - £4,800
+  - £1,800
+  - Crane paid
+  - false bottom
+  - blotter
+  - burnt
+  - actuarial books
+  - Institute of Actuaries
+  - Albion Mutual

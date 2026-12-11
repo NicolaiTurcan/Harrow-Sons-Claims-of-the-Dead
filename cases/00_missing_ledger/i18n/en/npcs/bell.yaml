@@ -1,0 +1,15 @@
+name: Arthur Bell
+role: junior clerk
+rebuff: I— I don't think I ought to answer that, sir.
+examples: |
+  "I put it back on the shelf myself, sir. I swear I did."
+  "Mr Gowan says I'm to help you any way I can, sir."
+facts:
+  b_ledger: {notebook: "Bell: the ledger was on its shelf last night and gone at eight this morning."}
+  b_marigold:
+    notebook: >-
+      Bell: on Tuesday the Marigold payment did not match the surveyor's report, and he asked
+      Mr Gowan about it.
+  b_key: {notebook: "Bell: Mr Gowan keeps Mr Harrow's key whenever Mr Harrow is out."}
+  b_books: {notebook: Bell has been borrowing Mr Harrow's books after hours to study.}
+  b_gowan_late: {notebook: "Bell: Mr Gowan stayed late on Wednesday evening."}

@@ -198,8 +198,8 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 | [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by PM meeting 1 on 16 Dec | 🔶 approved by the author 11 Dec; PM meeting 16 Dec |
 | [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | ✅ 11 Dec |
 | [M] | `validate-case`: golden path and fuzzer | ⬜ |
-| [M] | Content for the tutorial case and the main case in English (YAML and lore) | ⬜ |
-| [M] | Developer console `hs play-text` instead of a temporary button interface: both cases can be finished without the LLM | 🔶 the console 11 Dec; the cases with their YAML |
+| [M] | Content for the tutorial case and the main case in English (YAML and lore) | 🔶 lore of both 11 Dec; tutorial YAML 11 Dec (placeholder pictures); main case 17 Dec |
+| [M] | Developer console `hs play-text` instead of a temporary button interface: both cases can be finished without the LLM | 🔶 the console 11 Dec; the tutorial case plays to every ending; the main case with its YAML |
 | [S] | Intent dataset (first ~200 phrases) | ⬜ |
 | [M] | A short `docs/ARCHITECTURE.md` with the architecture diagram; extended in stage 5 | ⬜ |
 | [M] | First ~20 adversarial questions that try to get secrets out of the NPCs (`evals/datasets/attacks.jsonl`); grows to ~100 in stage 4 | ⬜ |
@@ -282,10 +282,10 @@ German case texts, art for new scenes, hints, NPC schedules.
 | 6 | Search risk: one seed, one outcome; caught means thrown out, −20 trust, room closed for 2 hours; rooms without risk never catch the player | ✅ |
 | 7 | Accusation slots are checked by role: the right evidence in the wrong slot does not count | ✅ |
 | 8 | The case state with its seed, refusals and revealed facts survives a JSON round trip | ✅ |
-| 9 | Every ending of both cases has a golden path; all pass in `validate-case` and CI | ⬜ |
+| 9 | Every ending of both cases has a golden path; all pass in `validate-case` and CI | 🔶 the tutorial's three, replayed by pytest; `validate-case` and the main case on 17 Dec |
 | 10 | Fuzzer: no crashes, every run ends, no unreachable evidence in either case | ⬜ |
-| 11 | Both cases can be played to every ending in `hs play-text` | 🔶 the console plays the test case to every ending; both cases once their YAML is in |
-| 12 | Each case has an English introduction | 🔶 Greyhallow done; the tutorial case with its YAML on 16 Dec |
+| 11 | Both cases can be played to every ending in `hs play-text` | 🔶 the tutorial case ✅; the main case with its YAML |
+| 12 | Each case has an English introduction | ✅ both, as the `intro` text |
 | 13 | `ARCHITECTURE.md` has Mermaid diagrams; the 20 adversarial questions pass the schema check and their fact ids exist | ⬜ |
 | 14 | ruff, pyright (strict for `engine/`), pytest and CI are green | ⬜ |
 
@@ -306,7 +306,8 @@ German case texts, art for new scenes, hints, NPC schedules.
 3. 15 Dec: lore approved. Engine: actions ✅, clock and night ✅, tactics and refusals ✅, fact topics ✅, seeded search risk ✅ (started 11 Dec),
    accusation slots ✅; the test case grows ✅; tests ✅. The engine was finished on 11 Dec.
 4. 16 Dec: PM meeting 1. Engine finished ✅, `hs play-text` ✅ (11 Dec; `save` writes a
-   playthrough, the start of a golden path), tutorial case YAML.
+   playthrough, the start of a golden path), tutorial case YAML ✅ (11 Dec, with golden paths for
+   its three endings).
 5. 17 Dec: main case YAML and English texts; golden paths for both cases. With the NPC files in
    place, the loader also rejects lore for an unknown NPC (it already checks the front matter
    and `lore_secrets`).

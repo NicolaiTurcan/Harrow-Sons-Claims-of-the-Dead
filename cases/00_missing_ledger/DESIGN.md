@@ -3,7 +3,10 @@
 For the author only: the whole truth of the tutorial case. Never indexed for retrieval and never
 shown to the model. Background lives in `lore/`; every secret lives only in an NPC fact.
 
-Status: draft of 11 December 2026, for approval before PM meeting 1 (16 December).
+Status: draft of 11 December 2026, for approval before PM meeting 1 (16 December). The case
+files (`case.yaml`, `scenes/`, `npcs/`, `evidence.yaml`, `endings.yaml`, `i18n/en/`) were written
+from this design on 11 December; the scene pictures and hotspot polygons are placeholders until
+the art is made in stage 4.
 
 ## 1. The case in one paragraph
 
@@ -82,8 +85,8 @@ on its spine. It is not evidence and nobody comments on it. Graves's examine tex
 
 ## 6. Topics and facts
 
-Topics: `bell`, `gowan`, evidence ids, and the subjects `the_ledger`, `the_marigold`,
-`harrows_office`, `tuesday`.
+Topics: `bell`, `gowan`, evidence ids, and the subjects `the_ledger`, `the_marigold` and
+`harrows_office`. (`tuesday` was dropped: no fact is on it; Tuesday is part of `the_marigold`.)
 
 ### Bell (`bell`)
 - `b_ledger` · the_ledger · always → the ledger was on the shelf when he left last night and gone
@@ -110,7 +113,9 @@ Topics: `bell`, `gowan`, evidence ids, and the subjects `the_ledger`, `the_marig
 - `g_marigold_true` · the_marigold · flag `bell_noticed` and pressure ≥ 50 → admits the figure was
   "generous" and that Bell asked about it. Sets `marigold_overpaid`.
 
-Gowan never confesses in conversation; he confesses in the solved ending.
+Gowan never confesses in conversation; he confesses in the solved ending. In `npcs/gowan.yaml`
+`g_marigold_true` comes before `g_marigold_lie`, and the lie needs `marigold_overpaid` unset: asked
+late, Gowan tells only the truth; asked early, he lies first and admits it later.
 
 ## 7. Evidence matrix
 
@@ -142,10 +147,12 @@ pounds on one man's life. Go and see."
 | # | Ending | Condition | What happens |
 |---|---|---|---|
 | 1 | `solved` | accused `gowan`; motive `crane_note`; means `burnt_fragment` or `gowans_blotter`; opportunity `bell_testimony_key` or `hidden_ledger` | Gowan confesses; the auditors find the book in order but for one page, and Harrow deals with Crane himself. Harrow is dry but pleased: "You'll do" |
-| 2 | `mistake` | accused `bell` or `gowan` (with the wrong evidence) | Harrow listens, then points out what Graves missed: the blotter, the coat, the key. Gowan is found out anyway, and Bell keeps his place. "Next time, look before you leap" |
+| 2 | `mistake` | accused `bell`, `gowan` with the wrong evidence, or `suicide` (nobody died here, so it is simply wrong) | Harrow listens, then points out what Graves missed: the blotter, the coat, the key. Gowan is found out anyway, and Bell keeps his place. "Next time, look before you leap" |
 | 3 | `audit` | always (five o'clock came) | The auditors find the hole in the accounts. Gowan is caught by the auditors, not by Graves. Harrow is not pleased |
 
-## 10. Golden paths (sketches)
+## 10. Golden paths
+
+Recorded in `hs play-text` and kept in `playthroughs/<ending>.yaml`; pytest replays them.
 
 - **solved:** clerks' office: take `burnt_fragment`, take `crane_note`; Bell: ask `harrows_office`
   (→ `bell_testimony_key`); accuse Gowan with `crane_note` / `burnt_fragment` /

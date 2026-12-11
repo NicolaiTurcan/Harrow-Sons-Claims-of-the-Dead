@@ -1,0 +1,26 @@
+# The clerks' office of Harrow & Sons, where the ledger went missing. A shared room: no search risk.
+# The picture is a plain placeholder until the art is made (stage 4); the polygons are
+# placeholders too, to be redrawn on the real picture.
+image: ../assets/scenes/clerks_office.png
+hotspots:
+  - id: ledger_shelf
+    polygon: [[0.05, 0.10], [0.25, 0.10], [0.25, 0.30], [0.05, 0.30]]
+  - id: gowans_blotter
+    polygon: [[0.30, 0.10], [0.50, 0.10], [0.50, 0.30], [0.30, 0.30]]
+    evidence: gowans_blotter
+  - id: fireplace
+    polygon: [[0.55, 0.10], [0.75, 0.10], [0.75, 0.30], [0.55, 0.30]]
+    evidence: burnt_fragment
+  - id: gowans_coat
+    polygon: [[0.80, 0.10], [0.95, 0.10], [0.95, 0.30], [0.80, 0.30]]
+    evidence: crane_note
+  - id: bells_desk
+    polygon: [[0.05, 0.40], [0.25, 0.40], [0.25, 0.60], [0.05, 0.60]]
+    on_examine:
+      - set_flag: bell_books_seen
+  - id: copying_press
+    polygon: [[0.30, 0.40], [0.50, 0.40], [0.50, 0.60], [0.30, 0.60]]
+  - id: wall_clock
+    polygon: [[0.55, 0.40], [0.75, 0.40], [0.75, 0.60], [0.55, 0.60]]
+  - id: window
+    polygon: [[0.80, 0.40], [0.95, 0.40], [0.95, 0.60], [0.80, 0.60]]

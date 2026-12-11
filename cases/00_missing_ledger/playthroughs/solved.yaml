@@ -1,0 +1,9 @@
+seed: 0
+ending: solved
+actions:
+  - examine: fireplace
+  - take: burnt_fragment
+  - examine: gowans_coat
+  - take: crane_note
+  - talk: {npc: bell, topic: harrows_office}
+  - accuse: {suspect: gowan, motive: crane_note, means: burnt_fragment, opportunity: bell_testimony_key}

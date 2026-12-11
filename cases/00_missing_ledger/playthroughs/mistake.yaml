@@ -1,0 +1,10 @@
+seed: 0
+ending: mistake
+actions:
+  - examine: fireplace
+  - take: burnt_fragment
+  - examine: gowans_coat
+  - take: crane_note
+  - examine: gowans_blotter
+  - take: gowans_blotter
+  - accuse: {suspect: bell, motive: crane_note, means: gowans_blotter, opportunity: burnt_fragment}

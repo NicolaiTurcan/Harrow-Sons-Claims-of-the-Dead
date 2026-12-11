@@ -1,6 +1,7 @@
 """Command-line entry point (`uv run hs`)."""
 
 import argparse
+import io
 import random
 import sys
 from collections.abc import Sequence
@@ -124,5 +125,7 @@ def play_case(folder: Path, seed: int | None, language: str) -> int:
         print(exc, file=sys.stderr)
         return 1
     set_language(language)
+    if isinstance(sys.stdout, io.TextIOWrapper):  # piped on Windows it would be the ANSI code page
+        sys.stdout.reconfigure(encoding="utf-8")
     play_text(case, random.randrange(1_000_000) if seed is None else seed, sys.stdin, sys.stdout)
     return 0

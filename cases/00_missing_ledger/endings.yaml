@@ -1,0 +1,22 @@
+# Checked in order: the first ending whose condition holds is shown; the last one always holds.
+- id: solved
+  when:
+    all:
+      - accused: gowan
+      - cited: {evidence: crane_note, as: motive}
+      - any:
+          - cited: {evidence: burnt_fragment, as: means}
+          - cited: {evidence: gowans_blotter, as: means}
+      - any:
+          - cited: {evidence: bell_testimony_key, as: opportunity}
+          - cited: {evidence: hidden_ledger, as: opportunity}
+# Any other accusation, suicide included: nobody died in this case, so it is simply wrong.
+- id: mistake
+  when:
+    any:
+      - accused: bell
+      - accused: gowan
+      - accused: suicide
+# Five o'clock came first.
+- id: audit
+  when: always

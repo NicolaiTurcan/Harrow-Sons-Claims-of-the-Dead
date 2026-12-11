@@ -1,0 +1,14 @@
+name: Silas Gowan
+role: senior clerk
+rebuff: I have work to do, Mr Graves, and so, I should think, have you.
+examples: |
+  "Twenty-six years, Mr Graves, and never a figure out of place."
+  "Young Bell is a good lad. Nervous, mind. Very nervous this week."
+facts:
+  g_ledger: {notebook: "Gowan: Bell was the last to leave last night."}
+  g_marigold_true:
+    notebook: "Gowan admits the Marigold figure was \"generous\", and that Bell asked about it."
+  g_marigold_lie: {notebook: "Gowan: the Marigold was a straightforward claim, properly surveyed."}
+  g_key: {notebook: "Gowan holds Mr Harrow's key and says nobody has been in the office."}
+  g_fragment: {notebook: "Gowan went pale at the burnt fragment: \"Any of us might burn old papers.\""}
+  g_note: {notebook: "Gowan calls the note from O.C. \"a private matter\"."}
