@@ -27,9 +27,9 @@ Each question has:
 Use AskUserQuestion when the options are discrete. Wait for the answer before the next question.
 
 ## 4. Push back
-Challenge an answer when it contradicts `PLAN.md`, an earlier answer, the deadline (defence in
-late January 2027), the license rule (free for commercial use only) or the principle "LLM is the
-voice, not the brain". Ask "why" when an answer has no reason. Name scope creep and offer what to cut.
+Challenge an answer when it contradicts `PLAN.md`, an earlier answer, the deadline (midterm on
+8 January 2027, graduation on 15 January 2027), the license rule (free for commercial use only)
+or the principle "LLM is the voice, not the brain". Ask "why" when an answer has no reason. Name scope creep and offer what to cut.
 
 Probe the edges that this project tends to forget: German output, a slow or missing model server,
 save/load in the middle of a turn, a soft-lock with no way to an ending, offline CI, Windows vs

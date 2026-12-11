@@ -1,7 +1,7 @@
-"""Week-1 technical prototype: a scene with hotspots, voice input and a streamed NPC reply.
+"""Stage-1 technical prototype: a scene with hotspots, voice input and a streamed NPC reply.
 
 Run it with `uv run hs prototype`. It proves the pieces work together on the player's machine;
-the real game screen comes in week 4.
+the real game screen comes in stage 4.
 """
 
 import asyncio

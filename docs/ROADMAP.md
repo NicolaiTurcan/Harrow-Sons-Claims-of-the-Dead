@@ -1,37 +1,53 @@
 # Roadmap
 
-Six-week plan for the capstone: from 9 December 2026 to the defence in late January 2027.
-Status as of 10 December 2026.
+Plan for the capstone in six stages, from 9 December 2026 to graduation on 15 January 2027.
+Status as of 11 December 2026.
 
 **Priority:** [M] must · [S] should · [C] could
-**Status:** ✅ done · 🔶 in progress · ⬜ not started
+**Status:** ✅ done · 🔶 in progress · ⬜ not started · ➡️ moved to a later stage
 
 ## Calendar
 
-Weeks 3 and 4 fall on the holidays, so they carry less work.
+The stages follow the bootcamp schedule. The vacation (19 December – 3 January) is a break from
+the bootcamp, not from the project: stages 3 and 4 run there at a lighter pace.
 
-| Week | Dates | Focus |
-|---|---|---|
-| 1 | 9–15 Dec | Foundation and technical prototype |
-| 2 | 16–22 Dec | Game engine and case content |
-| 3 | 23–29 Dec (holidays) | LLM agents |
-| 4 | 30 Dec – 5 Jan (holidays) | Interface and art |
-| 5 | 6–12 Jan | Safety, evals, localisation, telemetry |
-| 6 | 13–19 Jan | Release |
-| Buffer | 20 Jan – defence | |
+| Stage | Dates | Focus | Checkpoint |
+|---|---|---|---|
+| 1 | 9–13 Dec | Foundation and technical prototype | Capstone kickoff, 11 Dec |
+| 2 | 14–18 Dec | Lore, game engine and case content | PM meeting 1, 16 Dec: lore approved. 18 Dec, last day before the vacation: every ending reachable without the LLM |
+| 3 | 19–26 Dec (vacation) | LLM agents and telemetry | Free conversation with NPCs |
+| 4 | 27 Dec – 3 Jan (vacation) | Interface and art | The game looks and plays like a game |
+| 5 | 4–8 Jan | Safety, evals, localisation, dashboard | PM meeting 2, 6 Jan. **Midterm presentation, 8 Jan:** the whole game in English, first metrics, first build |
+| 6 | 9–13 Jan | Release and rehearsal | PM meeting 3, 13 Jan: release candidate, demo rehearsed |
+| | 14–15 Jan | | Mock presentation, 14 Jan; graduation, 15 Jan |
 
-## Week 1: foundation and prototype
+Nothing was cut when the schedule moved the end from late January to 15 January. Instead, some
+tasks moved to an earlier stage:
+
+- lore and the tutorial script: stage 1 → stage 2, approved by PM meeting 1;
+- telemetry events, OpenTelemetry spans and JSONL export: stage 5 → stage 3, written together
+  with the turn graph;
+- drafts of the eval datasets: stage 5 → stage 4, written while ComfyUI generates art;
+- `tools/translate_case.py` and draft German case texts: stage 5 → stage 4;
+- the first Windows build of the whole game: stage 6 → stage 5, before the midterm;
+- drafts of `ARCHITECTURE.md` and `AI_ACT_MEMO.md`: stage 6 → stage 5, as midterm material;
+- [S] the latency A/B test: stage 6 → stage 5, with the eval run.
+
+There is no buffer week any more. The [S] and [C] tasks are the buffer: when a stage falls
+behind, they go first.
+
+## Stage 1: foundation and prototype
 
 | | Task | Status |
 |---|---|---|
 | [M] | Repository, uv, CI on Windows, Linux and macOS, ruff, pyright, pre-commit, Claude Code hooks and skills | ✅ |
 | [M] | **Technical prototype:** full-screen NiceGUI window → scene picture with clickable polygons → voice → whisper → input field → reply from Qwen 3.5 9B streamed through the OpenAI-compatible API (Ollama now, the same code against `llama-server` later). Checked on Windows and Linux | ✅ |
-| [M] | **Packaging check:** build the prototype into an exe together with `llama-server` and run it on a clean machine. If it does not build, we find out now, not in week 6 | ✅ |
+| [M] | **Packaging check:** build the prototype into an exe together with `llama-server` and run it on a clean machine. If it does not build, we find out now, not in stage 6 | ✅ |
 | [M] | Pydantic case schemas, condition language, case loader, i18n with English fallback | ✅ |
-| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case | ⬜ |
+| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case. Moved to stage 2 | ➡️ |
 | [S] | Art style guide and first generations in ComfyUI | ✅ |
 
-**Result:** the prototype works, the schemas are agreed, the lore is fixed.
+**Result:** the prototype works and the schemas are agreed. The lore moved to stage 2.
 
 ### Done so far
 
@@ -71,10 +87,10 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 
 ### Decisions
 
-1. Order: prototype → packaging → schemas. Lore runs in parallel and may slip into week 2.
+1. Order: prototype → packaging → schemas. Lore runs in parallel and may slip into stage 2.
 2. Lore: Claude drafts in English, the author edits and approves.
 3. The prototype is half production code: `harrow.llm` and `harrow.voice` are written properly
-   with types and tests; the screen itself is throwaway. The real interface comes in week 4.
+   with types and tests; the screen itself is throwaway. The real interface comes in stage 4.
 4. Models: Qwen 3.5 9B and 4B, chosen by a flag; a 4B GGUF file for `llama-server`.
 5. Linux is checked in WSL Ubuntu (WSLg). A microphone in WSL is not required.
 6. Packaging: `nicegui-pack` (PyInstaller), with Nuitka as the fallback. Tested in Windows
@@ -87,7 +103,7 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 10. Qwen's "thinking" mode is switched off: it costs seconds per line of dialogue. The same
     request field works in Ollama and `llama-server`; the bundled server also starts with
     thinking off.
-11. Screen layout for week 4, decided after testing the prototype:
+11. Screen layout for stage 4, decided after testing the prototype:
     - **Investigation** scenes have no chat. Clicking an object opens a pop-up with a close-up
       and a description. The player either keeps it in the notebook or puts it back.
     - Every scene has more clickable objects than evidence, so clicking everything does not
@@ -114,9 +130,9 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
       where an effect sets it, and a condition on a flag nothing sets is an error.
     - Endings are checked in order and the last one must be `always`. Deals live in the NPC
       file with `on_accept` / `on_decline` effects; the pause for the player's choice comes
-      with the graph in week 2.
+      with the graph in stage 3.
     - Cases are written by the developer only, so there is no format version. Player-made
-      cases are out of scope until after the defence.
+      cases are out of scope until after graduation.
 
 ### Acceptance criteria
 
@@ -133,7 +149,7 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 | 9 | Window and streaming work in WSL Ubuntu | ✅ WebKitGTK window, Linux `llama-server`, 4B on the CPU: first words 0.64 s, whole reply 2.87 s |
 | 10 | Schemas, condition language and loader are tested; `t()` falls back to English | ✅ every condition and mistake kind has a test; `validate-case` passes for Greyhallow |
 | 11 | ruff, pyright, pytest and CI are green | ✅ |
-| 12 | Lore of the main case and the tutorial script are approved (may move to week 2) | ⬜ |
+| 12 | Lore of the main case and the tutorial script are approved | ➡️ moved to stage 2, due at PM meeting 1 (16 Dec) |
 
 ### Risks
 
@@ -155,10 +171,13 @@ Weeks 3 and 4 fall on the holidays, so they carry less work.
 - ComfyUI and Qwen do not fit into 10 GB of VRAM together. This only matters during
   development, because art is generated in advance.
 - SmartScreen warnings on an unsigned exe.
+- The schedule ends on 15 January with no buffer week. Tasks moved to earlier stages, the [S]
+  and [C] tasks give way first, and the midterm on 8 January is the checkpoint: by then the
+  whole game must play in English.
 - The response time was measured on a fast 8-core CPU; weak laptops without a GPU will be
   slower.
 
-Resolved in week 1: switching off thinking in `llama-server` (the same request field as in
+Resolved in stage 1: switching off thinking in `llama-server` (the same request field as in
 Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and PortAudio).
 
 ### Steps
@@ -170,21 +189,25 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 5. `llama-server`, exe and Windows Sandbox ✅
 6. WSL check ✅
 7. Schemas, conditions, loader, i18n ✅
-8. Lore, between the other steps ⬜
+8. Lore: moved to the start of stage 2 ➡️
 
-## Week 2: game engine and content
+## Stage 2 (14–18 Dec): lore, game engine and content
 
 | | Task | Status |
 |---|---|---|
+| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by PM meeting 1 on 16 Dec | ⬜ |
 | [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | ⬜ |
 | [M] | `validate-case`: golden path and fuzzer | ⬜ |
 | [M] | Content for the tutorial case and the main case in English (YAML and lore) | ⬜ |
 | [M] | Temporary button-based dialogue: both cases can be finished without the LLM | ⬜ |
 | [S] | Intent dataset (first ~200 phrases) | ⬜ |
+| [M] | A short `docs/ARCHITECTURE.md` with the architecture diagram; extended in stage 5 | ⬜ |
+| [M] | First ~20 adversarial questions that try to get secrets out of the NPCs (`evals/datasets/attacks.jsonl`); grows to ~100 in stage 4 | ⬜ |
 
-**Result:** every ending can be reached; tests are green.
+**PM meeting 1 (16 Dec):** the prototype, the case format and the lore for approval.
+**Result by 18 Dec:** every ending can be reached; tests are green.
 
-## Week 3: LLM agents
+## Stage 3 (19–26 Dec, vacation): LLM agents and telemetry
 
 | | Task | Status |
 |---|---|---|
@@ -192,47 +215,64 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 | [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ⬜ |
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ⬜ |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ⬜ |
+| [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ⬜ |
 | [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
 
-**Result:** players can talk to NPCs freely without breaking the plot.
+**Result by 26 Dec:** players can talk to NPCs freely without breaking the plot; every turn is
+recorded in the telemetry.
 
-## Week 4: interface and art
+## Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 
 | | Task | Status |
 |---|---|---|
 | [M] | Main menu, casebook, game screen in two modes (see decision 11), notebook, presenting evidence, accusation screen | ⬜ |
 | [M] | Pause menu, save and load, settings, full screen, voice input | ⬜ |
 | [M] | All assets generated with `gen_assets.py`; hotspots marked up | ⬜ |
+| [M] | Drafts of the eval datasets (from stage 5): attacks (from ~20 to ~100), legitimate questions, lore QA, language, the rest of the intents. Written while ComfyUI generates art | ⬜ |
+| [M] | `tools/translate_case.py` and draft German texts for both cases (from stage 5) | ⬜ |
 | [S] | Sound (storm, paper, footsteps), highlight animations | ⬜ |
 
-**Result:** the game looks and plays like a game.
+**Result by 3 Jan:** the game looks and plays like a game.
 
-## Week 5: safety, evals, localisation, telemetry
+## Stage 5 (4–8 Jan): safety, evals, localisation, dashboard
 
 | | Task | Status |
 |---|---|---|
-| [M] | Adversarial and other datasets, deepeval, a calibrated LLM judge, `EVAL_REPORT.md` | ⬜ |
-| [M] | German localisation: UI, strings and NPC sheets for both cases (lore stays English); LLM judge for German quality | ⬜ |
+| [M] | deepeval, a calibrated LLM judge, first `EVAL_REPORT.md` | ⬜ |
+| [M] | German localisation: UI, proofreading of the strings and NPC sheets for both cases (lore stays English); LLM judge for German quality | ⬜ |
 | [M] | `hs validate-case --strict`: fails when a language listed in `case.yaml` is not fully translated; CI runs it for every case, so no incomplete translation reaches a release. Without `--strict` it only reports, as now | ⬜ |
-| [M] | Telemetry (events, OpenTelemetry, JSONL) and in-game dashboard: Case Report, Under the Hood, spoiler-free Progress | ⬜ |
+| [M] | In-game dashboard on the telemetry data: Case Report, Under the Hood, spoiler-free Progress | ⬜ |
+| [M] | First Windows build of the whole game (exe with bundled `llama-server`), tested in Windows Sandbox (from stage 6) | ⬜ |
+| [M] | `ARCHITECTURE.md` extended with the turn graph, RAG and safety layers; draft `AI_ACT_MEMO.md` (from stage 6). Both are also the midterm material | ⬜ |
 | [S] | Bot player; click heat map | ⬜ |
+| [S] | A/B test on latency with a hypothesis test (from stage 6) | ⬜ |
 
-**Result:** metrics are measured, the German version exists, the dashboard is in the game.
+**PM meeting 2 (6 Jan):** status, and what the midterm will show.
+**Midterm presentation (8 Jan):** a live demo of the whole game in English with the LLM, the
+architecture, the first metrics.
+**Result by 8 Jan:** metrics are measured, the German version exists, the dashboard is in the
+game, the game builds into an exe.
 
-## Week 6: release
+## Stage 6 (9–13 Jan): release and rehearsal
 
 | | Task | Status |
 |---|---|---|
+| [M] | Playtest with 3–5 people (9–11 Jan) → fixes → data for the dashboard | ⬜ |
 | [M] | CI green on 3 operating systems; first-start check of model server, model file and microphone, with hints | ⬜ |
 | [M] | Benchmark of the model profiles → final system requirements | ⬜ |
-| [M] | Playtest with 3–5 people → fixes → data for the dashboard | ⬜ |
-| [M] | Windows build (exe with bundled `llama-server`), tested on a clean machine | ⬜ |
-| [M] | README (install on 3 OSes), ARCHITECTURE, CASE_AUTHORING, AI_ACT_MEMO, CREDITS | ⬜ |
-| [M] | Live demo rehearsal and a 3–5 minute backup video | ⬜ |
+| [M] | Final Windows build, tested again on a clean machine | ⬜ |
+| [M] | README (install on 3 OSes), CASE_AUTHORING, CREDITS; final ARCHITECTURE, AI_ACT_MEMO and `EVAL_REPORT.md` | ⬜ |
+| [M] | Live demo rehearsal and a 3–5 minute backup video, by 13 Jan | ⬜ |
 | [S] | Web presentation of the architecture: turn graph, RAG, safety layers, metrics | ⬜ |
-| [S] | A/B test on latency with a hypothesis test | ⬜ |
 
-**Result:** ready to hand in.
+**PM meeting 3 (13 Jan):** release candidate, demo rehearsed.
+**Result by 13 Jan:** ready to hand in.
+
+## 14–15 Jan: mock presentation and graduation
+
+- **Mock presentation (14 Jan):** a full run of the presentation. Afterwards only fixes from the
+  feedback, no new features.
+- **Graduation (15 Jan):** the final presentation.
 
 ## If time allows (in priority order)
 

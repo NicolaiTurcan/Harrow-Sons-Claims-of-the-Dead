@@ -1,4 +1,4 @@
-# Case I. Texts are in i18n/<lang>/; German is added in week 5.
+# Case I. Texts are in i18n/<lang>/; German is added in stage 5.
 id: greyhallow
 languages: [en]
 start_scene: study
