@@ -10,7 +10,9 @@ from pathlib import Path
 from harrow import __version__
 from harrow.engine.cases.loader import load_case
 from harrow.engine.cases.problems import CaseError
+from harrow.engine.cases.schema import Case
 from harrow.engine.cases.texts import missing_translations, required_keys
+from harrow.engine.fuzz import fuzz, unreached
 from harrow.engine.playthroughs import check_playthroughs
 from harrow.i18n import set_language
 from harrow.llama_server import LlamaServerConfig
@@ -60,6 +62,13 @@ def build_parser() -> argparse.ArgumentParser:
         "validate-case", help="check a case folder and list every problem in it"
     )
     validate.add_argument("folder", type=Path, help="case folder, such as cases/01_greyhallow")
+    validate.add_argument(
+        "--fuzz",
+        type=int,
+        default=0,
+        metavar="N",
+        help="also play N random games, looking for crashes and content nobody reaches",
+    )
 
     play = commands.add_parser(
         "play-text", help="developer console: play a case through the engine, without the LLM"
@@ -96,16 +105,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 1
         return 0
     if args.command == "validate-case":
-        return validate_case(args.folder)
+        return validate_case(args.folder, args.fuzz)
     if args.command == "play-text":
         return play_case(args.folder, args.seed, args.lang)
     parser.print_help()
     return 0
 
 
-def validate_case(folder: Path) -> int:
+def validate_case(folder: Path, runs: int = 0) -> int:
     """Print every problem in the case, golden paths included, or how complete each
-    translation is."""
+    translation is; then the report of `runs` random games."""
     try:
         case = load_case(folder)
     except CaseError as exc:
@@ -122,7 +131,30 @@ def validate_case(folder: Path) -> int:
         print(f"{language}: {total - len(missing)} of {total} texts translated")
         for key in missing:
             print(f"  missing, shows in English: {key}")
-    return 0
+    return fuzz_case(case, runs) if runs > 0 else 0
+
+
+def fuzz_case(case: Case, runs: int) -> int:
+    """Print what the random games found. A crash, a game that cannot end and evidence nobody
+    collects are problems; other content nobody reached is only listed."""
+    report = fuzz(case, runs)
+    lengths = report.lengths
+    print(
+        f"fuzz: {runs} random games (seeds 0 to {runs - 1}), "
+        f"{sum(lengths) // len(lengths)} actions on average, {max(lengths)} at most"
+    )
+    endings = ", ".join(f"{e.id} {report.endings[e.id]}" for e in case.endings)
+    print(f"  endings: {endings}")
+    missed = unreached(case, report.reached)
+    for kind, ids in missed.items():
+        if ids and kind != "evidence":
+            print(f"  {kind} nobody reached: {', '.join(ids)}")
+    problems = report.failures + [
+        f"evidence nobody collected: {evidence}" for evidence in missed["evidence"]
+    ]
+    for problem in problems:
+        print(f"  {problem}", file=sys.stderr)
+    return 1 if problems else 0
 
 
 def play_case(folder: Path, seed: int | None, language: str) -> int:

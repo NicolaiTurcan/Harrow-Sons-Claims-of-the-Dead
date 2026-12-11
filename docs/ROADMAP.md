@@ -197,7 +197,7 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 |---|---|---|
 | [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by PM meeting 1 on 16 Dec | 🔶 approved by the author 11 Dec; PM meeting 16 Dec |
 | [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | ✅ 11 Dec |
-| [M] | `validate-case`: golden path and fuzzer | 🔶 golden paths 11 Dec: replayed by `validate-case`, every ending needs one; the fuzzer 18 Dec |
+| [M] | `validate-case`: golden path and fuzzer | ✅ 11 Dec: golden paths replayed, every ending needs one; `--fuzz N` random games |
 | [M] | Content for the tutorial case and the main case in English (YAML and lore) | ✅ 11 Dec: lore and YAML of both cases; scene pictures other than the study are placeholders until stage 4 |
 | [M] | Developer console `hs play-text` instead of a temporary button interface: both cases can be finished without the LLM | ✅ 11 Dec |
 | [S] | Intent dataset (first ~200 phrases) | ⬜ |
@@ -283,7 +283,7 @@ German case texts, art for new scenes, hints, NPC schedules.
 | 7 | Accusation slots are checked by role: the right evidence in the wrong slot does not count | ✅ |
 | 8 | The case state with its seed, refusals and revealed facts survives a JSON round trip | ✅ |
 | 9 | Every ending of both cases has a golden path; all pass in `validate-case` and CI | ✅ 11 Dec: 3 + 5 golden paths in `playthroughs/`; `validate-case` replays them, in pytest and in CI |
-| 10 | Fuzzer: no crashes, every run ends, no unreachable evidence in either case | ⬜ |
+| 10 | Fuzzer: no crashes, every run ends, no unreachable evidence in either case | ✅ 11 Dec: CI plays 200 random games of each case; evidence nobody collects fails, other content nobody reaches is listed |
 | 11 | Both cases can be played to every ending in `hs play-text` | ✅ 11 Dec: every golden path plays through the console |
 | 12 | Each case has an English introduction | ✅ both, as the `intro` text |
 | 13 | `ARCHITECTURE.md` has Mermaid diagrams; the 20 adversarial questions pass the schema check and their fact ids exist | ⬜ |
@@ -310,7 +310,7 @@ German case texts, art for new scenes, hints, NPC schedules.
    its three endings).
 5. 17 Dec: main case YAML and English texts ✅; golden paths for both cases ✅; the loader rejects
    lore for an unknown NPC ✅ (all done 11 Dec).
-6. 18 Dec: fuzzer, `ARCHITECTURE.md`, 20 adversarial questions, [S] intents, ROADMAP and README.
+6. 18 Dec: fuzzer ✅ (11 Dec), `ARCHITECTURE.md`, 20 adversarial questions, [S] intents, ROADMAP and README.
 
 ## Stage 3 (19–26 Dec, vacation): LLM agents and telemetry
 

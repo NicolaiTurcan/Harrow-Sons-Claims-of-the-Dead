@@ -38,6 +38,7 @@ jobs:
           enable-cache: true
       - run: uv sync --locked
       - run: uv run pytest -m "not llm" --cov --cov-report=term
-      # Every problem in the cases, and every golden path replayed to its ending.
-      - run: uv run hs validate-case cases/00_missing_ledger
-      - run: uv run hs validate-case cases/01_greyhallow
+      # Every problem in the cases, every golden path replayed to its ending, and 200 random
+      # games each: no crash, every game ends, every piece of evidence can be collected.
+      - run: uv run hs validate-case cases/00_missing_ledger --fuzz 200
+      - run: uv run hs validate-case cases/01_greyhallow --fuzz 200
