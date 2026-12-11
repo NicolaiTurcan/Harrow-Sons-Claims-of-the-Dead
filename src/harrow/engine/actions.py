@@ -15,11 +15,12 @@ A line of dialogue or a presented piece of evidence reveals the facts on its top
 unlocked by then, so the engine, not the model, decides what an NPC tells.
 """
 
+from random import Random
 from typing import Annotated, Literal, assert_never
 
 from pydantic import BaseModel, Discriminator, Tag
 
-from harrow.engine.cases.schema import Case, Hotspot, Npc, Tactics
+from harrow.engine.cases.schema import Case, Hotspot, Npc, SearchRisk, Tactics
 from harrow.engine.conditions import holds
 from harrow.engine.effects import apply, shifted
 from harrow.engine.state import CaseState, Presentation
@@ -122,21 +123,36 @@ def move(case: Case, state: CaseState, scene_id: Id) -> CaseState:
         raise RefusedError(f"scene '{scene_id}' is not open to Graves")
     if scene_id == state.scene:
         raise RefusedError(f"Graves is already in '{scene_id}'")
-    state = state.model_copy(
+    until = state.closed.get(scene_id, 0)
+    if until > state.clock:
+        raise RefusedError(f"'{scene_id}' is closed to Graves until {clock_from_minutes(until)}")
+    return spend(case, enter(state, scene_id), case.manifest.costs.move)
+
+
+def enter(state: CaseState, scene_id: Id) -> CaseState:
+    """Graves comes into a scene: a new search starts and any conversation ends."""
+    return state.model_copy(
         update={
             "scene": scene_id,
             "visited": state.visited | {scene_id},
+            "searches": 0,
             "talking_to": None,
             "persuasions": 0,
         }
     )
-    return spend(case, state, case.manifest.costs.move)
 
 
 def examine(case: Case, state: CaseState, hotspot_id: Id) -> CaseState:
-    hotspot = case.scenes[state.scene].hotspot(hotspot_id)
+    """In a private room the owner may walk in first: the examination is cut short."""
+    scene = case.scenes[state.scene]
+    hotspot = scene.hotspot(hotspot_id)
     if hotspot is None or not holds(hotspot.available_when, state):
         raise RefusedError(f"there is no '{hotspot_id}' to examine here")
+    if scene.risk is not None:
+        state = state.model_copy(update={"searches": state.searches + 1})
+        state, caught = chance(state, scene.risk.chance * state.searches)
+        if caught:
+            return thrown_out(spend(case, state, case.manifest.costs.examine), scene.risk)
     if hotspot_id not in state.examined:
         state = apply(hotspot.on_examine, state)
         state = state.model_copy(update={"examined": state.examined | {hotspot_id}})
@@ -264,6 +280,20 @@ def reveal(case: Case, state: CaseState, npc_id: Id, topic: Id) -> CaseState:
         if fact.evidence is not None:
             state = collect(case, state, fact.evidence)
     return state
+
+
+def chance(state: CaseState, percent: int) -> tuple[CaseState, bool]:
+    """Roll a chance of `percent` (100 or more always happens), reproducible from the seed."""
+    rolls = state.rolls + 1
+    happened = Random(f"{state.seed}:{rolls}").random() * 100 < percent
+    return state.model_copy(update={"rolls": rolls}), happened
+
+
+def thrown_out(state: CaseState, risk: SearchRisk) -> CaseState:
+    """The owner puts Graves out, trusts him less and keeps the room closed for a while."""
+    closed = {**state.closed, state.scene: state.clock + risk.closed_for}
+    trust = shifted(state.trust, risk.owner, risk.trust)
+    return enter(state, risk.exit).model_copy(update={"closed": closed, "trust": trust})
 
 
 def spend(case: Case, state: CaseState, minutes: int) -> CaseState:

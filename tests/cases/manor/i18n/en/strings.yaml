@@ -12,6 +12,11 @@ scenes:
     title: The pantry
     hotspots:
       key_hook: {name: Key hook, description: A small key hangs on a nail.}
+  bedroom:
+    title: The widow's bedroom
+    hotspots:
+      jewel_box: {name: Jewel box, description: Half the settings are empty.}
+      wardrobe: {name: Wardrobe, description: "Black dresses, all new."}
 evidence:
   poisoned_decanter: {name: Poisoned decanter, description: The brandy smells of almonds.}
   receipt: {name: Chemist's receipt, description: "Arsenic, one ounce, bought on Monday."}

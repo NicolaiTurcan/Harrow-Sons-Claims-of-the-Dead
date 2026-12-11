@@ -30,6 +30,10 @@ class CaseState(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
+    seed: int = 0
+    """With `rolls`, decides the next chance: one seed and the same actions, one outcome."""
+    rolls: int = Field(default=0, ge=0)
+    """Chances rolled so far."""
     clock: int = Field(ge=0, description="minutes since midnight of the first day")
     scene: Id
     """Where Graves is now."""
@@ -51,6 +55,10 @@ class CaseState(BaseModel):
     """The NPC of the conversation going on; moving to another scene ends it."""
     persuasions: int = Field(default=0, ge=0)
     """Persuasions so far in this conversation: each one gains half the trust of the one before."""
+    searches: int = Field(default=0, ge=0)
+    """Examinations in this scene since Graves came in: the search risk grows with each."""
+    closed: Mapping[Id, int] = Field(default_factory=dict[Id, int])
+    """Scenes Graves may not enter until this clock, after he was caught searching them."""
     visited: frozenset[Id] = frozenset()
     accused: Id | None = None
     cited: frozenset[Id] = frozenset()

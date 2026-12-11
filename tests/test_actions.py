@@ -212,6 +212,51 @@ def test_presenting_evidence_reacts_once_and_asks_about_it(manor: Case) -> None:
     assert shown_again.clock == shown.clock + 10
 
 
+def search_bedroom(case: Case, seed: int, examinations: int) -> CaseState:
+    """Examine the jewel box until the widow walks in or `examinations` are done."""
+    state = play(case, [{"move": "bedroom"}], case.first_state(seed))
+    for _ in range(examinations):
+        if state.scene != "bedroom":
+            break
+        state = act(case, state, Examine(examine="jewel_box"))
+    return state
+
+
+def test_one_seed_gives_one_outcome(manor: Case) -> None:
+    searches = [search_bedroom(manor, seed, 3) for seed in range(10)]
+
+    assert searches == [search_bedroom(manor, seed, 3) for seed in range(10)]
+    assert len({state.rolls for state in searches}) > 1  # caught sooner or later by seed
+
+
+def test_the_risk_grows_with_each_examination(manor: Case) -> None:
+    for seed in range(20):  # 40%, 80%, then 100%: the widow walks in by the third
+        assert search_bedroom(manor, seed, 3).scene == "library"
+
+
+def test_caught_searching_graves_is_put_out_and_the_room_closed(manor: Case) -> None:
+    seed = next(seed for seed in range(100) if search_bedroom(manor, seed, 1).scene == "library")
+
+    state = search_bedroom(manor, seed, 1)
+
+    assert state.scene == "library"
+    assert state.trust["widow"] == 30  # 50 - 20
+    assert "saw_jewels" not in state.flags  # the examination was cut short
+    assert clock_from_minutes(state.clock) == "08:25"
+    with pytest.raises(RefusedError, match="'bedroom' is closed to Graves until 10:25"):
+        play(manor, [{"move": "bedroom"}], state)
+    later = state.model_copy(update={"clock": minutes_from_clock("10:25")})
+    assert play(manor, [{"move": "bedroom"}], later).scene == "bedroom"
+    assert CaseState.model_validate_json(state.model_dump_json()) == state
+
+
+def test_rooms_without_risk_never_catch_graves(manor: Case) -> None:
+    for seed in range(20):
+        state = play(manor, [{"examine": "rug"}] * 30, manor.first_state(seed))
+        assert state.scene == "library"
+        assert state.rolls == 0
+
+
 def test_case_state_survives_a_json_round_trip(manor: Case) -> None:
     ask = {"talk": {"npc": "hobbs", "topic": "the_night"}}
     press = {"talk": {"npc": "hobbs", "topic": "the_night", "tactic": "press"}}

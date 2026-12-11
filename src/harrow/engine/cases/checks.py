@@ -146,6 +146,11 @@ def check_scenes(checker: Checker) -> None:
     for scene_id, scene in checker.case.scenes.items():
         top = Place(f"scenes/{scene_id}.yaml", "")
         checker.condition(scene.available_when, top.at("available_when"))
+        if scene.risk is not None:
+            checker.need("NPC", scene.risk.owner, checker.case.npcs, top.at("risk.owner"))
+            checker.need("scene", scene.risk.exit, checker.case.scenes, top.at("risk.exit"))
+            if scene.risk.exit == scene_id:
+                checker.report(top.at("risk.exit"), "Graves must be put out into another scene")
         for index, hotspot in enumerate(scene.hotspots):
             place = top.at(f"hotspots[{index}]")
             if hotspot.id in scene_of:

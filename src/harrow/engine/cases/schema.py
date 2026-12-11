@@ -146,6 +146,22 @@ class Hotspot(BaseModel):
         return polygon
 
 
+class SearchRisk(BaseModel):
+    """A private room: while Graves searches it, its owner may walk in and put him out."""
+
+    model_config = STRICT
+
+    owner: Id
+    chance: int = Field(gt=0, lt=100)
+    """Percent for the first examination since Graves came in; each next one adds as much."""
+    trust: int = Field(ge=-HIGH, lt=0)
+    """The owner's trust shift when Graves is caught."""
+    closed_for: int = Field(gt=0)
+    """Minutes the room stays closed to Graves after he is caught."""
+    exit: Id
+    """The scene Graves is put out into."""
+
+
 class Scene(BaseModel):
     """`scenes/<id>.yaml`. `image` is relative to the scene file until the loader resolves it."""
 
@@ -153,6 +169,8 @@ class Scene(BaseModel):
 
     image: Path
     available_when: Condition = "always"
+    risk: SearchRisk | None = None
+    """None for the crime scene and shared rooms, where nobody minds a search."""
     hotspots: list[Hotspot] = []
 
     def hotspot(self, hotspot_id: str) -> Hotspot | None:
@@ -300,8 +318,10 @@ class Case:
     """`texts["de"]["scenes.study.title"]`; NPC files sit under `npcs.<id>.`."""
     lore: Sequence[LoreFile]
 
-    def first_state(self) -> CaseState:
+    def first_state(self, seed: int = 0) -> CaseState:
+        """`seed` decides every chance in the game, so a seed and the actions replay a game."""
         return CaseState(
+            seed=seed,
             clock=self.manifest.clock.start,
             scene=self.manifest.start_scene,
             trust={npc_id: npc.trust for npc_id, npc in self.npcs.items()},

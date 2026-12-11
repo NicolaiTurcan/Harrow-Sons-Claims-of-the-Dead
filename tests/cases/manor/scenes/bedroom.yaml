@@ -1,0 +1,10 @@
+# The widow's bedroom: a private room, so searching it is a risk.
+image: ../pictures/pantry.png
+risk: {owner: widow, chance: 40, trust: -20, closed_for: 120, exit: library}
+hotspots:
+  - id: jewel_box
+    polygon: [[0.1, 0.1], [0.2, 0.1], [0.2, 0.2]]
+    on_examine:
+      - set_flag: saw_jewels
+  - id: wardrobe
+    polygon: [[0.5, 0.1], [0.6, 0.1], [0.6, 0.4]]

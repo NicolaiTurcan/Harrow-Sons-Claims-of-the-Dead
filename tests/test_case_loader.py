@@ -43,7 +43,7 @@ def problems_after(tmp_path: Path, file: str, old: str, new: str) -> list[str]:
 
 def test_case_loads_with_every_part(manor: Case) -> None:
     assert manor.manifest.start_scene == "library"
-    assert set(manor.scenes) == {"library", "pantry"}
+    assert set(manor.scenes) == {"bedroom", "library", "pantry"}
     assert set(manor.npcs) == {"hobbs", "widow"}
     assert [ending.id for ending in manor.endings] == [
         "justice",
@@ -168,6 +168,18 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
             "refuse_for: 120",
             "refuse_for: 0",
             "npcs/widow.yaml: tactics.refuse_for: Input should be greater than 0",
+        ),
+        (
+            "scenes/bedroom.yaml",
+            "exit: library",
+            "exit: cellar",
+            "scenes/bedroom.yaml: risk.exit: unknown scene 'cellar'",
+        ),
+        (
+            "scenes/bedroom.yaml",
+            "chance: 40",
+            "chance: 100",
+            "scenes/bedroom.yaml: risk.chance: Input should be less than 100",
         ),
         (
             "scenes/pantry.yaml",
@@ -349,8 +361,8 @@ def test_validate_case_reports_translation_progress(capsys: pytest.CaptureFixtur
     assert main(["validate-case", str(MANOR)]) == 0
 
     output = capsys.readouterr().out
-    assert "no problems; 38 English texts" in output
-    assert "de: 2 of 38 texts translated" in output
+    assert "no problems; 43 English texts" in output
+    assert "de: 2 of 43 texts translated" in output
 
 
 def test_validate_case_lists_problems_and_fails(
