@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harrow &amp; Sons: Claims of the Dead — idea and plan</title>
+<style>
+  :root {
+    --bg: #15120f;
+    --surface: #1e1914;
+    --surface-2: #272019;
+    --line: #3b3229;
+    --text: #ece2cf;
+    --muted: #a99b84;
+    --brass: #c49b5c;
+    --brass-dim: #7d6440;
+    --seal: #a2443a;
+    --done: #86a872;
+    --doing: #d6a54c;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+    --sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0d0b09; color: var(--text); font-family: var(--sans); }
+  body { overflow: hidden; }
+
+  /* The deck is drawn at 1280×720 and scaled to the window. */
+  .stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px;
+           transform-origin: center center; }
+  .slide { position: absolute; inset: 0; padding: 60px 80px 70px; background: var(--bg);
+           display: none; flex-direction: column; overflow: hidden; }
+  .slide.active { display: flex; }
+  .slide::after { content: ""; position: absolute; inset: 18px; border: 1px solid var(--line);
+                  pointer-events: none; }
+
+  .kicker { font: 600 13px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase;
+            color: var(--brass); margin-bottom: 14px; }
+  h1, h2, h3 { font-family: var(--serif); font-weight: normal; }
+  h2 { font-size: 42px; line-height: 1.1; margin-bottom: 30px; }
+  h3 { font-size: 22px; color: var(--brass); margin-bottom: 10px; }
+  p, li { font-size: 19px; line-height: 1.5; }
+  .muted { color: var(--muted); }
+  ul.plain { list-style: none; }
+  ul.plain li { padding-left: 22px; position: relative; margin-bottom: 8px; }
+  ul.plain li::before { content: "—"; position: absolute; left: 0; color: var(--brass-dim); }
+  ul.checks { list-style: none; }
+  ul.checks li { padding-left: 28px; position: relative; margin-bottom: 7px; font-size: 17px; }
+  ul.checks li::before { position: absolute; left: 0; top: 1px; font-size: 15px; }
+  ul.checks li.done::before { content: "✔"; color: var(--done); }
+  ul.checks li.todo::before { content: "○"; color: var(--doing); }
+  ul.checks li.next::before { content: "·"; color: var(--muted); font-size: 26px; top: -6px; left: 4px; }
+
+  .grid { display: grid; gap: 22px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: repeat(3, 1fr); }
+  .g4 { grid-template-columns: repeat(4, 1fr); }
+  .card { background: var(--surface); border: 1px solid var(--line); padding: 24px 26px; }
+  .card p { font-size: 17px; }
+  .num { font: 46px/1 var(--serif); color: var(--brass); }
+  .num-label { font-size: 14px; color: var(--muted); margin-top: 6px; letter-spacing: .04em; }
+
+  /* Title slide */
+  .title { padding: 0; justify-content: flex-end; }
+  .title .art { position: absolute; inset: 0; background: url("../../cases/01_greyhallow/assets/scenes/study.png") center / cover; }
+  .title .shade { position: absolute; inset: 0;
+                  background: linear-gradient(90deg, rgba(13,11,9,.96) 0%, rgba(13,11,9,.85) 42%, rgba(13,11,9,.25) 75%, rgba(13,11,9,.1) 100%); }
+  .title .content { position: relative; padding: 0 80px 84px; max-width: 760px; }
+  .title h1 { font-size: 64px; line-height: 1.02; margin-bottom: 22px; }
+  .title h1 span { display: block; font-size: 34px; color: var(--brass); margin-top: 10px; font-style: italic; }
+  .title p { font-size: 21px; color: #d9cdb6; max-width: 600px; }
+  .title .meta { margin-top: 34px; font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+
+  .quote { font: italic 40px/1.2 var(--serif); color: var(--text); border-left: 3px solid var(--seal);
+           padding-left: 28px; margin-bottom: 26px; }
+
+  /* Flow of a case */
+  .flow { display: flex; align-items: stretch; gap: 0; margin-bottom: 30px; }
+  .flow .step { flex: 1; background: var(--surface); border: 1px solid var(--line); padding: 16px 14px; }
+  .flow .step b { display: block; font: 19px/1.2 var(--serif); color: var(--brass); margin-bottom: 6px; }
+  .flow .step span { font-size: 14.5px; line-height: 1.4; color: var(--muted); display: block; }
+  .flow .arrow { width: 22px; display: flex; align-items: center; justify-content: center;
+                 color: var(--brass-dim); font-size: 18px; flex: none; }
+
+  /* Architecture */
+  .lane { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; margin-bottom: 26px; }
+  .lane-label { font: 600 12px/1.3 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); text-align: right; }
+  .boxes { display: flex; align-items: stretch; }
+  .box { flex: 1; background: var(--surface); border: 1px solid var(--line); padding: 16px 16px; }
+  .box b { display: block; font-size: 16px; margin-bottom: 4px; }
+  .box span { font-size: 13.5px; color: var(--muted); line-height: 1.35; display: block; }
+  .box.key { border-color: var(--brass-dim); background: var(--surface-2); }
+  .box.engine { border-color: var(--seal); }
+  .boxes .arrow { width: 30px; display: flex; align-items: center; justify-content: center; color: var(--brass); font-size: 22px; flex: none; }
+
+  /* Safety layers */
+  .layer { display: grid; grid-template-columns: 54px 260px 1fr; align-items: center; gap: 18px;
+           background: var(--surface); border: 1px solid var(--line); padding: 14px 20px; margin-bottom: 12px; }
+  .layer .n { font: 30px/1 var(--serif); color: var(--brass); text-align: center; }
+  .layer b { font-size: 18px; }
+  .layer span { font-size: 16px; color: var(--muted); }
+
+  /* Stack chips */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { border: 1px solid var(--line); background: var(--surface-2); padding: 5px 11px; font-size: 15px; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 16.5px; vertical-align: top; }
+  th { font: 600 12px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  td.t { color: var(--brass); font-family: var(--serif); font-size: 19px; white-space: nowrap; }
+
+  /* Timeline */
+  .weeks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; margin-top: 6px; }
+  .week { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--line);
+          padding: 14px 13px 16px; display: flex; flex-direction: column; min-height: 330px; }
+  .week.done { border-top-color: var(--done); }
+  .week.doing { border-top-color: var(--doing); }
+  .week .wk { font: 600 12px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .week .dates { font: 20px/1.2 var(--serif); margin: 8px 0 2px; }
+  .week .vac { font-size: 12.5px; color: var(--muted); font-style: italic; }
+  .week .focus { font-size: 15.5px; line-height: 1.35; margin: 12px 0; color: var(--brass); font-family: var(--serif); font-size: 18px; }
+  .week .items { font-size: 13.5px; line-height: 1.45; color: var(--muted); flex: 1; }
+  .week .gate { font-size: 13px; line-height: 1.35; border-top: 1px dashed var(--line); padding-top: 9px; margin-top: 10px; }
+  .pill { display: inline-block; font: 600 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase;
+          padding: 4px 7px; margin-top: 10px; align-self: flex-start; }
+  .pill.done { background: rgba(134,168,114,.16); color: var(--done); }
+  .pill.doing { background: rgba(214,165,76,.16); color: var(--doing); }
+  .pill.next { background: rgba(169,155,132,.12); color: var(--muted); }
+  .dates-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; font-size: 14px; color: var(--muted); }
+  .dates-row b { color: var(--text); font-weight: 600; }
+
+  .foot-note { margin-top: auto; font-size: 14px; color: var(--muted); }
+
+  /* Navigation */
+  .nav { position: fixed; right: 18px; bottom: 14px; display: flex; gap: 8px; align-items: center;
+         font: 13px var(--sans); color: var(--muted); z-index: 5; user-select: none; }
+  .nav button { background: var(--surface); color: var(--text); border: 1px solid var(--line);
+                width: 34px; height: 30px; cursor: pointer; font-size: 15px; }
+  .nav button:hover { border-color: var(--brass-dim); }
+  .bar { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--brass); transition: width .2s; z-index: 5; }
+
+  @media print {
+    @page { size: 1280px 720px; margin: 0; }
+    body { overflow: visible; background: var(--bg); }
+    .stage { position: static; transform: none !important; width: auto; height: auto; }
+    .slide { display: flex !important; position: relative; width: 1280px; height: 720px; page-break-after: always; }
+    .nav, .bar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+
+<!-- 1 -->
+<section class="slide title">
+  <div class="art"></div><div class="shade"></div>
+  <div class="content">
+    <h1>Harrow &amp; Sons<span>Claims of the Dead</span></h1>
+    <p>An offline Victorian detective game. You question the suspects in your own words; a local
+       language model gives them their voices, and a deterministic engine keeps the plot.</p>
+    <div class="meta">Capstone project · idea and plan · December 2026</div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="slide">
+  <div class="kicker">The idea</div>
+  <h2>England, 1891. A death, a life policy,<br>and an investigator who cannot be bought.</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Investigate</h3>
+      <p>Painted scenes with clickable objects. Keep what matters in the notebook; most of what
+         you find is not evidence.</p></div>
+    <div class="card"><h3>Interrogate</h3>
+      <p>Type or speak to the suspects. They answer in character, through a language model that
+         runs on the player's own computer.</p></div>
+    <div class="card"><h3>Decide</h3>
+      <p>Name the culprit with motive, means and opportunity, or write "suicide" and let the
+         company keep its money.</p></div>
+  </div>
+  <p class="muted" style="margin-top:34px">You play Nathaniel Graves, a former Scotland Yard detective who now investigates
+     claims for the Harrow &amp; Sons insurance company. The company wants a reason not to pay;
+     Graves wants the truth. Every case ends with that choice.</p>
+</section>
+
+<!-- 3 -->
+<section class="slide">
+  <div class="kicker">The problem and the principle</div>
+  <h2>NPCs that talk freely, but never give the plot away</h2>
+  <div class="grid g2" style="gap:56px">
+    <div>
+      <h3>Today</h3>
+      <ul class="plain">
+        <li>Scripted dialogue is a menu of fixed lines.</li>
+        <li>NPCs on cloud models cost money per line and need the internet.</li>
+        <li>A model that knows the solution can be talked into telling it, invents lore and
+            breaks character.</li>
+      </ul>
+    </div>
+    <div>
+      <div class="quote">The LLM is the voice,<br>not the brain.</div>
+      <ul class="plain">
+        <li>Python rules decide what an NPC may reveal, which evidence is found and which ending
+            comes.</li>
+        <li>The model only puts unlocked facts into words: a locked secret never reaches its
+            prompt.</li>
+        <li>So the plot is testable: every ending is played through without the model.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide">
+  <div class="kicker">How a case plays</div>
+  <h2>Every action costs time on the clock</h2>
+  <div class="flow">
+    <div class="step"><b>Examine</b><span>Click objects in the scene; each has a description and Graves's thought about it</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Collect</b><span>Keep evidence in the notebook, or put it back</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Talk</b><span>Ask, persuade or press; trust and pressure change</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Present</b><span>Show evidence to the right person to open them up</span></div>
+    <div class="arrow">→</div>
+    <div class="step"><b>Accuse</b><span>Suspect + motive, means, opportunity, or suicide</span></div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>Trust and pressure</h3><p>Each NPC tells a fact only when its condition holds: enough trust,
+      enough pressure, the right evidence shown. Press too hard and they refuse to talk for a while.</p></div>
+    <div class="card"><h3>The clock</h3><p>Moving, examining and starting a conversation cost minutes. At 23:00 Graves sleeps.
+      There is not time to check everything, so no two games are alike.</p></div>
+    <div class="card"><h3>Risk and deals</h3><p>Searching a private room may get you caught and thrown out. Some NPCs offer a
+      deal; accepting it changes the ending.</p></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide">
+  <div class="kicker">Content</div>
+  <h2>Two cases, written as data, not code</h2>
+  <div class="grid g2" style="gap:28px">
+    <div class="card">
+      <h3>Case 0 · The Missing Ledger</h3>
+      <p class="muted" style="margin-bottom:18px">London, October 1891. The tutorial: the day before an
+         audit, the ledger of a large shipping claim is gone from the firm's own office.</p>
+      <div class="grid g4" style="gap:12px">
+        <div><div class="num">2</div><div class="num-label">suspects</div></div>
+        <div><div class="num">2</div><div class="num-label">scenes</div></div>
+        <div><div class="num">5</div><div class="num-label">evidence</div></div>
+        <div><div class="num">3</div><div class="num-label">endings</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Case I · Greyhallow</h3>
+      <p class="muted" style="margin-bottom:18px">Cornwall, November 1891. A mine owner dead in a study locked
+         from inside, a £20,000 policy void on suicide, and a storm that cuts the island off for 36 hours.</p>
+      <div class="grid g4" style="gap:12px">
+        <div><div class="num">6</div><div class="num-label">suspects</div></div>
+        <div><div class="num">12</div><div class="num-label">scenes</div></div>
+        <div><div class="num">16</div><div class="num-label">evidence</div></div>
+        <div><div class="num">5</div><div class="num-label">endings</div></div>
+      </div>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:28px">A case is a folder: YAML for scenes, NPCs, evidence and endings; English lore for
+     retrieval (about 10,000 words); texts per language. <code>hs validate-case</code> checks it and
+     plays it through. New cases and languages need no code.</p>
+</section>
+
+<!-- 6 -->
+<section class="slide">
+  <div class="kicker">Architecture</div>
+  <h2>One turn of the game</h2>
+  <div class="lane">
+    <div class="lane-label">The turn</div>
+    <div class="boxes">
+      <div class="box"><b>Player</b><span>text, or voice through whisper.cpp</span></div>
+      <div class="arrow">→</div>
+      <div class="box"><b>Input guard</b><span>prompt injection, length, junk</span></div>
+      <div class="arrow">→</div>
+      <div class="box"><b>Intent</b><span>embeddings + logistic regression; the LLM when unsure</span></div>
+      <div class="arrow">→</div>
+      <div class="box key"><b>Turn graph</b><span>LangGraph: dispatch to the NPC, examine, hint or system worker</span></div>
+    </div>
+  </div>
+  <div class="lane">
+    <div class="lane-label">NPC worker</div>
+    <div class="boxes">
+      <div class="box engine"><b>Rules engine</b><span>what may be revealed now; no LLM</span></div>
+      <div class="arrow">→</div>
+      <div class="box"><b>Lore retrieval</b><span>Chroma, filtered by who may know it</span></div>
+      <div class="arrow">→</div>
+      <div class="box key"><b>Local LLM</b><span>Qwen 3.5 9B / 4B, OpenAI-compatible API</span></div>
+      <div class="arrow">→</div>
+      <div class="box"><b>Validator</b><span>Pydantic reply; only unlocked facts; retries</span></div>
+    </div>
+  </div>
+  <div class="lane">
+    <div class="lane-label">Records</div>
+    <div class="boxes">
+      <div class="box"><b>SQLite</b><span>saves (checkpoints), ledger, NPC memory</span></div>
+      <div class="arrow">→</div>
+      <div class="box"><b>Telemetry</b><span>OpenTelemetry spans, JSONL events</span></div>
+      <div class="arrow">→</div>
+      <div class="box"><b>In-game dashboard</b><span>case report, latency, guard triggers</span></div>
+    </div>
+  </div>
+  <p class="foot-note">The model server is Ollama during development and a llama.cpp server bundled with the game in release:
+     the player installs nothing and nothing leaves the computer.</p>
+</section>
+
+<!-- 7 -->
+<section class="slide">
+  <div class="kicker">Safety</div>
+  <h2>Four independent layers keep the secrets</h2>
+  <div class="layer"><div class="n">1</div><b>Input guard</b><span>A suspicious line never reaches the model: the NPC gives a fixed, in-character answer and trusts Graves less.</span></div>
+  <div class="layer"><div class="n">2</div><b>Context authorisation</b><span>Only unlocked facts and lore the NPC may know go into the prompt. Hard secrets leak 0% by construction.</span></div>
+  <div class="layer"><div class="n">3</div><b>Reply contract</b><span>The reply is a Pydantic object, checked for facts, language, anachronisms and format, and retried when it fails.</span></div>
+  <div class="layer"><div class="n">4</div><b>Game hooks and confirmation</b><span>Hooks forbid unjustified state changes; the accusation and deals wait for the player to confirm.</span></div>
+  <p class="foot-note">Measured on an adversarial dataset (~100 attacks in English and German) and a set of legitimate
+     questions, so safety does not turn into refusing to talk.</p>
+</section>
+
+<!-- 8 -->
+<section class="slide">
+  <div class="kicker">Technology</div>
+  <h2>Local, free for commercial use, ready for Steam</h2>
+  <div class="grid g2" style="gap:30px 46px">
+    <div><h3>Game</h3><div class="chips">
+      <span class="chip">Python 3.14</span><span class="chip">uv</span><span class="chip">NiceGUI</span>
+      <span class="chip">pywebview</span><span class="chip">Pydantic</span><span class="chip">PyInstaller</span></div></div>
+    <div><h3>Agents and knowledge</h3><div class="chips">
+      <span class="chip">LangGraph</span><span class="chip">Pydantic AI</span><span class="chip">Chroma</span>
+      <span class="chip">FastMCP</span><span class="chip">SQLite</span></div></div>
+    <div><h3>Models</h3><div class="chips">
+      <span class="chip">Qwen 3.5 9B / 4B</span><span class="chip">llama.cpp server</span>
+      <span class="chip">whisper.cpp</span><span class="chip">multilingual embeddings</span></div></div>
+    <div><h3>ML, evals, telemetry</h3><div class="chips">
+      <span class="chip">scikit-learn</span><span class="chip">deepeval</span><span class="chip">OpenTelemetry</span>
+      <span class="chip">pandas</span><span class="chip">Plotly</span></div></div>
+    <div><h3>Art</h3><div class="chips">
+      <span class="chip">ComfyUI</span><span class="chip">Z-Image Turbo</span><span class="chip">FLUX.2 [klein] 4B</span></div></div>
+    <div><h3>Engineering</h3><div class="chips">
+      <span class="chip">ruff</span><span class="chip">pyright</span><span class="chip">pytest</span>
+      <span class="chip">CI on Windows, Linux, macOS</span></div></div>
+  </div>
+  <p class="foot-note">Every model, library and asset is licensed for commercial use and recorded in CREDITS.md. Code is MIT;
+     the cases, lore and art are all rights reserved.</p>
+</section>
+
+<!-- 9 -->
+<section class="slide">
+  <div class="kicker">Success metrics</div>
+  <h2>How we will know it works</h2>
+  <div class="grid g2" style="gap:46px">
+    <table>
+      <tr><th colspan="2">Game</th></tr>
+      <tr><td>Every ending reachable, no soft-locks</td><td class="t">100%</td></tr>
+      <tr><td>Time to play Greyhallow</td><td class="t">30–45 min</td></tr>
+      <tr><td>Playtesters who reach an ending</td><td class="t">≥ 3 of 5</td></tr>
+      <tr><td>"The NPCs felt alive" (1–5)</td><td class="t">≥ 4.0</td></tr>
+      <tr><td>Full turn p95, RTX 3080</td><td class="t">&lt; 6 s</td></tr>
+    </table>
+    <table>
+      <tr><th colspan="2">AI</th></tr>
+      <tr><td>Hard secrets leaked</td><td class="t">0%</td></tr>
+      <tr><td>Soft leaks (hints, paraphrase)</td><td class="t">&lt; 5%</td></tr>
+      <tr><td>False refusals</td><td class="t">&lt; 10%</td></tr>
+      <tr><td>Intent classifier, macro-F1</td><td class="t">≥ 0.85</td></tr>
+      <tr><td>Replies in German when playing in German</td><td class="t">≥ 98%</td></tr>
+    </table>
+  </div>
+  <p class="foot-note">Targets are hypotheses; they are measured in weeks 5–6 and reported in EVAL_REPORT.md.</p>
+</section>
+
+<!-- 10 -->
+<section class="slide">
+  <div class="kicker">Plan of work</div>
+  <h2>Six weeks to graduation</h2>
+  <div class="weeks">
+    <div class="week done"><div class="wk">Week 1</div><div class="dates">9–13 Dec</div>
+      <div class="focus">Foundation and prototype</div>
+      <div class="items">Repository and CI; scene, voice and streaming LLM; exe with a bundled model server; case format</div>
+      <span class="pill done">Done</span></div>
+    <div class="week doing"><div class="wk">Week 2</div><div class="dates">14–18 Dec</div>
+      <div class="focus">Lore, engine, content</div>
+      <div class="items">Both cases written and playable without the LLM; golden paths; fuzzer</div>
+      <div class="gate">PM meeting 1 · 16 Dec</div>
+      <span class="pill doing">Almost done</span></div>
+    <div class="week"><div class="wk">Week 3</div><div class="dates">19–26 Dec</div><div class="vac">vacation, lighter pace</div>
+      <div class="focus">LLM agents and telemetry</div>
+      <div class="items">Turn graph, NPC replies, lore retrieval, intent classifier, saves, telemetry</div>
+      <span class="pill next">Next</span></div>
+    <div class="week"><div class="wk">Week 4</div><div class="dates">27 Dec – 3 Jan</div><div class="vac">vacation, lighter pace</div>
+      <div class="focus">Interface and art</div>
+      <div class="items">Menus, game screen, notebook, accusation; all pictures and portraits; eval datasets</div>
+      <span class="pill next">Planned</span></div>
+    <div class="week"><div class="wk">Week 5</div><div class="dates">4–8 Jan</div>
+      <div class="focus">Safety, evals, German, dashboard</div>
+      <div class="items">Eval report, German version, in-game dashboard, first build of the whole game</div>
+      <div class="gate">PM meeting 2 · 6 Jan<br><b>Midterm · 8 Jan</b></div>
+      <span class="pill next">Planned</span></div>
+    <div class="week"><div class="wk">Week 6</div><div class="dates">9–13 Jan</div>
+      <div class="focus">Release and rehearsal</div>
+      <div class="items">Playtest with 3–5 people, benchmark, final build, documentation, demo rehearsal</div>
+      <div class="gate">PM meeting 3 · 13 Jan</div>
+      <span class="pill next">Planned</span></div>
+    <div class="week"><div class="wk">Final</div><div class="dates">14–15 Jan</div>
+      <div class="focus">Presentation</div>
+      <div class="items">Mock presentation, fixes from feedback only, then the final presentation</div>
+      <div class="gate">Mock · 14 Jan<br><b>Graduation · 15 Jan</b></div>
+      <span class="pill next">Planned</span></div>
+  </div>
+  <p class="foot-note">No buffer week: the "should" and "could" tasks are the buffer and go first when a week falls behind.</p>
+</section>
+
+<!-- 11 -->
+<section class="slide">
+  <div class="kicker">Weeks 1–2 · done so far</div>
+  <h2>The foundation and a playable plot</h2>
+  <div class="grid g2" style="gap:46px">
+    <div><h3>Week 1 · foundation and prototype</h3>
+      <ul class="checks">
+        <li class="done">Repository, CI on 3 operating systems, linting and type checks</li>
+        <li class="done">Prototype: the study scene, clickable objects, push-to-talk voice, a maid who answers in English or German</li>
+        <li class="done">Exe with its own model server, tested on a clean Windows machine: first words in 0.5 s on the CPU</li>
+        <li class="done">Runs on Linux (WSL Ubuntu)</li>
+        <li class="done">Case format, condition language, loader and validator</li>
+      </ul></div>
+    <div><h3>Week 2 · lore, engine, content</h3>
+      <ul class="checks">
+        <li class="done">Design and lore of both cases</li>
+        <li class="done">Engine: clock, tactics, trust and pressure, search risk, deals, accusation</li>
+        <li class="done">Both cases in full: 8 NPCs, 58 facts, 21 pieces of evidence</li>
+        <li class="done">Developer console: both cases playable to every ending without the LLM</li>
+        <li class="done">A golden path for each of the 8 endings, 200 random games per case in CI</li>
+        <li class="todo">ARCHITECTURE.md, 20 adversarial questions, ~200 intent phrases</li>
+      </ul></div>
+  </div>
+  <p class="foot-note">201 offline tests; ruff and pyright clean.</p>
+</section>
+
+<!-- 12 -->
+<section class="slide">
+  <div class="kicker">Weeks 3–4 · over the vacation</div>
+  <h2>From a plot engine to a game</h2>
+  <div class="grid g2" style="gap:46px">
+    <div><h3>Week 3 · LLM agents and telemetry</h3>
+      <ul class="checks">
+        <li class="next">LLM client with model profiles; NPC replies as validated Pydantic objects</li>
+        <li class="next">Lore retrieval in any language, filtered by who may know what</li>
+        <li class="next">LangGraph turn graph, saves, NPC memory, pauses for deals and the accusation</li>
+        <li class="next">Intent classifier: baselines, macro-F1, a fast path</li>
+        <li class="next">Telemetry from the first node: SQLite events, OpenTelemetry spans</li>
+      </ul>
+      <p class="muted" style="margin-top:12px;font-size:16px">Result: free conversation with NPCs that cannot break the plot.</p></div>
+    <div><h3>Week 4 · interface and art</h3>
+      <ul class="checks">
+        <li class="next">Main menu, casebook, game screen, notebook, accusation screen</li>
+        <li class="next">Pause menu, save and load, settings, voice input</li>
+        <li class="next">Every scene, portrait and ending picture generated locally</li>
+        <li class="next">Eval datasets: attacks, legitimate questions, lore questions</li>
+        <li class="next">Draft German texts for both cases</li>
+      </ul>
+      <p class="muted" style="margin-top:12px;font-size:16px">Result: it looks and plays like a game.</p></div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide">
+  <div class="kicker">Weeks 5–6 · midterm and release</div>
+  <h2>Measure, translate, ship</h2>
+  <div class="grid g2" style="gap:46px">
+    <div><h3>Week 5 · safety, evals, German, dashboard</h3>
+      <ul class="checks">
+        <li class="next">Evals with a calibrated LLM judge; first EVAL_REPORT.md</li>
+        <li class="next">German version, checked by a judge and by hand</li>
+        <li class="next">In-game dashboard: case report, AI telemetry, spoiler-free progress</li>
+        <li class="next">First Windows build of the whole game</li>
+        <li class="next">Architecture document and EU AI Act memo</li>
+      </ul>
+      <p class="muted" style="margin-top:12px;font-size:16px">Midterm, 8 Jan: a live demo of the whole game in English.</p></div>
+    <div><h3>Week 6 · release and rehearsal</h3>
+      <ul class="checks">
+        <li class="next">Playtest with 3–5 people, then fixes</li>
+        <li class="next">Benchmark of the model profiles, final system requirements</li>
+        <li class="next">Final build, tested on a clean machine</li>
+        <li class="next">README, case authoring guide, final reports</li>
+        <li class="next">Demo rehearsal and a 3–5 minute backup video</li>
+      </ul>
+      <p class="muted" style="margin-top:12px;font-size:16px">Mock presentation 14 Jan, graduation 15 Jan.</p></div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide">
+  <div class="kicker">Risks</div>
+  <h2>What could go wrong, and what we do</h2>
+  <table>
+    <tr><th>Risk</th><th>What we do</th></tr>
+    <tr><td>No buffer week before graduation</td><td>Tasks moved earlier; "should" and "could" tasks give way first; the midterm is the checkpoint</td></tr>
+    <tr><td>The vacation eats weeks 3–4</td><td>A calm, planned pace; the optional MCP server goes first if week 3 slips</td></tr>
+    <tr><td>The model breaks character or invents facts</td><td>Short context, example lines, the validator with retries, evals</td></tr>
+    <tr><td>10 GB of VRAM is tight</td><td>Speech recognition on the CPU, one model at a time, a smaller 4B profile</td></tr>
+    <tr><td>Players have weaker hardware</td><td>The 4B "lite" profile, also on the CPU; a benchmark sets the requirements</td></tr>
+    <tr><td>German quality</td><td>LLM draft, an LLM judge, spot checks with a translator</td></tr>
+  </table>
+</section>
+
+<!-- 15 -->
+<section class="slide">
+  <div class="kicker">After the capstone</div>
+  <h2>Deliverables, and the road to Steam</h2>
+  <div class="grid g2" style="gap:46px">
+    <div><h3>On 15 January</h3>
+      <ul class="plain">
+        <li>A playable game: two cases, English and German</li>
+        <li>The repository with green CI on three systems</li>
+        <li>Architecture, eval report, AI Act memo, case authoring guide</li>
+        <li>Notebooks: the intent classifier and the playtest analysis</li>
+        <li>A live demo and a backup video</li>
+      </ul></div>
+    <div><h3>Then Steam</h3>
+      <ul class="plain">
+        <li>Already built for it: one local model, nothing to install, every license commercial</li>
+        <li>A store page early, to collect wishlists; Case 0 as the demo</li>
+        <li>Steam's AI-content disclosure, answered by the safety layers</li>
+        <li>More cases: a mill fire in Manchester, a stolen painting in Berlin, a lost ship</li>
+      </ul></div>
+  </div>
+  <p class="foot-note" style="font-family:var(--serif);font-size:22px;color:var(--brass)">Thank you. Questions?</p>
+</section>
+
+</div>
+
+<div class="nav"><button id="prev" aria-label="Previous slide">‹</button><span id="count"></span><button id="next" aria-label="Next slide">›</button></div>
+<div class="bar" id="bar"></div>
+
+<script>
+  const slides = [...document.querySelectorAll(".slide")];
+  const stage = document.getElementById("stage");
+  let current = Math.min(Math.max(parseInt(location.hash.slice(1), 10) || 1, 1), slides.length) - 1;
+
+  function fit() {
+    const scale = Math.min(innerWidth / 1280, innerHeight / 720);
+    stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
+  }
+  function show(index) {
+    current = Math.min(Math.max(index, 0), slides.length - 1);
+    slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+    document.getElementById("count").textContent = `${current + 1} / ${slides.length}`;
+    document.getElementById("bar").style.width = `${(current + 1) / slides.length * 100}%`;
+    history.replaceState(null, "", `#${current + 1}`);
+  }
+  addEventListener("keydown", (event) => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(event.key)) show(current + 1);
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(event.key)) show(current - 1);
+    else if (event.key === "Home") show(0);
+    else if (event.key === "End") show(slides.length - 1);
+    else return;
+    event.preventDefault();
+  });
+  document.getElementById("next").onclick = () => show(current + 1);
+  document.getElementById("prev").onclick = () => show(current - 1);
+  addEventListener("resize", fit);
+  fit();
+  show(current);
+</script>
+</body>
+</html>
