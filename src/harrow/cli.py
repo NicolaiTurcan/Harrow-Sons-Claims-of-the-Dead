@@ -1,6 +1,7 @@
 """Command-line entry point (`uv run hs`)."""
 
 import argparse
+import random
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -9,9 +10,11 @@ from harrow import __version__
 from harrow.engine.cases.loader import load_case
 from harrow.engine.cases.problems import CaseError
 from harrow.engine.cases.texts import missing_translations, required_keys
+from harrow.i18n import set_language
 from harrow.llama_server import LlamaServerConfig
 from harrow.llm import OLLAMA_URL, LLMConfig, LLMUnavailableError
 from harrow.paths import CASES_DIR, is_packaged
+from harrow.play_text import play_text
 from harrow.voice import VoiceConfig
 
 MAIN_CASE = CASES_DIR / "01_greyhallow"
@@ -55,6 +58,13 @@ def build_parser() -> argparse.ArgumentParser:
         "validate-case", help="check a case folder and list every problem in it"
     )
     validate.add_argument("folder", type=Path, help="case folder, such as cases/01_greyhallow")
+
+    play = commands.add_parser(
+        "play-text", help="developer console: play a case through the engine, without the LLM"
+    )
+    play.add_argument("folder", type=Path, help="case folder, such as tests/cases/manor")
+    play.add_argument("--seed", type=int, help="seed for every chance; random if left out")
+    play.add_argument("--lang", choices=["en", "de"], default="en", help="language of case texts")
     return parser
 
 
@@ -85,6 +95,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
     if args.command == "validate-case":
         return validate_case(args.folder)
+    if args.command == "play-text":
+        return play_case(args.folder, args.seed, args.lang)
     parser.print_help()
     return 0
 
@@ -102,4 +114,15 @@ def validate_case(folder: Path) -> int:
         print(f"{language}: {total - len(missing)} of {total} texts translated")
         for key in missing:
             print(f"  missing, shows in English: {key}")
+    return 0
+
+
+def play_case(folder: Path, seed: int | None, language: str) -> int:
+    try:
+        case = load_case(folder)
+    except CaseError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    set_language(language)
+    play_text(case, random.randrange(1_000_000) if seed is None else seed, sys.stdin, sys.stdout)
     return 0

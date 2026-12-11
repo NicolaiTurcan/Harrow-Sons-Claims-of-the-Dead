@@ -35,6 +35,7 @@ uv run ruff format           # format
 uv run pyright               # type check
 uv run pytest                # tests (offline: no GPU, network or model needed)
 uv run hs validate-case cases/01_greyhallow   # check a case: every problem, with file and place
+uv run hs play-text tests/cases/manor --seed 1  # developer console: play a case without the LLM
 ```
 
 A case is a folder of YAML files: logic (`case.yaml`, `scenes/`, `npcs/`, `evidence.yaml`,
