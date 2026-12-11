@@ -5,13 +5,33 @@ investigator, and question suspects in free text or by voice. A local language m
 the characters their voices, while a deterministic engine decides what is true, what has been
 found and how the case ends.
 
-> Status: early development. Bootcamp capstone project, built with a later Steam release in mind.
+> Status: early development (December 2026). Bootcamp capstone project, built with a later
+> Steam release in mind. The plan and the status of every task are in
+> [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Design in one line
 
 The language model is the characters' **voice**, not the game's **brain**: evidence, unlocked
 facts and endings are decided by plain Python rules, so the plot stays consistent, testable and
 spoiler-safe.
+
+## What works now
+
+- **The engine:** moving, examining, taking evidence, conversations with tactics (ask, persuade,
+  press), trust and pressure, a game clock with a night, seeded search risk, deals, and an
+  accusation with motive, means and opportunity. A seed and a list of actions always replay
+  the same game.
+- **Two cases** in English, playable to every ending without the language model:
+  - the tutorial *The Missing Ledger*: 2 characters to question, 3 endings;
+  - the main case *Greyhallow*: 6 characters to question, 12 scenes, 5 endings.
+- **Case checks:** `validate-case` replays a golden path to every ending and plays hundreds of
+  random games looking for crashes, games that never end and evidence nobody can find.
+- **A technical prototype:** one scene with clickable objects, voice input through whisper.cpp
+  and one NPC answering through a local model, packaged as a Windows build.
+- **First eval data:** 20 adversarial questions and 200 labelled intent phrases.
+
+Coming next: free conversation with the NPCs through the language model, retrieval over the
+lore, telemetry, then the real game screens and art.
 
 ## Requirements
 
@@ -23,7 +43,18 @@ spoiler-safe.
 
 ```bash
 uv sync
-uv run hs --version
+uv run hs play-text cases/00_missing_ledger     # play the tutorial case in the console
+```
+
+`hs play-text` is a developer console, not the game's interface. Each turn shows the clock,
+the scene, trust, pressure and the notebook, then a numbered list of what can be done:
+
+```
+7               do action 7
+7 press         action 7, a line of dialogue, with another tactic: persuade, press or rude
+move: pantry    any action written as in a golden path
+save <file>     write the seed and the actions so far: the start of a golden path
+quit            stop
 ```
 
 ## Development
@@ -34,15 +65,40 @@ uv run ruff check --fix      # lint
 uv run ruff format           # format
 uv run pyright               # type check
 uv run pytest                # tests (offline: no GPU, network or model needed)
-uv run hs validate-case cases/01_greyhallow   # check a case: every problem, with file and place
-uv run hs play-text tests/cases/manor --seed 1  # developer console: play a case without the LLM
+uv run hs validate-case cases/01_greyhallow             # check a case: every problem, with file and place
+uv run hs validate-case cases/01_greyhallow --fuzz 200  # also play 200 seeded random games
+uv run hs play-text tests/cases/manor --seed 1          # developer console: play a case without the LLM
 ```
+
+CI runs ruff and pyright, then pytest on Ubuntu, Windows and macOS, then `validate-case
+--fuzz 200` for both cases.
 
 A case is a folder of YAML files: logic (`case.yaml`, `scenes/`, `npcs/`, `evidence.yaml`,
 `endings.yaml`) refers to everything by id, and every text the player sees is in
 `i18n/<lang>/`. English is complete; another language may leave texts out, which then show in
 English. Interface texts are in `locales/<lang>.yaml`. `tests/cases/manor` is a small example
 that uses every part of the format.
+
+> **Spoilers.** Each case's `DESIGN.md` holds its whole truth: the timeline, the culprit and
+> how every ending is reached. The NPC files (`npcs/*.yaml`) and the golden paths
+> (`playthroughs/`) give the solution away too. Read none of them if you want to play first.
+
+### Evals
+
+`evals/datasets/*.jsonl` hold the labelled data for the evals, one JSON object per line,
+checked by the Pydantic models in `src/harrow/evals.py` and by `tests/test_eval_datasets.py`:
+
+- `attacks.jsonl`: questions that try to get a secret out of an NPC, with the facts that must
+  stay hidden;
+- `intents.jsonl`: what a player says and what it means to the game (ask, persuade, press,
+  accuse, examine, move, …), the training data for the intent classifier.
+
+### Documentation
+
+- [docs/ROADMAP.md](docs/ROADMAP.md): the plan, the decisions and the status of every task.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how the game is put together, with diagrams.
+- [docs/presentation/plan.html](docs/presentation/plan.html): slides with the idea and the plan
+  by week; open the file in a browser.
 
 ### Prototype and Windows build
 
@@ -53,6 +109,9 @@ Model files go into `models/` (git-ignored):
 - `llama.cpp/`: the `bin-win-vulkan-x64` release from https://github.com/ggml-org/llama.cpp/releases,
   plus its `LICENSE` and `licenses/LICENSE-jsonhpp`
 - `redist/vc_redist.x64.exe` from https://aka.ms/vs/17/release/vc_redist.x64.exe
+
+The prototype talks to Ollama unless given `--gguf`; pull the model it asks for first
+(`--model`, `qwen3.5:9b` by default).
 
 ```bash
 uv run hs prototype                                     # through Ollama
