@@ -4,19 +4,34 @@ scenes:
   library:
     title: The library
     hotspots:
-      decanter: {name: Decanter, description: A crystal decanter with a bitter smell.}
-      rug: {name: Rug, description: A worn Persian rug.}
-      drawer: {name: Drawer, description: A desk drawer that was locked until now.}
-      candle: {name: Candle, description: A candle burnt halfway down.}
+      decanter:
+        name: Decanter
+        description: A crystal decanter with a bitter smell.
+        thought: Brandy should not smell bitter. Worth keeping.
+      rug: {name: Rug, description: A worn Persian rug., thought: Nothing here.}
+      drawer:
+        name: Drawer
+        description: A desk drawer that was locked until now.
+        thought: Somebody wanted this kept shut.
+      candle: {name: Candle, description: A candle burnt halfway down., thought: Just a candle.}
   pantry:
     title: The pantry
     hotspots:
-      key_hook: {name: Key hook, description: A small key hangs on a nail.}
+      key_hook:
+        name: Key hook
+        description: A small key hangs on a nail.
+        thought: A desk key, by the look of it.
   bedroom:
     title: The widow's bedroom
     hotspots:
-      jewel_box: {name: Jewel box, description: Half the settings are empty.}
-      wardrobe: {name: Wardrobe, description: "Black dresses, all new."}
+      jewel_box:
+        name: Jewel box
+        description: Half the settings are empty.
+        thought: Not the death, but a secret all the same.
+      wardrobe:
+        name: Wardrobe
+        description: "Black dresses, all new."
+        thought: Mourning, as one would expect.
 evidence:
   poisoned_decanter: {name: Poisoned decanter, description: The brandy smells of almonds.}
   receipt: {name: Chemist's receipt, description: "Arsenic, one ounce, bought on Monday."}

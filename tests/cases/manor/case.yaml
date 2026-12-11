@@ -3,7 +3,7 @@ id: manor
 languages: [en, de]
 start_scene: library
 clock: {start: "08:00", end: "day 2, 12:00"}
-costs: {move: 15, examine: 10, talk: 5, present: 10}
+costs: {move: 15, examine: 5, conversation: 15}
 night: {bedtime: "22:00", wake: "07:00"}
 topics: [the_night]
 lore_secrets: [arsenic, "the widow's visit"]

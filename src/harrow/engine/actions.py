@@ -12,10 +12,10 @@ one-key mapping, like an effect:
     - accept: quiet_settlement
     - accuse: {suspect: widow, motive: will, means: receipt, opportunity: butler_testimony}
 
-Every action costs the minutes `case.yaml` gives it, except taking and putting back evidence
-and the accusation, which ends the case. A line of dialogue or a presented piece of evidence
-reveals the facts on its topic that are unlocked by then, so the engine, not the model,
-decides what an NPC tells.
+Moving, examining and starting a conversation cost the minutes `case.yaml` gives them; the
+lines of a conversation, presenting evidence in it, taking or putting back evidence and the
+accusation are free. A line of dialogue or a presented piece of evidence reveals the facts on
+its topic that are unlocked by then, so the engine, not the model, decides what an NPC tells.
 """
 
 from random import Random
@@ -268,10 +268,9 @@ def talk(case: Case, state: CaseState, line: Line) -> CaseState:
     npc = listener(case, state, line.npc)
     if line.topic is not None and not case.is_topic(line.topic):
         raise RefusedError(f"'{line.topic}' is not a topic of this case")
-    state = conversation_with(state, line.npc)
+    state = conversation_with(case, state, line.npc)
     trust_before = state.trust[line.npc]
     state = with_tactic(state, line.npc, npc.tactics, line.tactic)
-    state = spend(case, state, case.manifest.costs.talk)
     trust = state.trust[line.npc]
     if trust < trust_before and trust < npc.tactics.refuse_below:
         return refuse(state, line.npc, npc.tactics.refuse_for)
@@ -285,12 +284,11 @@ def present(case: Case, state: CaseState, shown: Presentation) -> CaseState:
     listener(case, state, shown.npc)
     if shown.evidence not in state.notebook:
         raise RefusedError(f"'{shown.evidence}' is not in the notebook")
-    state = conversation_with(state, shown.npc)
+    state = conversation_with(case, state, shown.npc)
     if shown not in state.presented:
         reactions = case.evidence[shown.evidence].on_present
         effects = [effect for r in reactions if r.npc == shown.npc for effect in r.effects]
         state = apply(effects, state.model_copy(update={"presented": state.presented | {shown}}))
-    state = spend(case, state, case.manifest.costs.present)
     return reveal(case, state, shown.npc, shown.evidence)
 
 
@@ -305,11 +303,13 @@ def listener(case: Case, state: CaseState, npc_id: Id) -> Npc:
     return npc
 
 
-def conversation_with(state: CaseState, npc_id: Id) -> CaseState:
-    """Talking to someone new starts a new conversation, so persuasion works fully again."""
+def conversation_with(case: Case, state: CaseState, npc_id: Id) -> CaseState:
+    """Talking to someone new starts a conversation: it costs its minutes once, and persuasion
+    works fully again. Moving to another scene ends the conversation."""
     if state.talking_to == npc_id:
         return state
-    return state.model_copy(update={"talking_to": npc_id, "persuasions": 0})
+    state = state.model_copy(update={"talking_to": npc_id, "persuasions": 0})
+    return spend(case, state, case.manifest.costs.conversation)
 
 
 def with_tactic(state: CaseState, npc_id: Id, tactics: Tactics, tactic: Tactic) -> CaseState:
@@ -354,10 +354,9 @@ def answer(case: Case, state: CaseState, deal_id: Id, *, accepted: bool) -> Case
     listener(case, state, npc_id)
     if deal_id in state.answered or not holds(deal.offered_when, state):
         raise RefusedError(f"'{npc_id}' is not offering '{deal_id}'")
-    state = conversation_with(state, npc_id)
+    state = conversation_with(case, state, npc_id)
     state = state.model_copy(update={"answered": state.answered | {deal_id}})
-    state = apply(deal.on_accept if accepted else deal.on_decline, state)
-    return spend(case, state, case.manifest.costs.talk)
+    return apply(deal.on_accept if accepted else deal.on_decline, state)
 
 
 def find_deal(case: Case, deal_id: Id) -> tuple[Id, Deal]:

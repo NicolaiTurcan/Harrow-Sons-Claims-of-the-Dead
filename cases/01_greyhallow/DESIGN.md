@@ -155,7 +155,7 @@ is; that Thomas's boots were soaked.
 ## 7. Scenes
 
 Seven investigation scenes and six talk scenes. *Risk:* searching a private room raises the
-chance that its owner walks in, +8% for every 10 minutes spent examining (first guess).
+chance that its owner walks in, +8% for every object examined (first guess).
 
 | Scene | Kind | Owner (risk) | Available when |
 |---|---|---|---|
@@ -171,7 +171,10 @@ chance that its owner walks in, +8% for every 10 minutes spent examining (first 
 Molly is met in the guest corridor, which is also an investigation scene; she stays in the picture.
 
 ### Hotspots
-Evidence is in **bold**; the rest are decoys or atmosphere with a description only.
+Evidence is in **bold**; the rest are decoys or atmosphere. Every object has a `thought`, Graves's
+own view of it, so the player can tell its kind: a clue to the death (the brandy glass), evidence
+of a secret that is not the death (the paste necklace, Thomas's IOU), or nothing that matters
+(the landscape painting).
 
 - **study:** **`brandy_glass`**, **`laudanum_vial`**, **`letter`** (evidence `letter_fragment`),
   `body`, `door_lock` (sets `examined_lock`), **`wax_drop`** (appears after `examined_lock`),

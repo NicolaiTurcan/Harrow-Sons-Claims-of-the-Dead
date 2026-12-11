@@ -43,7 +43,7 @@ def required_keys(case: Case) -> set[str]:
         for hotspot in scene.hotspots:
             keys |= {
                 f"scenes.{scene_id}.hotspots.{hotspot.id}.{part}"
-                for part in ("name", "description")
+                for part in ("name", "description", "thought")
             }
     for evidence_id in case.evidence:
         keys |= {f"evidence.{evidence_id}.{part}" for part in ("name", "description")}

@@ -74,7 +74,7 @@ their desks.
 | Scene | Kind | Owner (risk) | Hotspots (evidence in bold) |
 |---|---|---|---|
 | `clerks_office` | shared, start | none | **`gowans_blotter`** (a new total, "£4,800", written backwards in fresh ink on the blotting paper), **`fireplace`** (evidence `burnt_fragment`: a charred corner of a ledger page, "*Marigold*... surveyor's estimate £1,8—"), **`gowans_coat`** (evidence `crane_note` in the pocket: "Our arrangement stands. With thanks. O.C."), `bells_desk` (actuarial notes: Bell is studying), decoys `ledger_shelf` (an empty gap where the book stood), `copying_press`, `wall_clock`, `window` |
-| `harrows_office` | private | Gowan, +5% per 10 minutes | `archive_cabinet` (sets `noticed_false_bottom`: the bottom drawer is shallower inside than outside), **`hidden_ledger`** (appears after `noticed_false_bottom`), `bookcase` (a gap among the actuarial books), decoys `harrows_desk`, `globe`, `albion_ledger` |
+| `harrows_office` | private | Gowan, +5% per object examined | `archive_cabinet` (sets `noticed_false_bottom`: the bottom drawer is shallower inside than outside), **`hidden_ledger`** (appears after `noticed_false_bottom`), `bookcase` (a gap among the actuarial books), decoys `harrows_desk`, `globe`, `albion_ledger` |
 
 **The arc hint:** `albion_ledger` is a dusty old ledger with the crest of Albion Mutual of Bristol
 on its spine. It is not evidence and nobody comments on it. Graves's examine text is one dry line:

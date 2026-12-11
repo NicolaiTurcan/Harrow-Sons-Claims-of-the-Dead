@@ -44,7 +44,7 @@ def at(case: Case, clock: str) -> CaseState:
 def test_each_action_costs_its_minutes(manor: Case) -> None:
     state = play(manor, [{"examine": "rug"}, {"move": "pantry"}, {"examine": "key_hook"}])
 
-    assert clock_from_minutes(state.clock) == "08:35"  # 10 + 15 + 10 minutes from 08:00
+    assert clock_from_minutes(state.clock) == "08:25"  # 5 + 15 + 5 minutes from 08:00
     assert state.scene == "pantry"
     assert state.visited == {"library", "pantry"}
 
@@ -161,7 +161,17 @@ def test_asking_reveals_only_the_unlocked_facts_on_its_topic(manor: Case) -> Non
     )
 
     assert state.revealed == {"served_brandy"}
-    assert clock_from_minutes(state.clock) == "08:10"
+    assert clock_from_minutes(state.clock) == "08:15"  # one conversation, however many lines
+
+
+def test_a_conversation_costs_its_minutes_once(manor: Case) -> None:
+    ask = {"talk": {"npc": "hobbs", "topic": "the_night"}}
+
+    talked = play(manor, [ask, ask, ask])
+    again = play(manor, [{"move": "pantry"}, {"move": "library"}, ask], talked)
+
+    assert clock_from_minutes(talked.clock) == "08:15"
+    assert clock_from_minutes(again.clock) == "09:00"  # moving away ended it: 15 + 15 + 15
 
 
 def test_each_persuasion_in_a_conversation_gains_half_as_much(manor: Case) -> None:
@@ -192,9 +202,9 @@ def test_pressing_too_hard_makes_the_npc_refuse_for_a_while(manor: Case) -> None
 
     assert state.trust["hobbs"] == 10
     assert state.pressure["hobbs"] == 20
-    with pytest.raises(RefusedError, match="refuses to talk until 10:10"):
+    with pytest.raises(RefusedError, match="refuses to talk until 10:15"):
         play(manor, [{"talk": {"npc": "hobbs", "topic": "the_night"}}], state)
-    later = state.model_copy(update={"clock": minutes_from_clock("10:10")})
+    later = state.model_copy(update={"clock": minutes_from_clock("10:15")})
     assert play(manor, [{"talk": {"npc": "hobbs", "topic": "the_night"}}], later).revealed == {
         "served_brandy"
     }
@@ -208,7 +218,7 @@ def test_presenting_evidence_reacts_once_and_asks_about_it(manor: Case) -> None:
     assert shown.revealed == {"bought_poison"}  # the receipt is the fact's topic
     assert "widow_confessed" in shown.flags
     assert shown_again.pressure["widow"] == 50
-    assert shown_again.clock == shown.clock + 10
+    assert shown_again.clock == shown.clock  # presenting in the same conversation is free
 
 
 def test_a_rude_line_reveals_nothing_and_costs_trust(manor: Case) -> None:
@@ -218,7 +228,7 @@ def test_a_rude_line_reveals_nothing_and_costs_trust(manor: Case) -> None:
 
     assert state.trust["hobbs"] == 20  # 40, -10 twice: not below 20 yet
     assert state.revealed == set()
-    assert clock_from_minutes(state.clock) == "08:10"
+    assert clock_from_minutes(state.clock) == "08:15"
     assert "hobbs" in play(manor, [rude], state).refusing
 
 
@@ -318,10 +328,10 @@ def test_caught_searching_graves_is_put_out_and_the_room_closed(manor: Case) -> 
     assert state.scene == "library"
     assert state.trust["widow"] == 30  # 50 - 20
     assert "saw_jewels" not in state.flags  # the examination was cut short
-    assert clock_from_minutes(state.clock) == "08:25"
-    with pytest.raises(RefusedError, match="'bedroom' is closed to Graves until 10:25"):
+    assert clock_from_minutes(state.clock) == "08:20"
+    with pytest.raises(RefusedError, match="'bedroom' is closed to Graves until 10:20"):
         play(manor, [{"move": "bedroom"}], state)
-    later = state.model_copy(update={"clock": minutes_from_clock("10:25")})
+    later = state.model_copy(update={"clock": minutes_from_clock("10:20")})
     assert play(manor, [{"move": "bedroom"}], later).scene == "bedroom"
     assert CaseState.model_validate_json(state.model_dump_json()) == state
 

@@ -220,8 +220,10 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
    - A test checks that no key secret appears in `lore/`.
 3. The main case has 6 NPCs (the maid Molly Pascoe is a full NPC) and 7 scenes (Lady Vael's
    boudoir is in).
-4. Every action costs game time: moving 15 minutes, examining 10, a line of dialogue 5,
-   presenting evidence 10; taking or returning evidence and opening the notebook are free. At
+4. Game time is spent by moving (15 minutes), examining any object, evidence or not (5), and
+   starting a conversation (15, however many lines it has; changed by the author on 11 Dec).
+   Lines, presenting evidence in a conversation, taking or returning evidence and opening the
+   notebook are free. Moving to another scene or talking to someone else ends a conversation. At
    23:00 Graves goes to bed and the clock jumps to 07:00 the next day. The numbers live in
    `case.yaml` and get tuned by playing. When time runs out, the case ends unsolved.
 5. A line of dialogue has a tactic: ask, persuade or press. Each NPC sheet sets the reaction.
@@ -240,7 +242,7 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
    names suicide with no slots. Condition: `cited: {evidence: memorial_card, as: motive}`. A
    confirmation step follows.
 9. Searching a private room (not the crime scene or a shared room) raises the chance that its
-   owner walks in, for example by 8% per 10 minutes; the numbers are in the scene YAML. The
+   owner walks in, for example by 8% for each object examined; the numbers are in the scene YAML. The
    random seed is stored in the case state, so saves and tests are reproducible. Caught: thrown
    out, the owner's trust −20, the room closed for 2 hours.
 10. Golden paths: `cases/<case>/playthroughs/<ending>.yaml` with a seed, actions and the
@@ -260,6 +262,10 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
     journal icons that open pop-ups; "Present" in a conversation opens the inventory;
     persuading, pressing and accusing are recognised from what the player says, not from
     buttons; the accusation gets a confirmation dialog with its slots.
+17. Every object has three texts: a name, a description (what Graves sees) and a thought (what he
+    makes of it). The thought tells the player what kind of object it is: a clue to the death,
+    evidence of a secret that is not the death, or nothing that matters. Decided by the author on
+    11 Dec.
 
 Out of scope for stage 2: the LLM graph, training the intent classifier, the real interface,
 German case texts, art for new scenes, hints, NPC schedules.
@@ -269,7 +275,7 @@ German case texts, art for new scenes, hints, NPC schedules.
 | # | Criterion | Status |
 |---|---|---|
 | 1 | The design and lore of both cases are approved by 16 Dec; the loader rejects a lore file with no visibility or an unknown NPC | 🔶 approved by the author 11 Dec; visibility and secrets are checked, unknown NPCs on 17 Dec |
-| 2 | Action costs come from `case.yaml`; after 23:00 the next time is 07:00; running out of time ends the case unsolved | ✅ |
+| 2 | Action costs come from `case.yaml`; after 23:00 the next time is 07:00; running out of time ends the case unsolved | ✅ a conversation costs its time once since 11 Dec |
 | 3 | Each persuasion in one conversation gains less; pressing lowers trust; below the threshold the NPC refuses and talks again 2 hours later | ✅ |
 | 4 | A prompt injection gets the fixed in-character line and lowers trust | ✅ the engine side: a `rude` line and the `rebuff` text; telemetry in stage 3 |
 | 5 | Asking about a topic reveals only the unlocked facts on it; their effects apply once | ✅ |

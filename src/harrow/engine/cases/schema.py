@@ -52,14 +52,16 @@ class Clock(BaseModel):
 
 
 class Costs(BaseModel):
-    """Minutes each action takes. Taking or putting back evidence and the notebook are free."""
+    """Minutes each action takes. Lines of a conversation, presenting evidence in it, taking or
+    putting back evidence and the notebook are free."""
 
     model_config = STRICT
 
     move: int = Field(gt=0)
     examine: int = Field(gt=0)
-    talk: int = Field(gt=0)
-    present: int = Field(gt=0)
+    """Any object, evidence or not, so the clock does not tell the player which is which."""
+    conversation: int = Field(gt=0)
+    """Starting a conversation, however many lines it has."""
 
 
 class Night(BaseModel):
@@ -126,7 +128,12 @@ class CaseManifest(BaseModel):
 
 
 class Hotspot(BaseModel):
-    """A clickable object in a scene, outlined by a polygon in fractions (0..1) of the picture."""
+    """A clickable object in a scene, outlined by a polygon in fractions (0..1) of the picture.
+
+    Its texts are `name`, `description` (what Graves sees) and `thought` (what he makes of it).
+    The thought tells the player what kind of object it is: a clue to the death, evidence of a
+    secret that is not the death, or nothing that matters.
+    """
 
     model_config = STRICT
 

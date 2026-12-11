@@ -149,7 +149,7 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
         ),
         (
             "case.yaml",
-            "examine: 10",
+            "examine: 5",
             "examine: 0",
             "case.yaml: costs.examine: Input should be greater than 0",
         ),
@@ -271,9 +271,9 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
         ),
         (
             "i18n/en/strings.yaml",
-            "key_hook: {name: Key hook, description: A small key hangs on a nail.}",
-            "key_hook: {description: A small key hangs on a nail.}",
-            "i18n/en/strings.yaml: scenes.pantry.hotspots.key_hook.name: missing English text",
+            "        thought: A desk key, by the look of it.\n",
+            "",
+            "i18n/en/strings.yaml: scenes.pantry.hotspots.key_hook.thought: missing English text",
         ),
         (
             "i18n/en/strings.yaml",
@@ -363,8 +363,8 @@ def test_validate_case_reports_translation_progress(capsys: pytest.CaptureFixtur
     assert main(["validate-case", str(MANOR)]) == 0
 
     output = capsys.readouterr().out
-    assert "no problems; 45 English texts" in output
-    assert "de: 2 of 45 texts translated" in output
+    assert "no problems; 52 English texts" in output
+    assert "de: 2 of 52 texts translated" in output
 
 
 def test_validate_case_lists_problems_and_fails(
