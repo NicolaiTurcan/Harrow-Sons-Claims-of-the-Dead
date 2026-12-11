@@ -4,3 +4,22 @@ languages: [en]
 start_scene: study
 # The storm cuts the island off for about 36 hours, until the constable can cross.
 clock: {start: "09:30", end: "day 2, 21:30"}
+# Phrases that give the solution away. The loader rejects any lore file that contains one.
+lore_secrets:
+  - William Treloar
+  - Agnes's son
+  - duplicate key
+  - chatelaine
+  - grey shawl
+  - spare vial
+  - missing vial
+  - blackmail
+  - J.C.
+  - paste
+  - Lucien Marsh
+  - boathouse
+  - Shadbolt
+  - keyhole
+  - forty-fathom
+  - rotten
+  - Croft's reports

@@ -68,6 +68,8 @@ class Asset(BaseModel):
     mask: Rect | None = None
     output: Path | None = None
     chosen_seed: int | None = None
+    origin: str | None = None
+    """Set when the image was made outside this pipeline: how it was made instead."""
 
 
 class Manifest(BaseModel):
@@ -174,6 +176,8 @@ def download_image(image: dict[str, str]) -> bytes:
 def generate(asset_id: str, seeds: list[int], workflow_name: str | None = None) -> list[Path]:
     manifest = load_manifest()
     asset = manifest.assets[asset_id]
+    if asset.origin is not None:
+        raise ValueError(f"'{asset_id}' was made outside this pipeline; see its origin")
     workflow_name = workflow_name or asset.workflow
     spec = manifest.workflows[workflow_name]
     style = asset.style_prefix or manifest.style_prefix

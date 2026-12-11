@@ -6,6 +6,7 @@
     ├── npcs/<id>.yaml     Npc
     ├── evidence.yaml      list of Evidence
     ├── endings.yaml       list of Ending, checked in order
+    ├── lore/*.md          LoreFile: background for retrieval, never a secret
     └── i18n/<lang>/       strings.yaml and npcs/<id>.yaml: every text the player sees
 
 Logic files hold ids, conditions and effects only. The ids of scenes and NPCs are their file
@@ -13,6 +14,7 @@ names. Texts live in `i18n/`, except `persona` and `knowledge`, which only the m
 which stay in English.
 """
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -23,7 +25,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator, model
 from harrow.engine.conditions import Condition, holds
 from harrow.engine.effects import Effect
 from harrow.engine.state import TRUST_RANGE, CaseState
-from harrow.engine.values import STRICT, ClockTime, Id
+from harrow.engine.values import ID_PATTERN, STRICT, ClockTime, Id
 
 LOW, HIGH = TRUST_RANGE
 CANONICAL_LANGUAGE = "en"
@@ -31,6 +33,7 @@ CANONICAL_LANGUAGE = "en"
 type Language = Annotated[str, StringConstraints(pattern=r"^[a-z]{2}$")]
 type Point = tuple[float, float]
 type Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+type Visibility = Annotated[str, StringConstraints(pattern=rf"^(public|npc:{ID_PATTERN[1:-1]})$")]
 
 
 class Clock(BaseModel):
@@ -57,6 +60,9 @@ class CaseManifest(BaseModel):
     languages: list[Language] = Field(min_length=1)
     start_scene: Id
     clock: Clock
+    lore_secrets: list[Text] = []
+    """Phrases that give a secret away. No lore file may contain one; case, line breaks and the
+    kind of apostrophe are ignored."""
 
     @field_validator("languages")
     @classmethod
@@ -170,6 +176,39 @@ class Ending(BaseModel):
     when: Condition
 
 
+SECTION_HEADING = re.compile(r"^## +(.+?) *$\n?", re.MULTILINE)
+
+
+class LoreHeader(BaseModel):
+    """The front matter of a `lore/*.md` file."""
+
+    model_config = STRICT
+
+    visibility: Visibility
+    """`public`, or `npc:<id>` for background that only this NPC knows."""
+
+
+@dataclass(frozen=True)
+class LoreFile:
+    """A `lore/*.md` file: Markdown background for retrieval. Secrets live only in NPC facts."""
+
+    name: str
+    """The file name inside `lore/`, such as `agnes.md`."""
+    visibility: str
+    text: str
+    """The Markdown after the front matter."""
+
+    def sections(self) -> list[tuple[str, str]]:
+        """`(heading, text)` of each `##` section, heading line included. Text before the first
+        `##` comes under the heading ""."""
+        parts = SECTION_HEADING.split(self.text)
+        first = [("", parts[0])] if parts[0].strip() else []
+        return first + [
+            (heading, f"## {heading}\n{body}")
+            for heading, body in zip(parts[1::2], parts[2::2], strict=True)
+        ]
+
+
 @dataclass(frozen=True)
 class Case:
     """A loaded case: logic from the case files, texts by language and flattened key."""
@@ -182,6 +221,7 @@ class Case:
     endings: Sequence[Ending]
     texts: Mapping[Language, Mapping[str, str]]
     """`texts["de"]["scenes.study.title"]`; NPC files sit under `npcs.<id>.`."""
+    lore: Sequence[LoreFile]
 
     def first_state(self) -> CaseState:
         return CaseState(

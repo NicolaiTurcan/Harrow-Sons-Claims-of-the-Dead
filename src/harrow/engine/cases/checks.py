@@ -128,6 +128,7 @@ def check_case(case: Case) -> list[Problem]:
     check_npcs(checker)
     check_evidence(checker)
     check_endings(checker)
+    check_lore(checker)
     for flag, place in checker.flags_read:
         if flag not in checker.flags_set:
             checker.report(place, f"flag '{flag}' is never set by any effect")
@@ -198,3 +199,19 @@ def check_endings(checker: Checker) -> None:
             checker.report(place, "`when: always` here hides every ending after it")
         if last and ending.when != "always":
             checker.report(place, "the last ending needs `when: always`, so every game ends")
+
+
+def check_lore(checker: Checker) -> None:
+    """Lore is background for retrieval; a secret in it would reach the model unlocked."""
+    secrets = checker.case.manifest.lore_secrets
+    for lore in checker.case.lore:
+        for heading, text in lore.sections():
+            for secret in secrets:
+                if plain(secret) in plain(text):
+                    place = Place(f"lore/{lore.name}", heading)
+                    checker.report(place, f"gives away the secret '{secret}'; keep it in a fact")
+
+
+def plain(text: str) -> str:
+    """Lower case, one space for any run of white space, and straight apostrophes."""
+    return " ".join(text.replace("\u2019", "'").split()).casefold()

@@ -195,7 +195,7 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 
 | | Task | Status |
 |---|---|---|
-| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by PM meeting 1 on 16 Dec | 🔶 draft written 11 Dec |
+| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by PM meeting 1 on 16 Dec | 🔶 approved by the author 11 Dec; PM meeting 16 Dec |
 | [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | ⬜ |
 | [M] | `validate-case`: golden path and fuzzer | ⬜ |
 | [M] | Content for the tutorial case and the main case in English (YAML and lore) | ⬜ |
@@ -300,7 +300,9 @@ German case texts, art for new scenes, hints, NPC schedules.
 3. 15 Dec: lore approved. Engine: actions, clock and night, tactics and refusals, fact topics,
    seeded search risk, accusation slots; the test case grows; tests.
 4. 16 Dec: PM meeting 1. Engine finished, `hs play-text`, tutorial case YAML.
-5. 17 Dec: main case YAML and English texts; golden paths for both cases.
+5. 17 Dec: main case YAML and English texts; golden paths for both cases. With the NPC files in
+   place, the loader also rejects lore for an unknown NPC (it already checks the front matter
+   and `lore_secrets`).
 6. 18 Dec: fuzzer, `ARCHITECTURE.md`, 20 adversarial questions, [S] intents, ROADMAP and README.
 
 ## Stage 3 (19–26 Dec, vacation): LLM agents and telemetry

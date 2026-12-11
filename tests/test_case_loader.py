@@ -53,6 +53,19 @@ def test_case_loads_with_every_part(manor: Case) -> None:
     ]
     assert manor.scenes["library"].image == (MANOR / "pictures" / "library.png").resolve()
     assert manor.texts["en"]["npcs.hobbs.facts.saw_widow.notebook"].startswith("Hobbs saw")
+    assert [(lore.name, lore.visibility) for lore in manor.lore] == [
+        ("hobbs.md", "npc:hobbs"),
+        ("house.md", "public"),
+    ]
+
+
+def test_lore_is_split_into_its_sections(manor: Case) -> None:
+    house = next(lore for lore in manor.lore if lore.name == "house.md")
+
+    sections = house.sections()
+
+    assert [heading for heading, _ in sections] == ["", "The library", "The pantry"]
+    assert sections[2][1].startswith("## The pantry\n\nThe pantry is off the kitchen.")
 
 
 def test_first_state_comes_from_the_case(manor: Case) -> None:
@@ -206,6 +219,30 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
             "i18n/en/strings.yaml: scenes.pantry.hotspots.key_hook.name: missing English text",
         ),
         (
+            "i18n/en/strings.yaml",
+            "intro: The old lord is dead, and the house is shut until morning.\n",
+            "",
+            "i18n/en/strings.yaml: intro: missing English text",
+        ),
+        (
+            "lore/hobbs.md",
+            "visibility: npc:hobbs",
+            "visibility: hobbs",
+            "lore/hobbs.md: visibility: String should match pattern",
+        ),
+        (
+            "lore/house.md",
+            "---\nvisibility: public\n---\n",
+            "",
+            "lore/house.md: start the file with front matter",
+        ),
+        (
+            "lore/house.md",
+            "keeps the house keys on a hook",
+            "keeps the house keys and the\nWidow\u2019s   visit to himself",
+            "lore/house.md: The pantry: gives away the secret 'the widow's visit'",
+        ),
+        (
             "i18n/en/npcs/widow.yaml",
             "role: the widow",
             "role: the widow\nage: forty",
@@ -269,8 +306,8 @@ def test_validate_case_reports_translation_progress(capsys: pytest.CaptureFixtur
     assert main(["validate-case", str(MANOR)]) == 0
 
     output = capsys.readouterr().out
-    assert "no problems; 37 English texts" in output
-    assert "de: 2 of 37 texts translated" in output
+    assert "no problems; 38 English texts" in output
+    assert "de: 2 of 38 texts translated" in output
 
 
 def test_validate_case_lists_problems_and_fails(
@@ -288,6 +325,8 @@ def test_greyhallow_study_loads_without_texts_in_the_scene() -> None:
     study = case.scenes["study"]
 
     assert {"brandy_glass", "laudanum_vial", "body"} <= {h.id for h in study.hotspots}
+    assert len(case.lore) == 13
+    assert "Croft's reports" in case.manifest.lore_secrets
     assert case.texts["en"]["scenes.study.hotspots.brandy_glass.name"] == "Brandy glass"
 
 

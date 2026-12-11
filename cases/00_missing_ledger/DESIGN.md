@@ -155,5 +155,7 @@ pounds on one man's life. Go and see."
 
 ## 11. Secrets that must never appear in `lore/`
 
+These become `lore_secrets` in `case.yaml` when the case files are written.
+
 `£4,800`, `£1,800`, `Crane paid`, `false bottom`, `blotter`, `burnt`, `actuarial books`,
 `Institute of Actuaries`, `Albion Mutual`.

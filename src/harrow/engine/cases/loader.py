@@ -12,7 +12,16 @@ from pydantic import BaseModel, TypeAdapter, ValidationError
 
 from harrow.engine.cases.checks import check_case
 from harrow.engine.cases.problems import CaseError, Problem
-from harrow.engine.cases.schema import Case, CaseManifest, Ending, Evidence, Npc, Scene
+from harrow.engine.cases.schema import (
+    Case,
+    CaseManifest,
+    Ending,
+    Evidence,
+    LoreFile,
+    LoreHeader,
+    Npc,
+    Scene,
+)
 from harrow.engine.cases.texts import I18N_DIR, NPCS_DIR, STRINGS_FILE, check_texts, flatten
 from harrow.engine.values import ID_PATTERN
 
@@ -20,6 +29,9 @@ CASE_FILE = "case.yaml"
 SCENES_DIR = "scenes"
 EVIDENCE_FILE = "evidence.yaml"
 ENDINGS_FILE = "endings.yaml"
+LORE_DIR = "lore"
+FRONT_MATTER = re.compile(r"\A---\n(.*?\n)---\n", re.DOTALL)
+NO_FRONT_MATTER = "start the file with front matter: ---, visibility: public or npc:<id>, ---"
 
 
 def load_case(folder: Path) -> Case:
@@ -31,6 +43,7 @@ def load_case(folder: Path) -> Case:
     evidence = reader.items(EVIDENCE_FILE, Evidence, required=False)
     endings = reader.items(ENDINGS_FILE, Ending, required=True)
     texts = reader.texts(manifest.languages if manifest else [])
+    lore = reader.lore()
     reader.unique_ids(EVIDENCE_FILE, [item.id for item in evidence], "evidence")
     if manifest is None or reader.problems:
         raise CaseError(folder, reader.problems)
@@ -44,6 +57,7 @@ def load_case(folder: Path) -> Case:
         evidence={item.id: item for item in evidence},
         endings=endings,
         texts=texts,
+        lore=lore,
     )
     problems = [*reader.problems, *check_case(case), *check_texts(case)]
     if problems:
@@ -69,17 +83,30 @@ class Reader:
     def report(self, path: Path, where: str, message: str) -> None:
         self.problems.append(Problem(self.name(path), where, message))
 
-    def read(self, path: Path) -> object:
-        """Parsed YAML, or `FAILED`. Only `yaml.safe_load`: case files can never run code."""
+    def text(self, path: Path) -> str | Failed:
         try:
-            return yaml.safe_load(path.read_text(encoding="utf-8"))
+            return path.read_text(encoding="utf-8")
         except FileNotFoundError:
             self.report(path, "", "the file is missing")
+        except (OSError, UnicodeError) as exc:
+            self.report(path, "", f"cannot be read: {exc}")
+        return FAILED
+
+    def read(self, path: Path) -> object:
+        """Parsed YAML, or `FAILED`."""
+        text = self.text(path)
+        return text if isinstance(text, Failed) else self.parse(path, text)
+
+    def parse(self, path: Path, text: str, first_line: int = 1) -> object:
+        """YAML from `text`, which starts on line `first_line` of `path`. Only `yaml.safe_load`:
+        case files can never run code."""
+        try:
+            return yaml.safe_load(text)
         except yaml.MarkedYAMLError as exc:
             mark = exc.problem_mark
-            where = f"line {mark.line + 1}" if mark is not None else ""
+            where = f"line {mark.line + first_line}" if mark is not None else ""
             self.report(path, where, f"not valid YAML: {exc.problem}")
-        except (OSError, UnicodeError, yaml.YAMLError) as exc:
+        except yaml.YAMLError as exc:
             self.report(path, "", f"cannot be read: {exc}")
         return FAILED
 
@@ -170,6 +197,25 @@ class Reader:
         texts = flatten(cast(Mapping[str, object], data), self.name(path), problems)
         self.problems += problems
         return {f"{prefix}.{key}" if prefix else key: text for key, text in texts.items()}
+
+    def lore(self) -> list[LoreFile]:
+        directory = self.folder / LORE_DIR
+        paths = sorted(directory.glob("*.md")) if directory.is_dir() else []
+        return [lore for path in paths if (lore := self.lore_file(path)) is not None]
+
+    def lore_file(self, path: Path) -> LoreFile | None:
+        text = self.text(path)
+        if isinstance(text, Failed):
+            return None
+        front_matter = FRONT_MATTER.match(text)
+        if front_matter is None:
+            self.report(path, "", NO_FRONT_MATTER)
+            return None
+        data = self.parse(path, front_matter[1], first_line=2)
+        header = None if data is FAILED else self.validate(path, LoreHeader, data)
+        if header is None:
+            return None
+        return LoreFile(path.name, header.visibility, text[front_matter.end() :])
 
     def with_picture(self, scene_id: str, scene: Scene) -> Scene:
         """The scene with its picture path resolved against the scene file's folder."""

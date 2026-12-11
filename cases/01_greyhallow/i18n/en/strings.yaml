@@ -1,5 +1,15 @@
 # English texts of Case I. Logic files refer to these by id; other languages mirror this file.
 title: Greyhallow
+intro: |-
+  Cornwall, November 1891. Mr Harrow sent you to pay the company's usual visit to a new policy
+  holder: Sir Edmund Vael of Greyhallow, insured a week ago for twenty thousand pounds. You were to
+  call on him this morning. Instead, the boatman's boy met you at the causeway with a note for the
+  constable. Sir Edmund was found dead in his study at dawn, the door locked from the inside.
+
+  You crossed on the last of the low tide, with the gale at your back. The sea has closed the
+  causeway behind you, and the constable will not reach the island before tomorrow evening. Until
+  then the house, its people and its secrets are yours. If Sir Edmund took his own life, Harrow &
+  Sons owes his widow nothing.
 scenes:
   study:
     title: Wrenfield House — the study
@@ -22,8 +32,8 @@ scenes:
       door_splinters:
         name: Splinters
         description: >-
-          Splinters of oak on the corridor floor, knocked out of the frame when the door was broken
-          in this morning. Nothing more.
+          Splinters of oak on the floor by the door, knocked out of the frame when the door was
+          broken in this morning. Nothing more.
       brandy_glass:
         name: Brandy glass
         description: >-
@@ -40,10 +50,15 @@ scenes:
           A letter in Sir Edmund's hand, addressed to Mr Croft. It breaks off after one line: "I
           will no longer tolerate this..."
       door_lock:
-        name: Door lock
+        name: Forced door
         description: >-
-          The lock plate hangs loose and the frame is splintered: the door was forced from the
-          corridor side. The key is still turned in the lock on the inside.
+          The frame is split from top to bottom where the bolt tore out of it: the door was forced
+          from the corridor side. You are told the key was still turned in the lock on the inside.
+      measured_dose:
+        name: Glass of water
+        description: >-
+          A tumbler of water with a faint brownish tinge: a few drops of laudanum, the measured
+          dose the doctor left at ten o'clock. It has not been touched.
 endings:
   storm_passes:
     title: The Storm Passes

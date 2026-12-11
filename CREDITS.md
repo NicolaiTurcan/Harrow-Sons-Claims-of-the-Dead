@@ -26,6 +26,14 @@ Local files verified on 2026-12-09: SHA-256 matches the official file in the sou
 The `flux2-vae.safetensors` from Comfy-Org/Flux-2-Dev is a different file (non-commercial license); don't swap it in.
 ComfyUI itself (GPL-3.0, https://github.com/comfyanonymous/ComfyUI) is a tool only and is not distributed.
 
+## Art made with online services
+
+| Asset | Service | Terms |
+|---|---|---|
+| `cases/01_greyhallow/assets/scenes/study.png` (face repainted locally with FLUX.2 [klein] 4B; see `art/manifest.yaml`) | ChatGPT image generation (OpenAI), December 2026 | OpenAI Terms of Use: the user owns the output and may use it commercially; output must not be presented as human-made. https://openai.com/policies/terms-of-use/ |
+
+AI-generated art must be disclosed on the Steam store page.
+
 Not allowed (non-commercial): FLUX.2 [klein] 9B, FLUX.1/FLUX.2 [dev], FLUX Kontext [dev].
 
 ## Runtime

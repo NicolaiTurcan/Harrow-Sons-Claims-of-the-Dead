@@ -37,7 +37,7 @@ def flatten(data: object, file: str, problems: list[Problem], prefix: str = "") 
 
 def required_keys(case: Case) -> set[str]:
     """Every text the player can see in this case."""
-    keys = {"title"}
+    keys = {"title", "intro"}
     for scene_id, scene in case.scenes.items():
         keys.add(f"scenes.{scene_id}.title")
         for hotspot in scene.hotspots:

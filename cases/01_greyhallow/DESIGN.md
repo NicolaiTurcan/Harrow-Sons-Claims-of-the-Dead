@@ -40,17 +40,7 @@ At nine on the morning of the 15th the boatman's boy comes across the causeway w
 note for the constable: Sir Edmund is dead. Graves crosses at half past nine, on the last of the
 low tide, as the storm comes in.
 
-### Introduction text (goes to `i18n/en/strings.yaml` as `intro`)
-
-> Cornwall, November 1891. Mr Harrow sent you to pay the company's usual visit to a new policy
-> holder: Sir Edmund Vael of Greyhallow, insured a week ago for twenty thousand pounds. You were
-> to call on him this morning. Instead, the boatman's boy met you at the causeway with a note for
-> the constable. Sir Edmund was found dead in his study at dawn, the door locked from the inside.
->
-> You crossed on the last of the low tide, with the gale at your back. The sea has closed the
-> causeway behind you, and the constable will not reach the island before tomorrow evening.
-> Until then the house, its people and its secrets are yours. If Sir Edmund took his own life,
-> Harrow & Sons owes his widow nothing.
+The introduction the player reads is `intro` in `i18n/en/strings.yaml`.
 
 ## 4. Backstory
 
@@ -207,8 +197,9 @@ Evidence is in **bold**; the rest are decoys or atmosphere with a description on
 - **boathouse:** **`thomas_iou`** (a wet letter from a London moneylender demanding £600 by the
   20th), `footprints` (a man's boots, going and coming back), decoys `rowing_boat`, `nets`.
 
-The study picture we have shows neither the wax drop nor the safe: both need either a new study
-picture or a spot that fits them.
+The study picture of 11 December shows the wax drop (a small pale spot on the floor inside the
+door) and the safe (left of the desk, behind the lamp). Their hotspots come with the evidence and
+the flags on 17 December.
 
 ## 8. Topics
 
@@ -384,8 +375,6 @@ out here.
 
 ## 13. Secrets that must never appear in `lore/`
 
-The lore test searches `lore/*.md` for these, case-insensitively: `William Treloar`, `Agnes's
-son`, `duplicate key`, `chatelaine`, `grey shawl`, `spare vial`, `missing vial`, `blackmail`,
-`J.C.`, `paste`, `Lucien Marsh`, `boathouse`, `Shadbolt`, `keyhole`, `forty-fathom`, `rotten`,
-`reports`. A word may need an exception if it turns out to be ordinary (for example `reports` in
-another sense); the test then gets a narrower phrase.
+The list is `lore_secrets` in `case.yaml`: `validate-case` rejects any lore file that contains one
+of these phrases, ignoring case and line breaks. A phrase that turns out to be ordinary in another
+sense gets narrowed, as `reports` became `Croft's reports`.

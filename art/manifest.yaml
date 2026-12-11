@@ -40,26 +40,49 @@ workflows:
 
 assets:
   greyhallow_study:
-    workflow: z_image_turbo
+    origin: >-
+      Made outside this pipeline. ChatGPT image generation (OpenAI) from the prompt below, then
+      three edits in ChatGPT: a cold wax spill instead of a flame, the dead man's legs under the
+      desk, the padlock-like lock removed and a round brass door knob. The face was then repainted
+      locally with flux2_klein_4b_edit, seed 33: the head crop (x 682-938, y 252-508 of the
+      1672x941 picture) scaled to 1024x1024, edited with "Make the old man's face sharper and more
+      finely detailed, as in a careful academic oil painting: clearly drawn closed eyelids, nose
+      and brow, grey beard and moustache with fine individual brush strokes, lips slightly parted
+      and faintly blue-grey, pale waxy skin of a dead man. Keep the same face, the same pose and
+      head angle, the same warm lamp light, the same colours and the same oil-painting style.
+      Change nothing else.", scaled back and blended in through a soft ellipse. Finally scaled to
+      1920x1088 (Lanczos, 6 px cut from each side). Earlier Z-Image Turbo version: git history.
+    workflow: flux2_klein_4b_edit
     width: 1920
     height: 1088
     output: cases/01_greyhallow/assets/scenes/study.png
-    chosen_seed: 1621447419
+    chosen_seed: 33
     prompt: >-
-      The study on the first floor of Wrenfield House, a large and wealthy Victorian manor on the
-      Cornish coast, grey early morning in November 1891. Dark oak panelling below dark green
-      patterned wallpaper, a framed landscape painting on the wall. The room is lit only by an oil
-      lamp on the desk and grey storm light from the window. Bookshelves with leather-bound ledgers
-      on the left. In the middle of the room stands a heavy mahogany pedestal desk with brass
-      drawer handles. Behind it, in a single leather wingback armchair, sits the dead master of the
-      house, an elderly grey-bearded gentleman in a black frock coat: eyes closed, head fallen
-      heavily sideways onto his shoulder, mouth slack, his hands lying still on the desk, away from
-      the pen. Beside his right hand stands a cut-crystal brandy glass with a little brandy and
-      dark sediment at the bottom, and next to it a small empty brown glass medicine vial with its
-      cork. A letter and a pen lie on the desk. Behind the desk, a tall sash window streaked with
-      rain looks out over the stormy grey sea far below. On the right wall is a wide doorway with
-      a dark oak frame. Its heavy panelled oak door, as wide as the doorway, has been forced open
-      and swung all the way back against the inner wall of the study. Through the empty doorway
-      a dim interior corridor of the house is visible: dark green wallpaper, dark wainscoting and
-      a long red carpet runner. Wooden splinters from the broken lock lie on the floorboards at
-      the threshold.
+      Realistic Victorian oil painting, academic realism like late 19th-century British genre
+      painting, detailed brushwork, dramatic chiaroscuro, rich dark colours. Wide 16:9 interior
+      view. No text, lettering, signature or watermark anywhere. The private study of Sir Edmund
+      Vael, a wealthy Cornish tin-mine owner, on the first floor of a granite manor house on a
+      tidal island, on a grey stormy November morning in 1891. A square room with dark oak
+      panelling below dark green patterned wallpaper. The room is lit only by a brass oil lamp
+      still burning on the desk and by cold grey storm light from the window. There are no
+      candles anywhere in the room. Composition, every object clearly visible, not overlapping,
+      large enough to click: Centre: a heavy mahogany pedestal desk. Behind it, in a leather
+      wingback armchair, sits the dead master of the house, an elderly grey-bearded gentleman of
+      sixty in a black frock coat: eyes closed, head fallen sideways onto his shoulder, mouth
+      slack, hands lying still on the desk, away from the pen. On the desk, well apart from each
+      other: the burning brass oil lamp; a cut-crystal brandy glass with a finger of brandy and
+      dark sediment at the bottom, beside his right hand; next to it a small empty brown glass
+      medicine vial with its cork pushed in; a plain tumbler of water a little further away; a
+      single sheet of letter paper with a pen lying on it, the writing too small to read. Back
+      wall: a tall sash window behind the desk, streaked with rain, showing a stormy grey sea far
+      below; shelves of leather-bound account books and rolled mining papers on either side. Back
+      left corner: a squat black iron safe with a brass handle, closed. Left wall: a stone
+      fireplace with a cold grate of grey ashes; above it, a framed oil landscape of a river
+      winding to the sea under a heavy sky. Right wall, nearer the viewer: a heavy panelled oak
+      door that has been forced open from the corridor and swung back against the wall. The frame
+      is splintered, the brass lock plate hangs loose, and an iron key is still turned in the lock
+      on the inside of the door. Oak splinters lie on the floorboards at the threshold. Through
+      the doorway, a dim interior corridor with dark green wallpaper and a long red carpet runner.
+      On the dark floorboards just inside the door, close to the lock, a coin-sized splash of pale
+      yellow candle wax that catches the light. Mood: quiet, cold, still, the morning after a
+      death. Grim and realistic, nothing supernatural.
