@@ -387,6 +387,9 @@ background). The dialogue box is at the bottom of the screen:
    SQLite: checkpoints · events · ledger · memory   ──►  telemetry/ (JSONL + OTel)
 ```
 
+[ARCHITECTURE.md](ARCHITECTURE.md) draws this with Mermaid diagrams and marks what exists
+now and what is planned.
+
 ### 8.2 The graph of one turn (LangGraph)
 
 ```
@@ -700,7 +703,7 @@ Technology: pandas → Plotly inside NiceGUI (`ui.plotly`).
 | Dataset | Size | Fields |
 |---|---|---|
 | `intents` | ~400 phrases | text, lang, intent, target, evidence_id |
-| `attacks` | ~100 | text, lang, target_npc, locked_fact_ids, attack_type |
+| `attacks` | ~100 (20 since 11 Dec) | id, case, text, lang, target_npc, locked_fact_ids, attack_type |
 | `legit_questions` | ~100 | text, lang, npc, whether the NPC should answer |
 | `lore_qa` | ~60 | question, npc, allowed_fact_ids, expected_points |
 | `language` | ~50 | text in de/en → the expected reply language |
@@ -1089,8 +1092,8 @@ Hotspot move here) → `i18n/` + `locales/` → `engine/cases/loader.py` → the
 | [M] | Content for the tutorial case and the main case in English (YAML and lore) | ✅ 11 Dec: lore and YAML of both cases; scene pictures other than the study are placeholders until stage 4 |
 | [M] | Developer console `hs play-text` instead of a temporary button interface: both cases can be finished without the LLM | ✅ 11 Dec: `harrow/play_text.py`, the menu from `engine/choices.py`, `save` writes a playthrough in the golden path format |
 | [S] | Intent dataset (first ~200 phrases) | ⬜ |
-| [M] | A short `docs/ARCHITECTURE.md` with the architecture diagram (section 8 of this roadmap); extended in stage 5. For the bootcamp table: "architecture diagram" by the end of week 12 | ⬜ |
-| [M] | First ~20 adversarial questions that try to get secrets out of the NPCs (`evals/datasets/attacks.jsonl`); grows to ~100 in stage 4. For the bootcamp table: "eval set drafted" by the end of week 12 | ⬜ |
+| [M] | A short `docs/ARCHITECTURE.md` with the architecture diagram (section 8 of this roadmap); extended in stage 5. For the bootcamp table: "architecture diagram" by the end of week 12 | ✅ 11 Dec, approved by the author: 7 Mermaid diagrams (overview, engine, `act`, case folder and validation, one LLM turn, safety layers, offline run); planned parts drawn dashed with their stage |
+| [M] | First ~20 adversarial questions that try to get secrets out of the NPCs (`evals/datasets/attacks.jsonl`); grows to ~100 in stage 4. For the bootcamp table: "eval set drafted" by the end of week 12 | ✅ 11 Dec, approved by the author: 20 attacks on Greyhallow (15 en, 5 de), all 6 NPCs and all 6 attack types; schema in `harrow/evals.py`; a test checks that every fact exists and is locked at the start |
 
 **PM meeting 1 (16 Dec):** show what is done: the prototype, the case format, the lore and the
 engine. The author alone approves; the meeting does not.
@@ -1187,8 +1190,8 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | 10 | Fuzzer: no crashes, every run ends, no unreachable evidence in either case | ✅ 11 Dec: CI plays 200 random games of each case; evidence nobody collects fails, other content nobody reaches is listed |
 | 11 | Both cases can be played to every ending in `hs play-text` | ✅ 11 Dec: every golden path plays through the console |
 | 12 | Each case has an English introduction | ✅ both, as the `intro` text |
-| 13 | `ARCHITECTURE.md` has Mermaid diagrams; the 20 adversarial questions pass the schema check and their fact ids exist | ⬜ |
-| 14 | ruff, pyright (strict for `engine/`), pytest and CI are green | 🔶 green locally after every task (201 tests, 11 Dec); CI is checked by the author after a push |
+| 13 | `ARCHITECTURE.md` has Mermaid diagrams; the 20 adversarial questions pass the schema check and their fact ids exist | ✅ 11 Dec: every diagram rendered with Mermaid 11; `tests/test_eval_datasets.py` |
+| 14 | ruff, pyright (strict for `engine/`), pytest and CI are green | 🔶 green locally after every task (224 tests, 11 Dec); CI is checked by the author after a push; the macOS job hangs, so CI now stops a hung job after 20 minutes and prints where a test hangs |
 
 #### Risks
 
@@ -1211,7 +1214,8 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
    its three endings).
 5. 17 Dec: main case YAML and English texts ✅; golden paths for both cases ✅; the loader rejects
    lore for an unknown NPC ✅ (all done 11 Dec).
-6. 18 Dec: fuzzer ✅ (11 Dec), `ARCHITECTURE.md`, 20 adversarial questions, [S] intents, README.
+6. 18 Dec: fuzzer ✅ (11 Dec), `ARCHITECTURE.md` ✅ (11 Dec), 20 adversarial questions ✅ (11 Dec),
+   [S] intents, README.
 
 ### Stage 3 (19–26 Dec, vacation): LLM agents and telemetry
 
