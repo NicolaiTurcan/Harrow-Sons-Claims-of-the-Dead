@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator, model
 from harrow.engine.conditions import Condition, holds
 from harrow.engine.effects import Effect
 from harrow.engine.state import TRUST_RANGE, CaseState
-from harrow.engine.values import ID_PATTERN, STRICT, ClockTime, Id
+from harrow.engine.values import DAY, ID_PATTERN, STRICT, ClockTime, Id, TimeOfDay
 
 LOW, HIGH = TRUST_RANGE
 CANONICAL_LANGUAGE = "en"
@@ -51,6 +51,35 @@ class Clock(BaseModel):
         return self
 
 
+class Costs(BaseModel):
+    """Minutes each action takes. Taking or putting back evidence and the notebook are free."""
+
+    model_config = STRICT
+
+    move: int = Field(gt=0)
+    examine: int = Field(gt=0)
+    talk: int = Field(gt=0)
+    present: int = Field(gt=0)
+
+
+class Night(BaseModel):
+    """At `bedtime` Graves goes to bed; the clock jumps to `wake` on the next day."""
+
+    model_config = STRICT
+
+    bedtime: TimeOfDay
+    wake: TimeOfDay
+
+    @model_validator(mode="after")
+    def wakes_before_bedtime(self) -> Self:
+        if self.wake >= self.bedtime:
+            raise ValueError("wake must be earlier in the day than bedtime")
+        return self
+
+    def awake(self, clock: int) -> bool:
+        return self.wake <= clock % DAY < self.bedtime
+
+
 class CaseManifest(BaseModel):
     """`case.yaml`."""
 
@@ -60,9 +89,28 @@ class CaseManifest(BaseModel):
     languages: list[Language] = Field(min_length=1)
     start_scene: Id
     clock: Clock
+    costs: Costs
+    night: Night | None = None
+    """None: the case ends before anyone goes to bed."""
     lore_secrets: list[Text] = []
     """Phrases that give a secret away. No lore file may contain one; case, line breaks and the
     kind of apostrophe are ignored."""
+
+    @model_validator(mode="after")
+    def starts_awake(self) -> Self:
+        if self.night is not None and not self.night.awake(self.clock.start):
+            raise ValueError("the case starts at night, between bedtime and wake")
+        return self
+
+    def later(self, clock: int, minutes: int) -> int:
+        """The clock after `minutes` of work. Work that runs into bedtime ends in bed, and the
+        clock jumps to wake time the next morning."""
+        clock += minutes
+        night = self.night
+        if night is None or night.awake(clock):
+            return clock
+        morning = clock // DAY * DAY + night.wake
+        return morning + DAY if clock % DAY >= night.bedtime else morning
 
     @field_validator("languages")
     @classmethod
@@ -226,10 +274,15 @@ class Case:
     def first_state(self) -> CaseState:
         return CaseState(
             clock=self.manifest.clock.start,
+            scene=self.manifest.start_scene,
             trust={npc_id: npc.trust for npc_id, npc in self.npcs.items()},
             pressure={npc_id: npc.pressure for npc_id, npc in self.npcs.items()},
             visited=frozenset({self.manifest.start_scene}),
         )
+
+    def is_over(self, state: CaseState) -> bool:
+        """An accusation ends the case, and so does running out of time."""
+        return state.accused is not None or state.clock >= self.manifest.clock.end
 
     def ending(self, state: CaseState) -> Ending:
         """The ending for this state. The loader makes sure the last one always applies."""

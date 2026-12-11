@@ -11,6 +11,7 @@ EFFECTS = TypeAdapter(list[Effect])
 
 STATE = CaseState(
     clock=10 * 60,
+    scene="study",
     trust={"agnes": 60, "croft": 20},
     pressure={"agnes": 0, "croft": 75},
     flags=frozenset({"examined_lock"}),

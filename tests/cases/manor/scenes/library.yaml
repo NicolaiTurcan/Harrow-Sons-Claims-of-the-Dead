@@ -5,6 +5,8 @@ hotspots:
     evidence: poisoned_decanter
   - id: rug
     polygon: [[0.5, 0.5], [0.6, 0.5], [0.6, 0.6]]
+    on_examine:
+      - pressure: {npc: widow, add: 5}
   - id: drawer
     polygon: [[0.7, 0.1], [0.8, 0.1], [0.8, 0.2]]
     available_when: {flag: found_key}

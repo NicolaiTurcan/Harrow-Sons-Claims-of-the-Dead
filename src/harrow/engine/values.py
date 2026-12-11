@@ -45,6 +45,17 @@ type ClockTime = Annotated[int, BeforeValidator(minutes_from_clock)]
 """A time, written "HH:MM" or "day 2, HH:MM" in YAML, kept as minutes since the first midnight."""
 
 
+def minutes_of_day(value: object) -> int:
+    minutes = minutes_from_clock(value)
+    if minutes >= DAY:
+        raise ValueError(f'"{value}" names a day; a time of day is written "HH:MM"')
+    return minutes
+
+
+type TimeOfDay = Annotated[int, BeforeValidator(minutes_of_day)]
+"""A time on any day, written "HH:MM", kept as minutes since midnight."""
+
+
 def single_key(value: object) -> str | None:
     """The kind of a one-key YAML mapping such as `{flag: x}`, for Pydantic's `Discriminator`.
 

@@ -141,12 +141,18 @@ def check_manifest(checker: Checker) -> None:
 
 
 def check_scenes(checker: Checker) -> None:
+    """Hotspot ids are unique in the whole case, so an action or a flag can name one alone."""
+    scene_of: dict[str, str] = {}
     for scene_id, scene in checker.case.scenes.items():
         top = Place(f"scenes/{scene_id}.yaml", "")
         checker.condition(scene.available_when, top.at("available_when"))
-        checker.unique([h.id for h in scene.hotspots], "hotspot", top.at("hotspots"))
         for index, hotspot in enumerate(scene.hotspots):
             place = top.at(f"hotspots[{index}]")
+            if hotspot.id in scene_of:
+                checker.report(
+                    place, f"hotspot '{hotspot.id}' is already in scene '{scene_of[hotspot.id]}'"
+                )
+            scene_of[hotspot.id] = scene_id
             checker.condition(hotspot.available_when, place.at("available_when"))
             checker.effects(hotspot.on_examine, place.at("on_examine"))
             if hotspot.evidence is not None:

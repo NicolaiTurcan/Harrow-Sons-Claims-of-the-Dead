@@ -1,4 +1,6 @@
 - id: poisoned_decanter
+  on_collect:
+    - trust: {npc: hobbs, add: -10}
   on_present:
     - npc: hobbs
       effects:

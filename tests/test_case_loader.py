@@ -72,6 +72,7 @@ def test_first_state_comes_from_the_case(manor: Case) -> None:
     state = manor.first_state()
 
     assert state.clock == 8 * 60
+    assert state.scene == "library"
     assert state.trust == {"hobbs": 40, "widow": 50}
     assert state.pressure == {"hobbs": 0, "widow": 10}
     assert state.visited == {"library"}
@@ -131,6 +132,30 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
             "id: manor",
             "id: manor\nauthor: me",
             "case.yaml: author: Extra inputs are not permitted",
+        ),
+        (
+            "case.yaml",
+            'bedtime: "22:00"',
+            'bedtime: "day 2, 22:00"',
+            'case.yaml: night.bedtime: Value error, "day 2, 22:00" names a day',
+        ),
+        (
+            "case.yaml",
+            'start: "08:00"',
+            'start: "06:30"',
+            "case.yaml: Value error, the case starts at night",
+        ),
+        (
+            "case.yaml",
+            "examine: 10",
+            "examine: 0",
+            "case.yaml: costs.examine: Input should be greater than 0",
+        ),
+        (
+            "scenes/pantry.yaml",
+            "id: key_hook",
+            "id: rug",
+            "scenes/pantry.yaml: hotspots[0]: hotspot 'rug' is already in scene 'library'",
         ),
         (
             "endings.yaml",
