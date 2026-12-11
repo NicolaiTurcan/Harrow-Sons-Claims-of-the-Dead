@@ -10,7 +10,7 @@ grilling you are the interrogator, not the implementer: write no code and change
 Speak Russian.
 
 ## 1. Read before asking
-Read the parts of `PLAN.md` and the code that the task touches. Never ask what the repo can
+Read the parts of `docs/ROADMAP.md` and the code that the task touches. Never ask what the repo can
 answer; state what you found instead ("В `engine/rules.py` доверие уже ограничено 0–100, оставляем так?").
 
 ## 2. Map the decision tree
@@ -27,7 +27,7 @@ Each question has:
 Use AskUserQuestion when the options are discrete. Wait for the answer before the next question.
 
 ## 4. Push back
-Challenge an answer when it contradicts `PLAN.md`, an earlier answer, the deadline (midterm on
+Challenge an answer when it contradicts `docs/ROADMAP.md`, an earlier answer, the deadline (midterm on
 8 January 2027, graduation on 15 January 2027), the license rule (free for commercial use only)
 or the principle "LLM is the voice, not the brain". Ask "why" when an answer has no reason. Name scope creep and offer what to cut.
 
@@ -43,4 +43,4 @@ Stop when no open decisions remain or the user says stop. Then give a summary in
 - open risks;
 - implementation steps in order.
 
-Ask whether to record the decisions in `PLAN.md`. Do not start implementing until the user says so.
+Ask whether to record the decisions in `docs/ROADMAP.md`. Do not start implementing until the user says so.

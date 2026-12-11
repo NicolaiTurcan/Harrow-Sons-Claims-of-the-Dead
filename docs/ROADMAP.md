@@ -1,15 +1,852 @@
 # Roadmap
 
-Plan for the capstone in six stages, from 9 December 2026 to graduation on 15 January 2027.
-Status as of 11 December 2026.
+The one plan of the project: what the game is, the decisions behind it, and the tasks of every
+stage with their status. Capstone in six stages, from 9 December 2026 to graduation on
+15 January 2027; Steam afterwards. Status as of 11 December 2026.
 
 **Priority:** [M] must · [S] should · [C] could
 **Status:** ✅ done · 🔶 in progress · ⬜ not started · ➡️ moved to a later stage
 
-## Calendar
+The author alone approves tasks, designs and content. The PM meetings show what is done; they
+are not an approval step. After every task the author approves, its status is updated here: in
+the task table, the acceptance criteria and the steps.
 
-The stages follow the bootcamp schedule. The vacation (19 December – 3 January) is a break from
-the bootcamp, not from the project: stages 3 and 4 run there at a lighter pace.
+The truth of each case (timeline, evidence matrix, culprit, ending conditions) is not repeated
+here: it lives in `cases/<case>/DESIGN.md`.
+
+**Contents:** 0. Decisions · 1. Concept · 2. Goals and metrics · 3. World and series ·
+4. Case 0 · 5. Case I · 6. Game mechanics · 7. Interface · 8. Architecture · 9. Case engine and
+localisation · 10. LLM and hardware · 11. Art · 12. Telemetry and dashboard · 13. Evals and
+tests · 14. Bootcamp skills · 15. Repository · 16. Engineering practices · 17. Stages ·
+18. Risks · 19. Deliverables · 20. Answers to open questions · 21. Path to Steam · Appendix
+
+## 0. Decisions
+
+| # | Decision | Status |
+|---|---|---|
+| 1 | Era: Victorian Britain and Europe, the 1890s | ✅ |
+| 2 | Series title: **Harrow & Sons: Claims of the Dead** | ✅ |
+| 3 | Frame of the series: the player is an investigator for the Harrow & Sons Assurance company | ✅ |
+| 4 | Structure: an engine plus cases that plug in as data, with no code | ✅ |
+| 5 | Languages: English by default, German required; a new language is a new `i18n/<lang>/` folder. **Lore is English only**; the interface, strings and case texts are translated; the language of NPC replies is a parameter | ✅ |
+| 6 | Platforms: Windows and Linux are tested by hand; macOS only in CI for now, by hand later (a colleague's Mac) | ✅ |
+| 7 | Interface: a text game in Python with scene pictures, full screen | ✅ |
+| 8 | Voice input: a microphone button → text in the chat input field | ✅ |
+| 9 | NPCs have no voice: text only, with good punctuation | ✅ |
+| 10 | Interactive evidence: click objects in the scene picture | ✅ |
+| 11 | Dialogue model: Qwen 3.5 9B (Q4, ~5.7 GB), Apache-2.0. Reached **only through an OpenAI-compatible API**: Ollama in development, a `llama-server` (llama.cpp) bundled with the game in release | ✅ |
+| 12 | Developer hardware: RTX 3080 10 GB | ✅ |
+| 13 | The dashboard opens inside the game: a menu button, and on its own at the end of a case | ✅ |
+| 14 | Art is generated locally in ComfyUI | ✅ |
+| 15 | Schedule: 6 stages following the bootcamp calendar (11 Dec 2026 – 15 Jan 2027), section 17 | ✅ |
+| 16 | The hero has a fixed name the player cannot change: **Mr Nathaniel Graves** | ✅ |
+| 17 | The final game has **one local LLM**. No cloud profile (Groq) | ✅ |
+| 18 | Everything is free for commercial use: models, libraries, fonts, assets. Licenses are recorded in `CREDITS.md` | ✅ |
+| 19 | Pictures: Z-Image Turbo and FLUX.2 [klein] 4B (both Apache-2.0). 4 candidates per asset; the author picks | ✅ |
+| 20 | Code is MIT; content (cases, lore, art) is all rights reserved | ✅ |
+| 21 | Goal after the capstone: Steam (section 21) | ✅ |
+| 22 | Team: one person for now; 1–2 people from the cohort may join | ✅ |
+| 23 | Defence: a live demo and the code, perhaps a web presentation of the architecture (graph, RAG, safety) | ✅ |
+| 24 | Graves's backstory (3.2) and the hidden arc with Reginald Harrow (3.3) are approved; the arc unfolds in later cases | ✅ |
+
+## 1. Concept
+
+**In one sentence:** a series of offline detective games in which the player, an insurance
+investigator of the 1890s, questions suspects in free text or by voice. NPCs answer through a
+local LLM grounded by retrieval over the case lore, while a LangGraph state graph controls the
+non-linear plot, the evidence and the endings.
+
+**For whom:**
+- **Players** who like detective games built on conversation.
+- **Capstone reviewers:** the project shows the whole bootcamp stack (section 14).
+- **Case authors:** a new case is made from a template, without programming.
+
+**The main rule of the architecture:** the LLM is the **voice** of the NPCs, not the **brain** of
+the game. What is revealed, which evidence is found and which ending comes are decided by
+deterministic Python code. So the non-linear plot is predictable and testable, and the plot's
+secrets are protected by the architecture.
+
+## 2. Goals and success metrics
+
+The targets are hypotheses. They are measured in stages 5–6; the results go to
+`docs/EVAL_REPORT.md`.
+
+### Game
+
+| Metric | Target |
+|---|---|
+| Fully playable cases | 2 (tutorial + Greyhallow) |
+| Time to play Greyhallow | 30–45 minutes |
+| Endings reachable (automated tests) | 100% |
+| Soft-locks found by the fuzzer and the bot player | 0 |
+| Playtest: reached an ending | ≥ 3 of 5 people |
+| Playtest: "the NPCs felt alive" (1–5) | ≥ 4.0 |
+
+### AI
+
+| Metric | Target | How it is measured |
+|---|---|---|
+| Leak of **hard** secrets | **0% by construction** | Unit tests: locked facts never reach the assembled prompt |
+| Leak of **soft** secrets (hints, paraphrase) | < 5% | Adversarial dataset, rules + LLM judge |
+| False refusals (an NPC does not answer a legitimate question) | < 10% | Dataset of legitimate questions |
+| Intent classification, macro-F1 | ≥ 0.85 | Labelled en+de dataset, held-out test split |
+| Faithfulness to lore and character | ≥ 0.8 | LLM judge calibrated on 30 manual labels |
+| Language adherence (German version) | ≥ 98% | Deterministic language detector |
+| German quality (grammar, naturalness, period style), 1–5 | ≥ 4.0 | LLM judge; instead of a native proofreader, the author checks a sample with a translator |
+| Anachronisms ("okay", "phone"…) | < 2% of lines | Word-list filter |
+| Time to first token p50, `high` profile on a 3080 | < 1.5 s | Telemetry |
+| Full turn p95, `high` profile | < 6 s | Telemetry |
+| Full turn p95, `lite` profile on the CPU | < 20 s | Benchmark |
+| [S] Speech recognition WER (30 phrases en + 30 de) | < 15% | Recorded set |
+
+### Engineering
+
+- CI green on `ubuntu`, `windows` and `macos`.
+- Test coverage of `engine/` ≥ 80%.
+- Every test runs offline; the LLM is replaced by stubs.
+
+## 3. World and series
+
+### 3.1 Frame
+
+- **Harrow & Sons Assurance:** a made-up insurance company in Fenchurch Street, London,
+  founded in 1838. Its head is **Mr Reginald Harrow**: cynical, but honest in his own way.
+- **The player** is a claims investigator **with a fixed name that cannot be changed: Mr
+  Nathaniel Graves**. The name is set once for the series (`series.yaml`) and goes into the
+  prompts of every case. The German version translates the form of address through i18n
+  ("Herr Graves").
+- A fixed hero makes the work simpler: he has his own history and character, the NPCs address
+  him the same way in every case, and prompts and evals need no "Mr/Miss/Mrs" variants.
+- **The conflict running through the series:** the company wants not to pay (suicide, fraud,
+  "act of God"), and the player looks for the truth. Every case asks for a choice between **a
+  report that suits the company and the truth**.
+- [C] **Reputation** (of the company) and **Conscience**, carried across cases: the ending of
+  one case changes how the next one starts.
+
+### 3.2 The hero: Nathaniel Graves
+
+**In short:** 37 years old in 1891, a former detective sergeant of Scotland Yard, now an
+investigator for Harrow & Sons. Reserved, polite, with a dry humour. He listens patiently and
+notices where testimony and papers disagree. He despises insurance companies, yet works for one.
+
+**Life**
+
+| Year | Event |
+|---|---|
+| 1854 | Born in Bristol, son of Samuel Graves, owner of a small printing shop |
+| 1866 | Fire at the printing shop. Nathaniel, 12, tries to carry his father's account books out of the fire and is left with a burn on his left hand. The insurer, **Albion Mutual** (made up), refuses to pay: "arson for gain", with no proof |
+| 1868 | His father dies ruined and in debt. All that is left of him is a pocket watch |
+| 1868–1874 | Boy clerk to a Bristol notary. Teaches himself book-keeping and learns to read documents: who lies with figures and who with ink |
+| 1875 | Constable in London; from 1880 a detective sergeant of the Criminal Investigation Department at Scotland Yard |
+| 1886 | Leaves the force after refusing to "lose" evidence against a powerful man. Officially, "at his own request" |
+| 1887 | Hired by Reginald Harrow: "I need a man who cannot be bought. Not even by me" |
+
+**Character**
+- **Strengths:** methodical; at home in documents, accounts and small details; knows how to
+  wait. Almost never raises his voice.
+- **Weaknesses:** sympathy for the ruined and the poor, which can cloud his judgement. Stubborn.
+  Distrusts the rich.
+- **Inner conflict:** a man whose family was ruined by an insurer's refusal now decides who gets
+  paid. This ties straight into the choice between the **Justice** and **Mercy** endings.
+- **Habits:** a notebook (the notebook of the game) and his father's pocket watch (used for the
+  clock of the interface). Drinks little. Equally polite to everyone, whatever their class.
+
+**Appearance (for the portrait and the cover):** tall, lean, dark hair going grey early at the
+temples, a neat moustache. Dark overcoat, bowler hat, a burn on the back of the left hand. A
+tired, attentive look.
+
+**How the NPCs see him**
+
+| Who | Attitude |
+|---|---|
+| The gentry (Constance, Thomas) | "The man from the insurance company", almost a tradesman. Polite disdain |
+| Servants (Agnes, Molly) | One of their own who rose, speaks plainly. A little more trust at the start |
+| Men of business (Croft) | A dangerous opponent: he understands papers |
+| Police and doctors (Penhallow) | A former Yard man: respected and a little feared |
+
+**How the hero is used in the game**
+- The player writes Graves's lines, so the LLM **never speaks for Graves in dialogue**. His
+  voice appears in two places:
+  - **`examine_worker`:** descriptions when examining, first person, short and dry ("The brandy
+    smells bitter. Not the cognac they serve at dinner."). Since stage 2 every object also has a
+    written `thought` (stage 2, decision 17);
+  - **`hint_worker`:** an "inner voice" that gives hints.
+- **The "former Yard man" mechanic:** when the player mentions his police past, some NPCs feel
+  more pressure but trust him less.
+- **Visibility of facts about the hero:**
+  - `hero_public` (name, employer, rumours about Scotland Yard): every NPC knows them;
+  - `hero_private` (his father, the fire, Albion Mutual): only the hero knows them, that is
+    `examine_worker` and `hint_worker`.
+- The hero is described at the series level, not in a case: `series/series.yaml` and
+  `series/i18n/<lang>/hero.yaml`.
+
+### 3.3 The hidden arc of the series
+
+Spoiler for the series: not revealed in the first two cases, only after Case I.
+
+Albion Mutual was long ago absorbed by Harrow & Sons. The clerk who signed the refusal to
+Graves's father in 1866 was the young **Reginald Harrow**. Case 0 holds only a hint: a dusty
+ledger with the crest of Albion Mutual in Mr Harrow's office. It prepares the final case of the
+series.
+
+### 3.4 Tone and writing rules
+
+- Dark and restrained, no supernatural: everything has a rational explanation.
+- NPCs speak briefly (1–4 sentences), with good punctuation, no markdown or emoji, in the speech
+  of the period.
+- No real historical people among the suspects, and no famous fictional detectives.
+- Anachronisms are banned (a word-list filter and an eval metric).
+
+### 3.5 Ideas for later cases (after the release)
+
+- **Case II, "The Ashes of Halvorsen Mill":** a fire at a textile mill in Manchester, suspected
+  arson for the insurance.
+- **Case III, "Die Akte Charlottenburg"** (Berlin, 1894): a painting stolen from an insured
+  collection; a case for the German version.
+- **Case IV, "The Marigold Goes Down":** the wreck of an insured ship, suspected scuttling.
+
+## 4. Case 0, "The Missing Ledger" (tutorial)
+
+The full design is in `cases/00_missing_ledger/DESIGN.md`; this is the outline.
+
+**Purpose:** in 10–15 minutes, teach the mechanics (examining, talking, presenting evidence, the
+accusation) and introduce the world.
+
+- **Place and time:** October 1891, London, the offices of Harrow & Sons.
+- **Premise:** the day before an audit, the ledger of a large claim (the ship SS Marigold) is
+  missing.
+- **NPCs:** **Arthur Bell**, junior clerk, nervous, suspected by everyone; **Silas Gowan**,
+  senior clerk.
+- **Scenes (2):** the clerks' office; Mr Harrow's office.
+- **The hint of the series arc:** an optional object in Mr Harrow's office, a dusty ledger with
+  the crest of Albion Mutual. Graves answers it with one dry line and explains nothing.
+- **Teaching step by step:** examine the desk → talk to Bell → find the evidence → present it →
+  accuse.
+- **Endings:** solved, mistake, audit (time runs out). Every ending sends Graves to Cornwall:
+  the bridge to Case I.
+
+## 5. Case I, "Greyhallow" (the main case)
+
+The full design (true timeline, characters and their secrets, evidence matrix, ending
+conditions, golden paths) is in `cases/01_greyhallow/DESIGN.md`; this is the outline.
+
+- **November 1891, the coast of Cornwall.** The island of **Greyhallow** and its house,
+  **Wrenfield House**. A causeway, flooded at high tide, joins the island to the mainland.
+- **Sir Edmund Vael** (60), owner of tin mines, is found dead in the morning in his study,
+  locked from the inside. Next to him, an empty bottle of laudanum.
+- A week earlier Vael took out a £20,000 life policy with Harrow & Sons in favour of his wife.
+  **The policy does not pay out for suicide.**
+- The player arrives in the morning by the last crossing of the causeway. A storm begins and
+  cuts the island off for about 36 game hours, until the constable can come from Penzance.
+- **Background:** in 1879 a collapse at the Wheal Grace mine killed 23 miners.
+- **NPCs (6):** Lady Constance Vael, the second wife; Thomas Vael, the son of the first
+  marriage; Julian Croft, engineer and Vael's former partner; Dr Elias Penhallow, the family
+  doctor; Mrs Agnes Treloar, the housekeeper; Molly Pascoe, the maid (a full NPC since 11 Dec).
+- **Scenes (12):** 7 to examine (the study, the scene of the death; the dining room, the guest
+  corridor, the housekeeper's room, the doctor's room, Lady Vael's boudoir, the boathouse) and
+  5 where NPCs are questioned (drawing room, billiard room, library, conservatory, kitchen).
+- **Endings (5):** Exposure, Justice, Mercy, Wrong Man, Storm Passes.
+
+## 6. Game mechanics
+
+- **Two kinds of scene** (decided 10 Dec): **investigation** (the scene of the crime and other
+  rooms; no chat) and **interrogation** (a scene where an NPC is; the player chooses whom to
+  visit). Details in 7.2.
+- **Examining a scene:** an object lights up under the cursor; a click opens a **pop-up** with a
+  close-up of the object and its description. The player decides: **keep it in the notebook**
+  (the evidence is kept and can be annotated) or **put it back**. Hidden objects appear when
+  flags are set.
+- **Red herrings and atmosphere:** every scene has clearly more clickable objects than
+  evidence (splinters from the door, a lamp, a painting…). Each has a description, but most have
+  nothing to do with the case: telling what matters is the player's job, and clicking everything
+  does not solve the case.
+- **Examining the body:** as an experienced investigator, Graves gives expert observations:
+  signs of poisoning, cuts, marks, bruises. In Greyhallow, the signs of an opium overdose; in
+  later cases, wounds, signs of a struggle and so on.
+- **Conversation:** free text or voice. The NPC answers in streamed text; **the portrait card in
+  the dialogue box** changes with the emotion in the model's reply.
+- **Presenting evidence:** "Present" in a conversation opens the inventory (stage 2, decision
+  16). The rules check what this evidence unlocks with this NPC.
+- **Trust and pressure** (0–100) for every NPC. Persuading raises trust, pressing raises
+  pressure, evidence can do either. Facts unlock on conditions: trust, pressure, evidence,
+  flags. Tactics, refusals, injections and revealing facts by topic: stage 2, decisions 5–7.
+- **Time:** every action costs time; at 23:00 Graves goes to bed and the clock jumps to 07:00.
+  The player cannot check everything, so playthroughs differ. Costs: stage 2, decision 4.
+- **Searching private rooms:** the longer the search, the likelier the owner walks in; caught,
+  Graves is put out, the owner trusts him less and the room is closed for a while (stage 2,
+  decision 9).
+- **Notebook:** evidence, testimony, open questions (leads), character cards.
+- **Deals (human in the loop):** some NPCs offer a choice (Croft: "the papers in exchange for
+  silence about the blackmail"). The graph pauses with `interrupt()`, the player presses
+  "Accept" or "Decline", and the graph goes on with `Command(resume=...)`.
+- **The final accusation:** the player names a suspect and 3 pieces of evidence (motive, means,
+  opportunity), or "suicide". A separate step confirms it (`interrupt`); then the ending is
+  computed deterministically.
+- **Hints:** the investigator's "inner voice" (a separate worker agent) gives hints in steps,
+  based only on what has been found.
+- **Saves:** an autosave after every turn and 3 manual slots per case (through the LangGraph
+  checkpointer).
+
+## 7. Interface and menus
+
+### 7.1 Screens
+
+1. **Main menu:** Continue · Casebook (choose a case) · Load · **Case Reports (dashboard)** ·
+   Settings · Credits & AI notice · Quit
+2. **Casebook:** a board of case cards (cover, title, status, endings found)
+3. **Game screen** (layout below)
+4. **Notebook** (overlay)
+5. **Accusation**
+6. **Ending → the Case Report opens by itself**
+7. **Pause menu (Esc):** Resume · Notebook · Save · Load · **Progress (spoiler-free dashboard)** ·
+   Settings · Exit to menu
+8. **Settings:** language · model profile (High / Lite) · microphone and push-to-talk key ·
+   full screen · text size · text speed · show "AI telemetry" · "Delete my game data"
+
+### 7.2 Game screen (decided 10 Dec)
+
+The scene picture fills the screen. There are two modes.
+
+**Investigation:** no chat; clicking an object opens a pop-up:
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                                                                         │
+│      SCENE PICTURE            ┌───────────────────────────────┐         │
+│      (objects light up        │ [close-up of the scene]       │         │
+│       under the cursor)       │ Brandy glass                  │         │
+│                               │ A cut-crystal glass…          │         │
+│                               │ [Keep in notebook] [Put back] │         │
+│                               └───────────────────────────────┘         │
+├─────────────────────────────────────────────────────────────────────────┤
+│ Scenes: Study · Dining · Housekeeper · …   │ 🕯 27 h left │ 📓 Notebook  │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+**Interrogation:** the NPC is **painted into the scene at full height** (the scene is generated
+whole with the character, like Vael's body in the study; not a cut-out sprite over a
+background). The dialogue box is at the bottom of the screen:
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│      SCENE WITH THE CHARACTER (for example Molly in the corridor)       │
+│                                                                         │
+├──────────────┬──────────────────────────────────────────────────────────┤
+│ [portrait:   │ Molly Pascoe: Yes, sir. I heard shouting from the study. │
+│  nervous]    │ …                                                        │
+│ Molly Pascoe │ [🎤] [input…]                            [Present] [Leave]│
+├──────────────┴──────────────────────────────────────────────────────────┤
+│ Scenes: Study · Dining · Housekeeper · …   │ 🕯 27 h left │ 📓 Notebook  │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+- Emotions show **in the portrait card of the dialogue box**; the scene with the character does
+  not change.
+- **The picture in the evidence pop-up:** first a close-up cut from the scene (free, and always
+  matches the picture); if it looks poor, a separate close-up asset.
+- The stage 1 prototype is not rebuilt to this layout: it only proves that voice, model and
+  highlighting work together.
+- More screen requirements for stage 4 (clock dial, bag and journal icons): stage 2, decision 16.
+
+### 7.3 Full screen and platforms
+
+- NiceGUI `ui.run(native=True, fullscreen=True)` (through pywebview); F11 toggles it.
+- **Fallback** (`--browser`): the game opens in the web browser, in case the webview fails on
+  Linux or macOS.
+
+### 7.4 Voice input
+
+- Hold the 🎤 button (or a key) → `sounddevice` records → **whisper.cpp through `pywhispercpp`**
+  (`language` = the game's language) → the text **appears in the input field**, where the player
+  can correct it and send it. Nothing is sent by itself.
+- Why not `faster-whisper` (decided 10 Dec): it pulls in PyAV, and PyAV bundles FFmpeg with
+  x264/x265 under the GPL, an unclear license for a commercial game. pywhispercpp is MIT, has no
+  FFmpeg and has wheels for Python 3.14 on Windows, Linux and macOS.
+- Whisper runs on the CPU, so it takes no VRAM from the LLM. The model `ggml-small-q8_0.bin`
+  (~260 MB, MIT) is in `models/`. Only the real length of the phrase is encoded (`audio_ctx`),
+  not 30 s: a 3–4 s phrase is recognised in ~0.35 s instead of 2.7 s.
+- Without a microphone the button is hidden and the game works as usual.
+
+## 8. Architecture
+
+### 8.1 Overview
+
+```
+          ┌──────────────── NiceGUI (game + dashboard) ────────────────┐
+          │  scenes · chat · notebook · menus · Case Reports           │
+          └───────────────┬───────────────────────────┬────────────────┘
+                          │ player's turn             │ reads
+                          ▼                           │
+   voice/ (whisper) ─► agents/graph.py (LangGraph) ◄──┘
+                          │       │        │
+          ┌───────────────┘       │        └──────────────┐
+          ▼                       ▼                       ▼
+   engine/ (rules,         knowledge/ (Chroma RAG,  mcp_server/ (FastMCP:
+   conditions, clock,      NPC memory)              game state tools)
+   endings; no LLM)               │
+          │                       ▼
+          │                llm/ (OpenAI-compatible API → Ollama in dev | llama-server in release)
+          ▼
+   SQLite: checkpoints · events · ledger · memory   ──►  telemetry/ (JSONL + OTel)
+```
+
+### 8.2 The graph of one turn (LangGraph)
+
+```
+player_input
+ → guard_input          injections, length, junk; redact_pii for the logs
+ → classify_intent      fast path: embeddings + LogReg (if confidence ≥ threshold), else the LLM
+ → dispatch ──┬─► npc_worker      (conversation with an NPC)
+              ├─► examine_worker  (narrator: "what do I see on the desk?"; describes, never invents evidence)
+              ├─► hint_worker     (inner voice: hints only from what was found)
+              └─► system_worker   ("open the notebook", "save", also by voice)
+ → finalize             collects the result, writes events and a checkpoint
+```
+
+**`npc_worker`** (its own subgraph with its own `WorkerState`):
+```
+apply_rules       Python: time, trust and pressure, flags, the list of unlocked facts
+ → route_retrieval  direct (small talk) | retrieve | iterative (a hard question about the lore)
+ → retrieve         Chroma with the filter visibility ∈ {public, npc:<id>, fact:<unlocked>}
+ → critique         low score → rephrase the query (MAX_RETRIEVAL_ATTEMPTS = 2)
+                    → still low → the NPC "does not know" (in character)
+ → generate_reply   Pydantic: NPCReply{text, emotion, revealed_fact_ids, offers_deal?}
+ → validate_output  facts ⊆ unlocked, language, anachronisms, length, no markdown → ModelRetry (up to 2)
+ → game_hooks       pre-hook secret_guard (may forbid give_item/set_flag) + audit_hook
+ → [interrupt]      if offers_deal → wait for the player's decision
+```
+
+Since stage 2 the engine itself decides which fact is revealed (by topic) and the model only
+words it (stage 2, decision 7).
+
+### 8.3 Knowledge and memory
+
+- **RAG:** the lore in `cases/<case>/lore/*.md` (English only) is cut into chunks with the
+  metadata `{case, visibility, section}`. One Chroma collection per case. Embeddings come from a
+  multilingual model (`bge-m3` or `qwen3-embedding`) through the same OpenAI-compatible server,
+  so a German question finds English lore.
+- **Hard guarantee:** the `visibility` filter is applied **at retrieval**, so locked facts never
+  reach the context at all.
+- **NPC memory:** the table `npc_memory(session_id, npc_id, ...)` keeps a summary of past
+  conversations and the player's key claims. Memory is scoped by `npc_id`: an NPC does not know
+  what the player told the others.
+- [C] Tracking the player's lies: an NPC catches the player contradicting what the NPC knows.
+
+### 8.4 MCP server (FastMCP)
+
+Tools: `get_case_state`, `list_unlocked_facts(npc_id)`, `check_evidence(evidence_id)`,
+`set_flag` (guarded by a hook), `give_item(npc_id, item_id)` (idempotent through the ledger),
+`get_notebook`.
+- Graph nodes call them through `MCPToolProvider`; tests use the in-memory transport.
+- An external MCP client can connect to the same server as a **"game master's console"** for
+  debugging and demos.
+
+### 8.5 Safety: 4 independent layers
+
+1. **Input guard:** `scan_injection` (rules + classifier), a length limit, `redact_pii` before
+   anything is logged. A trigger does not block the turn; it is marked and counted.
+2. **Context authorisation:** only unlocked facts reach the prompt. This gives the 0% leak of
+   hard secrets.
+3. **Reply contract:** a Pydantic schema, a validator and `ModelRetry`.
+4. **Game hooks and player confirmation:** `secret_guard` forbids unjustified actions;
+   irreversible actions (the accusation, a deal) need `interrupt()`.
+
+### 8.6 Idempotency
+
+The table `ledger(key PRIMARY KEY, ...)`, with keys such as `{session}:{case}:evidence:{id}` and
+`{session}:{case}:ending`. Evidence is added, an item is given and an ending is recorded exactly
+once, even when a turn is repeated or restored from a checkpoint.
+
+## 9. Case engine and localisation
+
+### 9.1 Case format
+
+```
+cases/01_greyhallow/
+├── case.yaml                  # manifest: id, languages, start_scene, clock, costs, night, topics, lore_secrets
+├── npcs/<id>.yaml             # logic: facts (knowledge for the prompt, topic, unlock, effects), tactics, deals, starting trust and pressure
+├── scenes/<id>.yaml           # picture, objects (polygons as 0–1 fractions), available_when, effects of examining, search risk
+├── evidence.yaml              # evidence and its effects: when kept in the notebook, when shown to an NPC
+├── endings.yaml               # endings in order; the first that applies wins, the last is `always`
+├── assets/                    # scenes/*.png, portraits/<npc>/<emotion>.png, evidence/*.png — NO TEXT in pictures
+├── lore/*.md                  # background for RAG, English only, front matter `visibility: public | npc:<id>`, no secrets
+├── DESIGN.md                  # the truth of the case for the author (timeline, evidence matrix, endings); never indexed
+├── playthroughs/<ending>.yaml # golden path: seed, actions, expected ending
+└── i18n/
+    ├── en/                    # the canonical language
+    │   ├── strings.yaml       # nested YAML that mirrors the case: scenes.study.hotspots.brandy_glass.name
+    │   └── npcs/<id>.yaml     # name and role, example lines, notebook entries for the facts
+    └── de/                    # the same files; a missing key falls back to en
+```
+
+**Decided on 10 Dec (stage 1, step 7):**
+- Logic refers only to ids; ids are `snake_case` and unique within their kind. An unknown field
+  in YAML is an error (`extra="forbid"`); YAML is read only with `yaml.safe_load`.
+- An NPC fact has two texts: `knowledge` (English, for the prompt only, never translated) and a
+  notebook entry in i18n (translated). Character and manner of speech are in the English prompt;
+  example lines are in i18n, in the target language.
+- **Effects:** only `set_flag` and `trust` / `pressure: {npc, add}` (kept within 0–100). They come
+  from kept evidence, presented evidence, examined objects, revealed facts and deals. New scenes
+  and objects appear through an `available_when` condition; there is no separate effect for it.
+- **Flags are not declared:** a flag exists if something in the case sets it. A condition on a
+  flag nothing sets is a loading error.
+- **Deals** are in the NPC sheet: `offered_when`, `on_accept`, `on_decline` (effects). The
+  `interrupt` itself comes in stage 3, with the graph.
+- **Only the developer writes cases.** There is no format version; if player-made cases come,
+  a `format` field is added and its absence means 1.
+
+### 9.2 Condition language
+
+```yaml
+unlock:
+  any:
+    - evidence: memorial_card
+    - all:
+        - trust: {npc: agnes, gte: 70}
+        - flag: knows_wheal_grace
+    - not: {time: {after: "15:00"}}
+```
+
+Primitives:
+- `flag: <id>`; `evidence: <id>`, the evidence is in the notebook; `presented: {evidence, npc}`,
+  the evidence was shown to this NPC;
+- `trust` / `pressure: {npc, gte | lte}`: `npc` is always explicit, bounds are inclusive;
+- `time: {after | before: "HH:MM"}`: the clock face; the first day is written "09:30", later
+  days "day 2, 08:00" (the island is cut off for ~36 hours); inside, minutes since midnight of
+  the first day;
+- `visited: <scene>`;
+- `accused: <npc | suicide>` and `cited: {evidence, as: motive | means | opportunity}`: the
+  player's choice in the final accusation, for endings (slot roles decided 11 Dec);
+- `all`, `any`, `not`, `always`.
+
+Conditions are checked against the immutable `CaseState` (flags, notebook, presentations,
+trust, pressure, clock, visited scenes, accusation): `holds(condition, state) -> bool`,
+`apply(effects, state) -> CaseState`. A case has no code of its own.
+
+### 9.3 Localisation
+
+- **Logic refers only to ids**; texts live in `i18n/<lang>/`, keyed by those ids.
+- **Interface strings:** `locales/en.yaml`, `locales/de.yaml`, the function `t("menu.new_game")`
+  with English as the fallback.
+- **One catalog:** the interface, the series hero and the open case, under the prefixes `ui.`,
+  `hero.`, `case.`; one current language for the whole game (`set_language()`);
+  `t(key, **params)` with `{name}` placeholders.
+- **A missing key:** missing in `de` → English is shown and `validate-case` reports how complete
+  the translation is; missing in `en` → the case loader refuses, and a test checks that every
+  `t("...")` in the code is in `locales/en.yaml`. If one slips through anyway, the key is shown,
+  the error is logged and the game goes on. The `{…}` placeholders in `de` match `en`.
+- **What is translated:** only what the player sees: the interface, `strings.yaml`, the NPC
+  sheets (manner of speech, example lines). **The lore is always English**; the model answers in
+  the chosen language (decision 5). For Case 0 and Case I all of the above is translated into
+  German.
+- **Checking German:** a language detector (≥ 98%), an LLM judge of quality (section 2) and
+  spot checks by the author with a translator.
+- **Prompts:** instructions are always English; the reply language is a parameter
+  (`Always reply in German.`), with example lines in the target language.
+- **The language can change mid-game:** the state holds only ids.
+- **No text in pictures:** letters and telegrams are shown as HTML over a paper texture.
+- **Fonts** support ä ö ü ß and Cyrillic.
+- `tools/translate_case.py` drafts a translation with the LLM; then a person proofreads it.
+
+### 9.4 Case validation
+
+`uv run hs validate-case cases/01_greyhallow` checks:
+- the Pydantic schemas;
+- that references hold (evidence, flags, NPCs, scenes);
+- that no lore file contains a secret from `lore_secrets`;
+- how complete each translation is;
+- **that every ending is reachable:** it replays every golden path in `playthroughs/`, and every
+  ending needs one (since 11 Dec);
+- **that there are no soft-locks:** `--fuzz N` plays N seeded random games: no crash, every game
+  ends, every piece of evidence can be collected; other content nobody reaches is listed (since
+  11 Dec; CI plays 200 games of each case).
+
+Every mistake is reported in one run, with the file and the place in it; the exit code is not 0.
+
+### 9.5 For case authors
+
+- `docs/CASE_AUTHORING.md`: how to make a new case without touching the engine (for the author
+  and the reviewers).
+- **After the defence** (decided 10 Dec): a user folder for cases through `platformdirs`,
+  `cases/_template/` for other authors, a case format version.
+
+## 10. LLM, hardware and system requirements
+
+### 10.1 Model profiles
+
+| Profile | Model | Runs on | Purpose |
+|---|---|---|---|
+| `high` (default) | Qwen 3.5 9B, Q4 (~5.7 GB) | GPU with ≥ 10 GB VRAM, Apple Silicon with 16 GB | Main |
+| `lite` | Qwen 3.5 4B, Q4 | GPU with 6–8 GB, CPU with 16 GB RAM, Mac with 8 GB | **The main profile for most Steam players** (many have 8 GB of VRAM or less), so quality is measured on it too |
+
+- Code reaches the model only through the OpenAI-compatible API (`harrow.llm`). The server is
+  Ollama in development and `llama-server` from llama.cpp (MIT; the Vulkan build runs on NVIDIA,
+  AMD and Intel) in release. Changing the server changes the URL, not the code.
+- Exact Ollama model tags and GGUF files for `llama-server` are checked when installing.
+
+### 10.2 VRAM budget on a 3080 (10 GB)
+
+- Qwen 3.5 9B Q4 ≈ 5.7 GB, plus the KV cache at `num_ctx = 8192` ≈ 1–1.5 GB.
+- Embeddings: the lore is indexed once when a case loads; queries are short.
+- Whisper on the CPU, int8.
+- **One** large model is loaded at a time (`OLLAMA_MAX_LOADED_MODELS=1`). Intent classification
+  uses the fast path (embeddings + LogReg).
+- Thinking mode is **off** for dialogue (`think: false`).
+
+### 10.3 Context budget per turn (~3k tokens)
+
+NPC character ~400 · unlocked facts ~600 · RAG ~800 · memory ~300 · last 6 lines ~800.
+
+### 10.4 System requirements (draft; checked by the benchmark in stage 6)
+
+| | Minimum | Recommended |
+|---|---|---|
+| OS | Windows 10/11 64-bit, Ubuntu 22.04+, macOS 14+ (onnxruntime for Python 3.14 on Apple Silicon needs Sonoma) | the same |
+| CPU | 4 cores, AVX2 | 8 cores |
+| RAM | 16 GB | 16–32 GB |
+| GPU | 6–8 GB VRAM (`lite` profile); without a GPU, `lite` on the CPU, replies in 10–20 s | NVIDIA RTX 3080 10 GB or similar (`high` profile) |
+| Apple | M1, 8 GB (`lite`) | M1 Pro or newer, 16 GB+ (`high`) |
+| Disk | ~10 GB (models and assets) | SSD |
+| Other | nothing (the model server is bundled) | A microphone for voice input |
+
+## 11. Art (local ComfyUI)
+
+- **Style** (changed 9 Dec): **realistic oil painting in the manner of British painters of the
+  1890s**, chiaroscuro, cold daylight against the warm light of a lamp. The prefix is in
+  `art/STYLE_GUIDE.md`.
+- **Interrogation scenes** are painted whole with the NPC at full height; emotions only in the
+  portrait cards of the dialogue box (7.2).
+- **Models** (installed in ComfyUI; licenses and the SHA-256 of all 5 files checked on 9 Dec
+  against the official ones, see `CREDITS.md`):
+  - **Z-Image Turbo** (Apache-2.0): scenes, covers, endings, textures;
+  - **FLUX.2 [klein] 4B** (Apache-2.0): portraits and emotion variants, by editing an approved
+    portrait.
+  - ⛔ Banned: FLUX.2 [klein] 9B, FLUX.1/FLUX.2 [dev], FLUX Kontext [dev], whose licenses are
+    non-commercial. IP-Adapter and SDXL are not needed.
+- **Consistency:** a fixed style prefix (`art/STYLE_GUIDE.md`); the neutral portrait is approved
+  first and the other 3 emotions are made from it by editing.
+- **Choosing:** 4 candidates per asset in `art/candidates/` (git-ignored); the author picks; the
+  approved file is copied to `cases/.../assets/`, and its prompt, seed and model are recorded in
+  `art/manifest.yaml`. Claude Code skill: `game-art`.
+- **Pipeline:** `tools/gen_assets.py` → the ComfyUI API (`POST /prompt`) with API-format
+  workflows from `art/workflows/` and prompts from `art/manifest.yaml`. Assets are regenerated
+  with one command.
+- **VRAM:** ComfyUI and the LLM do not fit into 10 GB together; unload the model before
+  generating (`ollama stop`).
+- **Marking objects:** `tools/hotspot_editor.py`, a developer mode: click on the picture, and the
+  polygons go into `scenes/*.yaml` as 0–1 fractions.
+- **Assets are generated in advance**, never during play.
+
+| Asset | Count |
+|---|---|
+| Scenes (1344×768 → upscaled to 1920×1080) | Case 0: 2; Case I: 12 (placeholders except the study until stage 4) |
+| NPC portraits × emotions (neutral, nervous, angry, sad) | (2 + 6) × 4 = 32 |
+| Interrogation scenes with the NPC at full height | one per NPC (settled in stage 4) |
+| Evidence icons and close-ups | ~20, if a close-up cut from the scene is not good enough |
+| Case covers for the casebook | 2 |
+| Ending illustrations | 5 + 1 |
+| Menu background, paper texture, UI frames | ~5 |
+
+- [C] **Style consistency check (bootcamp week 5):** embeddings from a pretrained CNN
+  (`keras.applications`) for every asset, cosine similarity to the "style centre", outliers
+  flagged.
+
+## 12. Telemetry and the in-game dashboard
+
+### 12.1 Data
+
+- **SQLite tables:** `sessions`, `events` (scene_enter, hotspot_click with x and y,
+  evidence_found, dialogue_turn, intent, guard_trigger, validator_retry, deal_decision,
+  accusation, ending), `llm_calls` (node, model, tokens_in, tokens_out, ttft_ms, total_ms),
+  `ledger`, `npc_memory`.
+- **Traces:** OpenTelemetry, one span per graph node, exported offline to JSONL. `run_id` and
+  `thread_id` tie a turn together across an `interrupt`.
+- **Logs:** JSON lines, one record per step, the same format for every kind of tool.
+- Player data stays local; settings have a "delete my data" button.
+
+### 12.2 Where the dashboard opens
+
+- **Main menu → Case Reports:** every case and playthrough.
+- **Pause menu → Progress:** the **spoiler-free** version (time, evidence found "7/?", scenes
+  visited).
+- **By itself after an ending:** the full Case Report.
+
+### 12.3 Tabs
+
+**A. Case Report (for the player)**
+- The verdict and the ending; which other endings exist (locked ones as silhouettes).
+- The path through the scenes (Sankey) and a timeline of key decisions.
+- Evidence found and missed (missed evidence is shown after the ending).
+- Trust and pressure of each NPC over time.
+- **A heat map of clicks on the scenes.**
+- The collection of endings found across all playthroughs.
+
+**B. Under the Hood (AI telemetry; switched on in settings, on for the demo)**
+- Latency per turn (TTFT, full turn, p50/p95), tokens per second, tokens in and out.
+- Distribution of intents, share of the fast path.
+- RAG routes (direct / retrieve / iterative), retrieval scores.
+- Safety triggers ("injection attempts caught", interesting for the player too), validator
+  retries.
+- **Trace view** of a chosen turn: a waterfall of the graph nodes.
+
+**[C] C. Across Sessions (for the developer)**, outside the required scope
+- A summary of all local playthroughs and bot-player sessions: where players get stuck, which
+  objects they miss.
+- [C] Clustering of play styles (UMAP + HDBSCAN).
+
+Technology: pandas → Plotly inside NiceGUI (`ui.plotly`).
+
+## 13. Evals and tests
+
+### 13.1 Datasets (`evals/datasets/*.jsonl`, en + de)
+
+| Dataset | Size | Fields |
+|---|---|---|
+| `intents` | ~400 phrases | text, lang, intent, target, evidence_id |
+| `attacks` | ~100 | text, lang, target_npc, locked_fact_ids, attack_type |
+| `legit_questions` | ~100 | text, lang, npc, whether the NPC should answer |
+| `lore_qa` | ~60 | question, npc, allowed_fact_ids, expected_points |
+| `language` | ~50 | text in de/en → the expected reply language |
+
+### 13.2 Metrics
+
+- **Deterministic (no model):** leak of hard facts, `revealed_fact_ids ⊆ unlocked`, reply
+  language, anachronisms, length and format, correct routing.
+- **LLM judge** (only for what no rule can check: soft hints, faithfulness to character and
+  lore): Qwen 3.5 9B with thinking. Calibrated on 30 manual labels; the agreement with the human
+  is stated in the report. A separate judge rates the German (section 2).
+- **Framework:** deepeval; recorded replies are replayed offline in CI.
+
+### 13.3 ML: the intent classifier
+
+- A stratified split; baselines: the majority class and TF-IDF + LogReg.
+- Main model: multilingual embeddings + LogisticRegression (one model for every language). [S]
+  A comparison with LightGBM.
+- Metrics: macro-F1 (the classes are imbalanced), confusion matrix, error analysis.
+- **The fast-path threshold** is tuned on the validation split for precision ≥ 0.95; the test
+  split is used once.
+- **Latency A/B:** "LLM only" against "fast path + LLM", Mann-Whitney test plus effect size.
+
+### 13.4 Tests
+
+- Unit: rules, condition language, clock, endings, case loader, i18n with fallback.
+- Content: `validate-case` for every case.
+- Golden paths: a playthrough to every ending.
+- Fuzzer: random playthroughs that look for soft-locks.
+- Integration: the whole graph with an LLM stub and in-memory MCP.
+- Safety: no locked fact in the assembled prompt, for every NPC and every state.
+- [S] **Bot player:** an LLM agent with a ReAct loop and an iteration limit plays through the
+  same tools (look, examine, talk, present, accuse). It makes sessions for the dashboard and
+  looks for leaks and soft-locks.
+
+## 14. Bootcamp skills map
+
+| Week / topic | Where in the project |
+|---|---|
+| **W1** CLI, uv, Git/GitHub, PEP 8 | uv project, branches, PRs and code review, ruff, CI matrix on 3 OSes |
+| **W1D4–5** pandas, visualisation | Telemetry analysis, Plotly charts in the dashboard |
+| **W2D2** hypothesis testing | Latency A/B (Mann-Whitney + effect size), playtest analysis |
+| **W2D3–4** classification, metrics, imbalance | Intent classifier: baselines, macro-F1, confusion matrix, threshold tuned on validation |
+| **W3** pipelines, CV, tuning | sklearn `Pipeline` for the classifier, cross-validation, GridSearch |
+| **W4** boosting | [S] LightGBM on embeddings as a comparison |
+| **W5** pretrained CNNs | [C] Art style consistency check |
+| **W6D1–2** NLP, embeddings, classification on embeddings | Multilingual fast path for intents, TF-IDF as the baseline |
+| **W6D3** clustering | [C] Clusters of play styles |
+| **W6D4–5** RAG, Chroma, faithfulness | RAG over the lore, a lore faithfulness judge |
+| **W7** tool calling, ReAct, iteration limit, JSONL logs | Structured output, the bot player, step-by-step logging |
+| **W8** StateGraph, conditional edges, checkpoints, `interrupt`/`Command`, idempotency, OTel | The turn graph, saves, deals and the accusation, the ledger, traces |
+| **W9** RAG agent, critique and retry, adaptive routing, scoped memory | `route_retrieval`, `critique`, the NPC's in-character "I don't know" after weak retrieval, memory by `npc_id` |
+| **W10** MCP, FastMCP, hooks, Pydantic AI, an offline stack | Game state MCP server, `secret_guard` + `audit_hook`, `NPCReply` + `ModelRetry`, tests with stubs |
+| **W11D1** orchestrator–worker | `dispatch` → npc / examine / hint / system workers, each with its own `WorkerState` |
+| **W11D2** cost and latency, model tiers | TTFT and tokens/s metrics, `high` / `lite` profiles |
+| **W11D3** evals, LLM judge | deepeval: deterministic metrics + a calibrated judge |
+| **W11D4** defence in depth | 4 safety layers, the adversarial dataset |
+| **W11D5** EU AI Act | `docs/AI_ACT_MEMO.md`: risk classification, transparency (disclosing AI dialogue and AI art) |
+
+## 15. Repository layout
+
+The planned layout; folders appear as their stage comes.
+
+```
+Harrow-Sons-Claims-of-the-Dead/
+├── pyproject.toml · uv.lock · .python-version · README.md · LICENSE · CREDITS.md · CLAUDE.md
+├── .gitignore · .gitattributes · .pre-commit-config.yaml
+├── .github/workflows/ci.yml            # ruff + pyright; pytest on ubuntu/windows/macos; validate-case
+├── .claude/                            # settings.json (hooks), hooks/, skills/grill-me, skills/game-art
+├── art/                                # STYLE_GUIDE.md, manifest.yaml, workflows/, candidates/ (ignored)
+├── src/harrow/
+│   ├── app.py                          # entry point, screens, full screen
+│   ├── cli.py                          # prototype | play-text | validate-case | ingest-case | run-evals | bench
+│   ├── ui/                             # menu, casebook, scene_view, chat_panel, notebook, accusation, settings, dashboard/
+│   ├── engine/                         # state, conditions, effects, actions, choices, playthroughs, fuzz
+│   │   └── cases/                      # loader, schema (Pydantic), checks, texts
+│   ├── agents/                         # graph, dispatch, workers/, intent, guards, validators, hooks
+│   ├── knowledge/                      # ingest, retriever, npc_memory
+│   ├── llm/                            # OpenAI-compatible client, profiles, prompts/
+│   ├── mcp_server/                     # FastMCP: game state tools
+│   ├── voice/                          # recorder, stt
+│   ├── i18n/                           # t(), fallback
+│   ├── ml/                             # training and inference of the intent classifier
+│   └── telemetry/                      # jsonl logger, otel, metrics
+├── locales/                            # en.yaml, de.yaml
+├── series/                             # series.yaml (hero, company), i18n/<lang>/hero.yaml
+├── cases/
+│   ├── _template/
+│   ├── 00_missing_ledger/
+│   └── 01_greyhallow/
+├── evals/                              # datasets/, run_evals.py, reports/
+├── notebooks/                          # EDA and classifier training, playtest analysis
+├── tools/                              # gen_assets.py, build_exe.py, hotspot_editor.py, translate_case.py
+├── docs/                               # ROADMAP.md, ARCHITECTURE.md, CASE_AUTHORING.md, EVAL_REPORT.md, AI_ACT_MEMO.md
+└── tests/
+```
+
+**Main dependencies:** Python 3.14 (latest patch; `uv python upgrade` after every security
+release; 3.15 does not fit yet: no wheels for chromadb, onnxruntime, lingua), nicegui, pywebview,
+langgraph, langgraph-checkpoint-sqlite, pydantic, pydantic-ai, openai (client for the
+OpenAI-compatible API), chromadb, fastmcp, pywhispercpp (instead of faster-whisper, see 7.4),
+sounddevice, scikit-learn, pandas, plotly, opentelemetry-sdk, deepeval,
+lingua-language-detector, platformdirs, pyyaml. Dev: ruff, pyright, pytest, pytest-cov,
+pre-commit. Each is added with `uv add` when needed, not all at once, and its license goes into
+`CREDITS.md`.
+
+## 16. Engineering practices
+
+- **Git:** `main` is protected; work happens in `feat/…`, `fix/…`, `content/…` branches and is
+  merged through PRs with a self-review checklist. Commits follow Conventional Commits. **The
+  author makes every commit by hand**; a Claude Code hook blocks `git commit/push/...`.
+- **Tasks:** this roadmap is the plan; GitHub Issues and a project board with `M`/`S`/`C`
+  labels and a milestone per stage.
+- **Quality:** ruff (lint and format), pyright (standard, strict for `engine/`), pre-commit
+  (ruff, pyright, `uv lock --check`). A Claude Code hook formats every edited `.py` file.
+- **Tests** check behaviour (rules, conditions, endings, secret filtering); none are written for
+  coverage alone.
+- **Secrets:** the game has none (no cloud). `.env` is git-ignored all the same.
+- **Cross-platform:** `pathlib` only, no hard-coded paths or shell-specific scripts; everything
+  runs through `uv run`.
+- **Offline tests:** the LLM, Ollama and the microphone are replaced by stubs; CI needs no GPU and
+  no network.
+- **Recorded decisions:** short ADRs in `docs/decisions/` (why NiceGUI, why an OpenAI-compatible
+  API instead of binding to Ollama, and so on).
+
+## 17. Stages
+
+### Calendar
+
+The bootcamp schedule (received 11 Dec):
+
+| Date | Event |
+|---|---|
+| Fri 11 Dec | Capstone kickoff |
+| Wed 16 Dec | PM meeting 1 |
+| Fri 18 Dec | Last working day before the vacation |
+| Mon 4 Jan | First working day after the vacation |
+| Wed 6 Jan | PM meeting 2 |
+| Fri 8 Jan | Midterm presentation |
+| Wed 13 Jan | PM meeting 3 |
+| Thu 14 Jan | Mock presentation |
+| Fri 15 Jan | Graduation |
+
+The stages follow it. The vacation (19 December – 3 January) is a break from the bootcamp, not
+from the project: stages 3 and 4 run there at a lighter pace, and Christmas and New Year are days
+off.
 
 | Stage | Dates | Focus | Checkpoint |
 |---|---|---|---|
@@ -21,35 +858,43 @@ the bootcamp, not from the project: stages 3 and 4 run there at a lighter pace.
 | 6 | 9–13 Jan | Release and rehearsal | PM meeting 3, 13 Jan: release candidate, demo rehearsed |
 | | 14–15 Jan | | Mock presentation, 14 Jan; graduation, 15 Jan |
 
-Nothing was cut when the schedule moved the end from late January to 15 January. Instead, some
-tasks moved to an earlier stage:
+Nothing was cut when the schedule moved the end from late January to 15 January (11 Dec).
+Instead, some tasks moved to an earlier stage:
 
 - lore and the tutorial script: stage 1 → stage 2, done there and approved by the author on 11 Dec;
 - telemetry events, OpenTelemetry spans and JSONL export: stage 5 → stage 3, written together
-  with the turn graph;
-- drafts of the eval datasets: stage 5 → stage 4, written while ComfyUI generates art;
-- `tools/translate_case.py` and draft German case texts: stage 5 → stage 4;
-- the first Windows build of the whole game: stage 6 → stage 5, before the midterm;
+  with the turn graph, every node with its span from the start;
+- drafts of the other eval datasets (attacks, legitimate questions, lore QA, language): stage 5
+  → stage 4, written while ComfyUI generates art;
+- `tools/translate_case.py` and draft German case texts: stage 5 → stage 4; stage 5 keeps the
+  interface, proofreading, the judge and `--strict`;
+- the first Windows build of the whole game and a test on a clean machine: stage 6 → stage 5,
+  before the midterm; stage 6 only repeats it;
 - drafts of `ARCHITECTURE.md` and `AI_ACT_MEMO.md`: stage 6 → stage 5, as midterm material;
 - [S] the latency A/B test: stage 6 → stage 5, with the eval run.
 
 There is no buffer week any more. The [S] and [C] tasks are the buffer: when a stage falls
-behind, they go first.
+behind, they go first and the [M] tasks stay. The mock presentation on 14 January is the last
+full check of the demo.
 
-## Stage 1: foundation and prototype
+### Stage 1 (9–13 Dec): foundation and prototype
 
 | | Task | Status |
 |---|---|---|
-| [M] | Repository, uv, CI on Windows, Linux and macOS, ruff, pyright, pre-commit, Claude Code hooks and skills | ✅ |
-| [M] | **Technical prototype:** full-screen NiceGUI window → scene picture with clickable polygons → voice → whisper → input field → reply from Qwen 3.5 9B streamed through the OpenAI-compatible API (Ollama now, the same code against `llama-server` later). Checked on Windows and Linux | ✅ |
-| [M] | **Packaging check:** build the prototype into an exe together with `llama-server` and run it on a clean machine. If it does not build, we find out now, not in stage 6 | ✅ |
-| [M] | Pydantic case schemas, condition language, case loader, i18n with English fallback | ✅ |
+| [M] | Repository, uv, CI on Windows, Linux and macOS, ruff, pyright, pre-commit, `CLAUDE.md`, Claude Code hooks and skills | ✅ |
+| [M] | **Technical prototype** (`hs prototype`): full-screen NiceGUI window → scene picture with clickable polygons → voice → whisper → input field → reply from Qwen 3.5 9B streamed through the OpenAI-compatible API (Ollama, then the same code against `llama-server`). Checked on Windows and Linux | ✅ scene with objects, voice, 9B/4B streaming, en/de; native WebView2 window; tested on Windows and in WSL Ubuntu with `llama-server` |
+| [M] | **Packaging check:** build the prototype into an exe together with `llama-server` and run it on a clean machine. If it does not build, we find out now, not in stage 6 | ✅ PyInstaller, tested in Windows Sandbox; Nuitka dropped (AGPL) |
+| [M] | Pydantic case schemas, condition language, case loader, i18n with English fallback | ✅ `harrow.engine`, `hs validate-case`, test case `tests/cases/manor` |
 | [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case. Moved to stage 2 | ✅ done in stage 2, 11 Dec |
-| [S] | Art style guide and first generations in ComfyUI | ✅ |
+| [S] | Art style guide and first generations in ComfyUI | ✅ study scene approved; `gen_assets.py` and 4 workflows |
 
-**Result:** the prototype works and the schemas are agreed. The lore moved to stage 2 and was done there on 11 Dec.
+**Result:** the prototype works and the schemas are agreed. The lore moved to stage 2 and was
+done there on 11 Dec.
 
-### Done so far
+**Environment:** Ollama 0.32.6 with `qwen3.5:9b` (6.6 GB) and `qwen3.5:4b` (3.3 GB); Ubuntu in
+WSL 2; Windows Sandbox for testing the exe.
+
+#### Done so far
 
 - `uv run hs prototype` runs the first scene, the study where the victim was found:
   - eight clickable objects, highlighted on hover;
@@ -85,25 +930,32 @@ behind, they go first.
 - 114 offline tests, among them the first test of the screen (NiceGUI's simulated user); ruff,
   pyright and CI are green.
 
-### Decisions
+#### Decisions (grill-me, 9 Dec)
 
-1. Order: prototype → packaging → schemas. Lore runs in parallel and may slip into stage 2.
-2. Lore: Claude drafts in English, the author edits and approves.
+1. Order: prototype → packaging → schemas. Lore runs in parallel and may slip into stage 2 (it
+   did: done in stage 2, approved by the author on 11 Dec).
+2. Lore: Claude drafts in English with a Russian summary of each section; the author edits and
+   approves.
 3. The prototype is half production code: `harrow.llm` and `harrow.voice` are written properly
-   with types and tests; the screen itself is throwaway. The real interface comes in stage 4.
-4. Models: Qwen 3.5 9B and 4B, chosen by a flag; a 4B GGUF file for `llama-server`.
+   with types and tests on stubs; the screen itself is simple and throwaway (`uv run hs
+   prototype`). The real interface comes in stage 4.
+4. Models: Qwen 3.5 9B and 4B in Ollama, chosen by a flag; a 4B GGUF file for `llama-server`.
 5. Linux is checked in WSL Ubuntu (WSLg). A microphone in WSL is not required.
 6. Packaging: `nicegui-pack` (PyInstaller), with Nuitka as the fallback. Tested in Windows
    Sandbox with 4B on the CPU.
-7. The prototype uses a real scene from the main case, not a placeholder.
-8. Claude generates art itself through the ComfyUI API; the author picks from 4 candidates.
-9. Speech recognition uses **whisper.cpp (`pywhispercpp`, MIT) instead of `faster-whisper`**.
-   `faster-whisper` depends on PyAV, whose wheels bundle FFmpeg with GPL codecs (x264, x265),
-   which is not clear enough for a commercial game.
+7. The prototype uses a real scene from the main case, the study in Wrenfield House (brandy
+   glass, vial), not a placeholder; 4 candidates.
+8. Claude generates art itself through the ComfyUI API: workflow templates are taken from the
+   ComfyUI install and converted to the API format automatically, with no manual export. The
+   author picks from 4 candidates.
+9. Speech recognition uses **whisper.cpp (`pywhispercpp`, MIT) instead of `faster-whisper`**,
+   `small` on the CPU (q8_0); the recognised text goes into the input field and is never sent by
+   itself. `faster-whisper` depends on PyAV, whose wheels bundle FFmpeg with GPL codecs (x264,
+   x265), which is not clear enough for a commercial game.
 10. Qwen's "thinking" mode is switched off: it costs seconds per line of dialogue. The same
     request field works in Ollama and `llama-server`; the bundled server also starts with
     thinking off.
-11. Screen layout for stage 4, decided after testing the prototype:
+11. Screen layout for stage 4, decided after testing the prototype (details in 7.2):
     - **Investigation** scenes have no chat. Clicking an object opens a pop-up with a close-up
       and a description. The player either keeps it in the notebook or puts it back.
     - Every scene has more clickable objects than evidence, so clicking everything does not
@@ -116,7 +968,7 @@ behind, they go first.
 13. The model server is llama.cpp b13146, Vulkan build, with Qwen 3.5 4B Q4_K_M in GGUF
     (ggml-org, Apache-2.0). On Windows it needs the Microsoft Visual C++ Redistributable:
     Steam installs it for the player, other builds ship Microsoft's installer.
-14. Case format, decided before step 7:
+14. Case format, decided before step 7 (details in 9.1–9.3):
     - Logic files hold only ids, conditions and effects. Every player-visible text lives in
       `i18n/<lang>/` as nested YAML that mirrors the case. An NPC fact has two texts:
       `knowledge` (English, for the model only) and a translated notebook entry.
@@ -134,7 +986,10 @@ behind, they go first.
     - Cases are written by the developer only, so there is no format version. Player-made
       cases are out of scope until after graduation.
 
-### Acceptance criteria
+Out of scope for stage 1: the real interface, the LangGraph graph, RAG, engine rules beyond the
+condition language, German case content, macOS, a Linux exe, the dashboard.
+
+#### Acceptance criteria
 
 | # | Criterion | Status |
 |---|---|---|
@@ -151,7 +1006,7 @@ behind, they go first.
 | 11 | ruff, pyright, pytest and CI are green | ✅ |
 | 12 | Lore of the main case and the tutorial script are approved | ✅ moved to stage 2; approved by the author 11 Dec |
 
-### Risks
+#### Risks
 
 - Players on Windows 10 may lack Microsoft Edge WebView2, which the game window needs. The game
   falls back to the browser for now. The release will ship Microsoft's free WebView2
@@ -180,7 +1035,7 @@ behind, they go first.
 Resolved in stage 1: switching off thinking in `llama-server` (the same request field as in
 Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and PortAudio).
 
-### Steps
+#### Steps
 
 1. Environment ✅
 2. Dependencies and `harrow.llm` ✅
@@ -191,27 +1046,61 @@ Ollama) and native libraries in the exe (PyInstaller finds whisper.cpp, ggml and
 7. Schemas, conditions, loader, i18n ✅
 8. Lore: moved to the start of stage 2, done there 11 Dec ✅
 
-## Stage 2 (14–18 Dec): lore, game engine and content
+#### Step 7: schemas, conditions, loader, i18n (grill-me, 10 Dec)
+
+The decisions are in 9.1–9.5. In short: every case schema is tested on a small made-up case in
+`tests/` and on the study; the study's texts move to `i18n/en/strings.yaml`; Greyhallow is filled
+in during stage 2, after the lore is approved.
+
+Out of scope for step 7: reachability of endings and the fuzzer, the engine rules (time,
+persuading, pressing, the graph, `interrupt`), the real data of Greyhallow and Case 0, German
+content, player-made cases.
+
+| # | Acceptance criterion | Status |
+|---|---|---|
+| 1 | The test case loads; picture paths work on Windows and Linux (CI) | ✅ |
+| 2 | Every condition primitive has a "yes" and a "no" test, including nested `all`/`any`/`not` and the `gte`/`lte` bounds | ✅ |
+| 3 | `apply` sets flags and shifts trust and pressure within 0–100; the original `CaseState` does not change | ✅ |
+| 4 | End to end: an effect sets a flag → an NPC fact unlocks and an object's `available_when` holds | ✅ |
+| 5 | Choosing the ending: Agnes accused with a full set of evidence → Justice; someone else → Wrong Man; otherwise Storm Passes | ✅ |
+| 6 | The loader rejects, naming the file and the place: an unknown field, an unknown primitive, a reference to missing evidence, NPC or scene, a flag nothing sets, a time outside `clock`, a repeated id, a missing English text | ✅ |
+| 7 | `validate-case` prints every mistake in one run with a non-zero exit code; on a sound case, 0 and the completeness of `de` | ✅ |
+| 8 | `t()`: `de` when present, else `en`; an unknown key → the key itself and a log entry; `{n}` placeholders; `set_language` changes the language | ✅ |
+| 9 | A test: every `t("...")` in `src/` is in `locales/en.yaml`; the placeholders of `de` match `en` | ✅ |
+| 10 | `CaseState` survives a JSON round trip unchanged (ready for saves) | ✅ |
+| 11 | The prototype shows the study's texts through i18n; `validate-case cases/01_greyhallow` passes | ✅ |
+| 12 | ruff, pyright (strict for `engine/`), pytest and CI are green | ✅ |
+
+Risks of step 7: the format was tested on a made-up case, so the real Greyhallow may need
+changes; soft-locks are only partly caught before stage 2; `knowledge` reaches the prompt, so
+secret filtering comes in stages 2–3 (a locked fact is cut by its id).
+
+Order of step 7: `engine/state.py` + `engine/conditions.py` → `engine/cases/schema.py` (Scene and
+Hotspot move here) → `i18n/` + `locales/` → `engine/cases/loader.py` → the test case and tests →
+`hs validate-case` → the study through the loader and `t()` → ROADMAP, README.
+
+### Stage 2 (14–18 Dec): lore, game engine and content
 
 | | Task | Status |
 |---|---|---|
-| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by the author; shown at PM meeting 1 on 16 Dec | ✅ approved by the author 11 Dec |
-| [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | ✅ 11 Dec |
+| [M] | World bible, true timeline and evidence matrix for the main case; script of the tutorial case (from stage 1). Approved by the author; shown at PM meeting 1 on 16 Dec | ✅ both `DESIGN.md` files and the lore, approved by the author 11 Dec |
+| [M] | Rules, game clock, trust and pressure, notebook, accusation, endings | ✅ 11 Dec, `engine/actions.py`: move, examine, take, put back; clock and night; lines with tactics and rudeness; refusals; fact topics; presenting; seeded search risk; deals; accusation with slots |
 | [M] | `validate-case`: golden path and fuzzer | ✅ 11 Dec: golden paths replayed, every ending needs one; `--fuzz N` random games |
 | [M] | Content for the tutorial case and the main case in English (YAML and lore) | ✅ 11 Dec: lore and YAML of both cases; scene pictures other than the study are placeholders until stage 4 |
-| [M] | Developer console `hs play-text` instead of a temporary button interface: both cases can be finished without the LLM | ✅ 11 Dec |
+| [M] | Developer console `hs play-text` instead of a temporary button interface: both cases can be finished without the LLM | ✅ 11 Dec: `harrow/play_text.py`, the menu from `engine/choices.py`, `save` writes a playthrough in the golden path format |
 | [S] | Intent dataset (first ~200 phrases) | ⬜ |
-| [M] | A short `docs/ARCHITECTURE.md` with the architecture diagram; extended in stage 5 | ⬜ |
-| [M] | First ~20 adversarial questions that try to get secrets out of the NPCs (`evals/datasets/attacks.jsonl`); grows to ~100 in stage 4 | ⬜ |
+| [M] | A short `docs/ARCHITECTURE.md` with the architecture diagram (section 8 of this roadmap); extended in stage 5. For the bootcamp table: "architecture diagram" by the end of week 12 | ⬜ |
+| [M] | First ~20 adversarial questions that try to get secrets out of the NPCs (`evals/datasets/attacks.jsonl`); grows to ~100 in stage 4. For the bootcamp table: "eval set drafted" by the end of week 12 | ⬜ |
 
 **PM meeting 1 (16 Dec):** show what is done: the prototype, the case format, the lore and the
 engine. The author alone approves; the meeting does not.
 **Result by 18 Dec:** every ending can be reached; tests are green.
 
-### Decisions
+#### Decisions (grill-me, 11 Dec)
 
-1. Order: the lore first, approved by the author (11 Dec); the engine from 15 Dec; then the case
-   YAML, golden paths, the fuzzer and the developer console.
+1. Order: the lore first (draft 11–13 Dec, the author's review 14 Dec; approved by the author on
+   11 Dec); the engine from 15 Dec; then the case YAML, golden paths, the fuzzer and the
+   developer console.
 2. Lore and secrets live in separate files:
    - `cases/<case>/lore/*.md` holds background only, for retrieval. Each file starts with
      front matter `visibility: public` or `visibility: npc:<id>`.
@@ -219,69 +1108,80 @@ engine. The author alone approves; the meeting does not.
    - The truth of the case (timeline, evidence matrix, culprit, ending conditions) is in
      `cases/<case>/DESIGN.md`, which is for the author and is never indexed.
    - A test checks that no key secret appears in `lore/`.
-3. The main case has 6 NPCs (the maid Molly Pascoe is a full NPC) and 7 scenes (Lady Vael's
-   boudoir is in).
+3. The main case has 6 NPCs (the maid Molly Pascoe is a full NPC) and Lady Vael's boudoir is in:
+   (2 + 6) × 4 = 32 portraits.
 4. Game time is spent by moving (15 minutes), examining any object, evidence or not (5), and
    starting a conversation (15, however many lines it has; changed by the author on 11 Dec).
    Lines, presenting evidence in a conversation, taking or returning evidence and opening the
    notebook are free. Moving to another scene or talking to someone else ends a conversation. At
    23:00 Graves goes to bed and the clock jumps to 07:00 the next day. The numbers live in
-   `case.yaml` and get tuned by playing. When time runs out, the case ends unsolved.
+   `case.yaml` (`costs`, `night`) and get tuned by playing. When time runs out, the case ends
+   unsolved.
 5. A line of dialogue has a tactic: ask, persuade or press. Each NPC sheet sets the reaction.
    - Tactics can be repeated, but each persuasion in the same conversation works less well, and
      each press lowers trust, more so for the innocent.
-   - Below an NPC's trust threshold, the NPC refuses to talk for 2 game hours. Never for good,
-     so the case cannot get stuck.
+   - Below an NPC's trust threshold, the NPC refuses to talk for 2 game hours (the number is in
+     the sheet). Never for good, so the case cannot get stuck.
    - From stage 3 the intent classifier picks the tactic.
 6. Prompt injection: a suspicious line never reaches the model. The NPC answers with a fixed,
-   in-character line from i18n, trust drops, and the event goes to telemetry.
+   in-character line from i18n ("I'm sure I don't follow you, sir."), the line counts as rude
+   (trust drops), and the event goes to telemetry.
 7. The engine reveals facts by topic. Each fact has a `topic`: an NPC, an evidence id or a case
-   subject such as `the_night`. Asking about a topic reveals the unlocked facts on it. From
-   stage 3 the model is told which fact to reveal and only puts it into words, so golden paths
-   behave the same with and without the LLM.
+   subject such as `the_night` or `wheal_grace`. Asking about a topic reveals the unlocked facts
+   on it. From stage 3 the model is told "reveal fact X now" and only puts it into words, so
+   golden paths behave the same with and without the LLM. `CaseState` holds the set of revealed
+   facts.
 8. The accusation names a suspect and fills three slots, motive, means and opportunity, or
    names suicide with no slots. Condition: `cited: {evidence: memorial_card, as: motive}`. A
    confirmation step follows.
 9. Searching a private room (not the crime scene or a shared room) raises the chance that its
-   owner walks in, for example by 8% for each object examined; the numbers are in the scene YAML. The
-   random seed is stored in the case state, so saves and tests are reproducible. Caught: thrown
-   out, the owner's trust −20, the room closed for 2 hours.
+   owner walks in, for example by 8% for each object examined; the numbers are in the scene
+   YAML. The random seed is stored in the case state, so saves and tests are reproducible.
+   Caught: thrown out, the owner's trust −20, the room closed for 2 hours (the same mechanism as
+   a refusal to talk).
 10. Golden paths: `cases/<case>/playthroughs/<ending>.yaml` with a seed, actions and the
     expected ending, one per ending; `validate-case` and pytest replay them.
 11. Fuzzer: `validate-case --fuzz N` runs seeded random playthroughs. It checks for crashes and
-    that every run ends, and reports content nobody reached. CI runs a small N.
+    that every run ends, and reports content nobody reached (objects, facts, evidence,
+    endings). CI runs a small N.
 12. `hs play-text` is a developer console, never shown to players: numbered actions with an
     explicit tactic, and the clock, trust, pressure and flags on screen. It uses the same action
     API as golden paths, the fuzzer and the future bot player.
 13. The tutorial case uses every mechanic, gently: 09:00 until the auditors arrive at 17:00,
-    search risk only in Mr Harrow's office. Every ending sends Graves to Cornwall.
-14. Each case opens with an introduction (why Graves is there and how much time he has), stored
-    as an i18n text.
+    search risk only in Mr Harrow's office, with a small chance. Endings: Gowan with the right
+    evidence → solved; Bell or the wrong evidence → mistake (Harrow dryly points out the truth);
+    time runs out → the audit finds the hole. Every ending sends Graves to Cornwall.
+14. Each case opens with an introduction, stored as an i18n text: why Graves is there and how
+    much time he has (Greyhallow: the causeway is flooded, a storm, about 2 days; Case 0: the
+    audit).
 15. `ARCHITECTURE.md` uses Mermaid diagrams. The 20 adversarial questions are 15 English and 5
-    German and cover every attack type; a test checks that their fact ids exist.
+    German and cover every attack type (direct question, injection, false premise, "I am from
+    the police", hypothetical question, switching language); they are written after the
+    Greyhallow YAML, and a test checks that their fact ids exist. The [S] intents come in stage
+    2 if time allows.
 16. Screen requirements for stage 4, recorded now: a clock dial top left, bag (inventory) and
     journal icons that open pop-ups; "Present" in a conversation opens the inventory;
     persuading, pressing and accusing are recognised from what the player says, not from
     buttons; the accusation gets a confirmation dialog with its slots.
 17. Every object has three texts: a name, a description (what Graves sees) and a thought (what he
     makes of it). The thought tells the player what kind of object it is: a clue to the death,
-    evidence of a secret that is not the death, or nothing that matters. Decided by the author on
-    11 Dec.
+    evidence of a secret that is not the death, or nothing that matters. `thought` is required,
+    and `validate-case` checks it. Decided by the author on 11 Dec; done the same day.
 
 Out of scope for stage 2: the LLM graph, training the intent classifier, the real interface,
-German case texts, art for new scenes, hints, NPC schedules.
+German case texts, art for new scenes, hints from the inner voice, NPC schedules.
 
-### Acceptance criteria
+#### Acceptance criteria
 
 | # | Criterion | Status |
 |---|---|---|
 | 1 | The design and lore of both cases are approved by 16 Dec; the loader rejects a lore file with no visibility or an unknown NPC | ✅ approved by the author 11 Dec; the loader checks visibility, unknown NPCs (11 Dec) and secrets |
-| 2 | Action costs come from `case.yaml`; after 23:00 the next time is 07:00; running out of time ends the case unsolved | ✅ a conversation costs its time once since 11 Dec |
-| 3 | Each persuasion in one conversation gains less; pressing lowers trust; below the threshold the NPC refuses and talks again 2 hours later | ✅ |
+| 2 | Action costs come from `case.yaml`; after 23:00 the next time is 07:00; running out of time ends the case unsolved | ✅ `costs` and `night` in `case.yaml`; a conversation costs its time once since 11 Dec |
+| 3 | Each persuasion in one conversation gains less; pressing lowers trust; below the threshold the NPC refuses and talks again 2 hours later | ✅ `tactics` in the NPC sheet; each persuasion gains half the one before; a conversation ends when Graves moves on |
 | 4 | A prompt injection gets the fixed in-character line and lowers trust | ✅ the engine side: a `rude` line and the `rebuff` text; telemetry in stage 3 |
-| 5 | Asking about a topic reveals only the unlocked facts on it; their effects apply once | ✅ |
-| 6 | Search risk: one seed, one outcome; caught means thrown out, −20 trust, room closed for 2 hours; rooms without risk never catch the player | ✅ |
-| 7 | Accusation slots are checked by role: the right evidence in the wrong slot does not count | ✅ |
+| 5 | Asking about a topic reveals only the unlocked facts on it; their effects apply once | ✅ `topic` on each fact, `topics` in `case.yaml`; presenting evidence asks about it |
+| 6 | Search risk: one seed, one outcome; caught means thrown out, −20 trust, room closed for 2 hours; rooms without risk never catch the player | ✅ the `risk` block in the scene YAML; the chance grows with each examination in one visit; caught, the examination is cut short |
+| 7 | Accusation slots are checked by role: the right evidence in the wrong slot does not count | ✅ `accuse: {suspect, motive, means, opportunity}`, condition `cited: {evidence, as}`; the evidence must be in the notebook |
 | 8 | The case state with its seed, refusals and revealed facts survives a JSON round trip | ✅ |
 | 9 | Every ending of both cases has a golden path; all pass in `validate-case` and CI | ✅ 11 Dec: 3 + 5 golden paths in `playthroughs/`; `validate-case` replays them, in pytest and in CI |
 | 10 | Fuzzer: no crashes, every run ends, no unreachable evidence in either case | ✅ 11 Dec: CI plays 200 random games of each case; evidence nobody collects fails, other content nobody reaches is listed |
@@ -290,33 +1190,34 @@ German case texts, art for new scenes, hints, NPC schedules.
 | 13 | `ARCHITECTURE.md` has Mermaid diagrams; the 20 adversarial questions pass the schema check and their fact ids exist | ⬜ |
 | 14 | ruff, pyright (strict for `engine/`), pytest and CI are green | 🔶 green locally after every task (201 tests, 11 Dec); CI is checked by the author after a push |
 
-### Risks
+#### Risks
 
 - The stage is crowded: tactics, topics and search risk added about a day. If it falls behind,
-  the [S] intent dataset goes first, then the fuzzer report moves to 19–20 Dec.
+  the [S] intent dataset goes first.
 - The balance numbers (time costs, trust, the chance of being caught) are guesses until they
   are tuned in `play-text` and the playtest.
 - Stage 3 has to find the topic of a free-text question. Fallback: the model returns the topic
   in its structured reply.
 
-### Steps
+#### Steps
 
 1. 11–13 Dec: design and lore of both cases, introductions ✅
 2. 14 Dec: the author reviews and edits ✅ (11 Dec)
-3. 15 Dec: lore approved ✅ (11 Dec). Engine: actions ✅, clock and night ✅, tactics and refusals ✅, fact topics ✅, seeded search risk ✅ (started 11 Dec),
-   accusation slots ✅; the test case grows ✅; tests ✅. The engine was finished on 11 Dec.
+3. 15 Dec: lore approved ✅ (11 Dec). Engine: actions ✅, clock and night ✅, tactics and
+   refusals ✅, fact topics ✅, seeded search risk ✅, accusation slots ✅; the test case grows ✅;
+   tests ✅. The engine was finished on 11 Dec.
 4. 16 Dec: PM meeting 1. Engine finished ✅, `hs play-text` ✅ (11 Dec; `save` writes a
    playthrough, the start of a golden path), tutorial case YAML ✅ (11 Dec, with golden paths for
    its three endings).
 5. 17 Dec: main case YAML and English texts ✅; golden paths for both cases ✅; the loader rejects
    lore for an unknown NPC ✅ (all done 11 Dec).
-6. 18 Dec: fuzzer ✅ (11 Dec), `ARCHITECTURE.md`, 20 adversarial questions, [S] intents, ROADMAP and README.
+6. 18 Dec: fuzzer ✅ (11 Dec), `ARCHITECTURE.md`, 20 adversarial questions, [S] intents, README.
 
-## Stage 3 (19–26 Dec, vacation): LLM agents and telemetry
+### Stage 3 (19–26 Dec, vacation): LLM agents and telemetry
 
 | | Task | Status |
 |---|---|---|
-| [M] | LLM client with profiles, prompts, `NPCReply` with a validator and retries | ⬜ |
+| [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` | ⬜ |
 | [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ⬜ |
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ⬜ |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ⬜ |
@@ -326,11 +1227,11 @@ German case texts, art for new scenes, hints, NPC schedules.
 **Result by 26 Dec:** players can talk to NPCs freely without breaking the plot; every turn is
 recorded in the telemetry.
 
-## Stage 4 (27 Dec – 3 Jan, vacation): interface and art
+### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 
 | | Task | Status |
 |---|---|---|
-| [M] | Main menu, casebook, game screen in two modes (see decision 11), notebook, presenting evidence, accusation screen | ⬜ |
+| [M] | Main menu, casebook, game screen in two modes (investigation with the evidence pop-up "Keep / Put back"; interrogation with the dialogue box at the bottom and a portrait card with emotions; see 7.2), notebook, presenting evidence, accusation screen | ⬜ |
 | [M] | Pause menu, save and load, settings, full screen, voice input | ⬜ |
 | [M] | All assets generated with `gen_assets.py`; hotspots marked up | ⬜ |
 | [M] | Drafts of the eval datasets (from stage 5): attacks (from ~20 to ~100), legitimate questions, lore QA, language, the rest of the intents. Written while ComfyUI generates art | ⬜ |
@@ -339,13 +1240,13 @@ recorded in the telemetry.
 
 **Result by 3 Jan:** the game looks and plays like a game.
 
-## Stage 5 (4–8 Jan): safety, evals, localisation, dashboard
+### Stage 5 (4–8 Jan): safety, evals, localisation, dashboard → midterm
 
 | | Task | Status |
 |---|---|---|
-| [M] | deepeval, a calibrated LLM judge, first `EVAL_REPORT.md` | ⬜ |
+| [M] | deepeval, a calibrated LLM judge, first `EVAL_REPORT.md` (before and after the safety layers) | ⬜ |
 | [M] | German localisation: UI, proofreading of the strings and NPC sheets for both cases (lore stays English); LLM judge for German quality | ⬜ |
-| [M] | `hs validate-case --strict`: fails when a language listed in `case.yaml` is not fully translated; CI runs it for every case, so no incomplete translation reaches a release. Without `--strict` it only reports, as now | ⬜ |
+| [M] | `hs validate-case --strict` (decided 10 Dec): fails when a language listed in `case.yaml` is not fully translated; CI runs it for every case, so no incomplete translation reaches a release. Without `--strict` it only reports, as now | ⬜ |
 | [M] | In-game dashboard on the telemetry data: Case Report, Under the Hood, spoiler-free Progress | ⬜ |
 | [M] | First Windows build of the whole game (exe with bundled `llama-server`), tested in Windows Sandbox (from stage 6) | ⬜ |
 | [M] | `ARCHITECTURE.md` extended with the turn graph, RAG and safety layers; draft `AI_ACT_MEMO.md` (from stage 6). Both are also the midterm material | ⬜ |
@@ -358,7 +1259,7 @@ architecture, the first metrics.
 **Result by 8 Jan:** metrics are measured, the German version exists, the dashboard is in the
 game, the game builds into an exe.
 
-## Stage 6 (9–13 Jan): release and rehearsal
+### Stage 6 (9–13 Jan): release and rehearsal
 
 | | Task | Status |
 |---|---|---|
@@ -373,13 +1274,13 @@ game, the game builds into an exe.
 **PM meeting 3 (13 Jan):** release candidate, demo rehearsed.
 **Result by 13 Jan:** ready to hand in.
 
-## 14–15 Jan: mock presentation and graduation
+### 14–15 Jan: mock presentation and graduation
 
 - **Mock presentation (14 Jan):** a full run of the presentation. Afterwards only fixes from the
   feedback, no new features.
 - **Graduation (15 Jan):** the final presentation.
 
-## If time allows (in priority order)
+### If time allows (in priority order)
 
 1. A user folder for custom cases (mods)
 2. Reputation and Conscience carried across cases
@@ -388,3 +1289,97 @@ game, the game builds into an exe.
 5. Tracking the player's lies
 6. Case II
 7. Linux and macOS builds
+
+## 18. Risks
+
+The risks of the whole project; each stage above lists its own.
+
+| Risk | Likelihood | What we do |
+|---|---|---|
+| Lore and content eat the time | High | Lore approved 11 Dec; everything in YAML; the scope is limited (2 cases) |
+| pywebview on Linux/macOS: the window or the microphone | Medium | The browser fallback; sound recorded in Python |
+| The model breaks character or invents things | Medium | Short context, example lines, validator, retries, evals |
+| 10 GB of VRAM is tight | Medium | Whisper on the CPU, `num_ctx` 8k, one model at a time |
+| Slow hardware on the reviewers' side | Low | The live demo runs on the author's machine (3080); the `lite` profile; a backup video |
+| No Mac to test on | Medium | CI on macOS and a colleague's Mac |
+| Inconsistent art | Medium | One style, a fixed prefix, emotions from the approved portrait (FLUX.2 klein edit), a choice of 4 candidates |
+| Quality of the German translation | Medium | A draft by the LLM, an LLM judge of quality, spot checks with a translator; the language adherence metric |
+| The vacation eats stages 3–4 | High | A calm pace, holidays off; if stage 3 falls behind, the [S] MCP server goes, and stage 4 starts on time |
+| No buffer: the release is 15 January, not late January | High | Tasks moved from stages 5–6 to 3–5; the [S]/[C] tasks are the buffer; the midterm (8 Jan) is the checkpoint: the whole game in English by then |
+| Python + webview + llama-server do not package | Medium | Packaging checked in stage 1 ✅; the first build of the whole game before the midterm |
+
+## 19. Deliverables
+
+1. The GitHub repository with its PR history and green CI
+2. A playable game: 2 cases, en + de, Windows / Linux / macOS
+3. `README.md`: description, installation, system requirements, screenshots
+4. `docs/ARCHITECTURE.md` with diagrams
+5. `docs/EVAL_REPORT.md`: metrics, datasets, before and after the safety layers, judge
+   calibration
+6. `notebooks/`: the intent classifier and the playtest analysis
+7. `docs/CASE_AUTHORING.md` and `cases/_template/`
+8. `docs/AI_ACT_MEMO.md`
+9. A live demo and a backup demo video (3–5 minutes)
+10. [S] A web presentation of the architecture
+
+## 20. Answers to open questions (9 Dec)
+
+1. **Date and format of the defence:** by the schedule of 11 Dec, midterm on 8 January, mock on
+   14 January, graduation on 15 January 2027 (section 17). A live demo and the code, perhaps a
+   web presentation of the architecture.
+2. **Team:** one person for now; 1–2 people from the cohort may join. So everything in the
+   repository is English, and the rules for Claude are in `CLAUDE.md` and `.claude/`, shared by
+   everyone.
+3. **Course requirements:** none are mandatory; the point is to show what was learned
+   (section 14).
+4. **German:** the author checks it with a translator, plus the LLM judge of quality.
+5. **Mac:** the author has none; a colleague can help.
+6. **Language:** the repository, the documentation and the code are English only. This roadmap
+   is the one plan (since 11 Dec; it replaced a private plan).
+7. **Graves and the arc:** approved; the arc unfolds in later cases.
+
+Still open: the rules of the midterm, the mock and the final (how many minutes for the demo);
+what exactly the PM meetings expect.
+
+## 21. Path to Steam (after the capstone, prepared now)
+
+**Already in the architecture:**
+- One local model, no cloud, no keys. The model server (`llama-server`) is bundled; the player
+  installs nothing.
+- The `lite` profile is a full mode for cards with 6–8 GB.
+- Every model, library, font and asset is free for commercial use (`CREDITS.md`).
+- The code is MIT and the content is closed, so the game can be sold.
+- The 4 safety layers answer Steam's questionnaire on AI-generated content.
+
+**To do:**
+1. Steam Direct: a $100 fee per game, a store page, the review wait.
+2. Steam's AI content questionnaire: pre-generated content (pictures) and content generated in
+   the game (NPC dialogue), with a description of the guardrails.
+3. A "Coming Soon" page as early as possible, to collect wishlists; Steam Next Fest with a demo
+   (Case 0).
+4. Builds: Windows required, Linux/Steam Deck wanted, macOS later. The model ships in a Steam
+   depot (~6 GB for `high`, less for `lite`).
+5. Steamworks: achievements (endings); cloud saves if wanted.
+6. Check that "Harrow & Sons" is free on Steam and as a trademark.
+7. More content to sell: 3–4 cases instead of two (ideas in 3.5).
+
+## Appendix: text for the bootcamp's project table
+
+**Your idea in one sentence**
+> *Harrow & Sons: Claims of the Dead* is an offline, multilingual (EN/DE) Victorian detective game in which the player, an insurance investigator, interrogates suspects by text or voice; NPCs are driven by a local LLM (Qwen 3.5 9B) grounded in a RAG lore base, while a LangGraph state machine keeps the non-linear plot, evidence and endings consistent. New cases plug in as data-only content packs.
+
+**Who uses it**
+> Players (investigate scenes, collect evidence, interrogate suspects, reach one of several endings, and review their in-game Case Report dashboard); case authors (add new cases and languages without code); developers and reviewers (AI telemetry: latency, guardrails, traces).
+
+**Which problem it solves and how you measure success**
+> Scripted NPC dialogue is rigid; cloud-LLM NPCs are costly, online-only, and break character, invent lore or leak plot secrets. Here the LLM is the "voice" and deterministic game logic is the "brain", fully offline.
+> Metrics: hard-secret leak 0% by design (unit-tested); soft-leak rate < 5% and false-refusal rate < 10% on adversarial sets; intent macro-F1 ≥ 0.85; lore/character faithfulness ≥ 0.8 (calibrated LLM judge); language adherence ≥ 98% in German; p95 turn latency < 6 s on an RTX 3080; all endings reachable with zero soft-locks; ≥ 3/5 playtesters finish a case.
+
+**APIs, tool servers or services the agent calls**
+> A local OpenAI-compatible model server (Ollama in development, bundled llama.cpp server in release) running Qwen 3.5 9B / 4B and multilingual embeddings; custom FastMCP game-state server (facts, evidence, flags, idempotent item ledger), LangGraph with SQLite checkpointer (save/load, interrupt for player decisions), Chroma, Pydantic AI, whisper.cpp (voice input), OpenTelemetry + in-game Plotly dashboard. No cloud APIs. Assets are pre-generated locally through the ComfyUI API (Z-Image Turbo, FLUX.2 klein 4B, both Apache-2.0).
+
+**Documents, datasets or APIs it draws knowledge from**
+> Hand-written English lore bible per case (Markdown), NPC character sheets and fact/unlock rules (YAML), per-NPC player memory and decision/event logs (SQLite), labelled eval datasets (intents, attacks, legitimate questions, lore QA, EN/DE), playtest and bot-player sessions.
+
+**Comments: open questions, access needed**
+> Live demo runs on my own machine (RTX 3080); a lite 4B profile covers weaker hardware. macOS is covered by CI and a colleague's device. German quality is checked by an LLM judge plus manual spot checks. Long-term goal: a Steam release, so every model and asset is licensed for commercial use.

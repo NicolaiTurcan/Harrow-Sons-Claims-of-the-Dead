@@ -6,7 +6,7 @@ evidence and endings.
 
 ## Working with the user
 - Talk to the user in Russian. Everything in the repo is English: code, comments, docs, YAML, commit messages you suggest.
-- `PLAN.md` is the user's private Russian plan (git-ignored). Read it for context; edit it only when asked.
+- The project plan is `docs/ROADMAP.md`, the one source of tasks, decisions and statuses (English, like the rest of the repo). Read it for context. After each task the user approves, update its status there: task table, acceptance criteria and steps. Only the user approves; PM meetings only show progress.
 - The user makes every commit by hand. Never run `git commit/push/tag/merge/rebase/reset` (a hook blocks them). Leave changes in the working tree and suggest a Conventional Commits message.
 - Unclear or large task: ask first, or use the `grill-me` skill.
 
