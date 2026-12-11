@@ -19,7 +19,7 @@ STATE = CaseState(
     presented=frozenset({Presentation(evidence="brandy_glass", npc="penhallow")}),
     visited=frozenset({"study"}),
     accused="agnes",
-    cited=frozenset({"memorial_card"}),
+    cited={"motive": "memorial_card"},
 )
 
 
@@ -50,8 +50,9 @@ def check(condition: object, state: CaseState = STATE) -> bool:
         ({"visited": "boathouse"}, False),
         ({"accused": "agnes"}, True),
         ({"accused": "suicide"}, False),
-        ({"cited": "memorial_card"}, True),
-        ({"cited": "brandy_glass"}, False),
+        ({"cited": {"evidence": "memorial_card", "as": "motive"}}, True),
+        ({"cited": {"evidence": "memorial_card", "as": "means"}}, False),  # the wrong slot
+        ({"cited": {"evidence": "brandy_glass", "as": "motive"}}, False),
     ],
 )
 def test_simple_condition(condition: object, expected: bool) -> None:

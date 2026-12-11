@@ -4,6 +4,7 @@ pressure: 10
 tactics:
   persuade: 5
   press: {pressure: 15, trust: -5}
+  rude: -10
   refuse_below: 10
   refuse_for: 120
 facts:

@@ -9,24 +9,28 @@ one-key mapping, like an effect:
     - put_back: receipt
     - talk: {npc: widow, topic: the_night, tactic: press}
     - present: {evidence: receipt, npc: widow}
+    - accept: quiet_settlement
+    - accuse: {suspect: widow, motive: will, means: receipt, opportunity: butler_testimony}
 
-Every action costs the minutes `case.yaml` gives it, except taking and putting back evidence.
-A line of dialogue or a presented piece of evidence reveals the facts on its topic that are
-unlocked by then, so the engine, not the model, decides what an NPC tells.
+Every action costs the minutes `case.yaml` gives it, except taking and putting back evidence
+and the accusation, which ends the case. A line of dialogue or a presented piece of evidence
+reveals the facts on its topic that are unlocked by then, so the engine, not the model,
+decides what an NPC tells.
 """
 
 from random import Random
-from typing import Annotated, Literal, assert_never
+from typing import Annotated, Literal, Self, assert_never
 
-from pydantic import BaseModel, Discriminator, Tag
+from pydantic import BaseModel, Discriminator, Tag, model_validator
 
-from harrow.engine.cases.schema import Case, Hotspot, Npc, SearchRisk, Tactics
-from harrow.engine.conditions import holds
+from harrow.engine.cases.schema import Case, Deal, Hotspot, Npc, SearchRisk, Tactics
+from harrow.engine.conditions import SUICIDE, holds
 from harrow.engine.effects import apply, shifted
-from harrow.engine.state import CaseState, Presentation
+from harrow.engine.state import CaseState, Presentation, Role
 from harrow.engine.values import STRICT, Id, clock_from_minutes, single_key
 
-type Tactic = Literal["ask", "persuade", "press"]
+type Tactic = Literal["ask", "persuade", "press", "rude"]
+"""`rude` is also what a line that tries to turn the model against its orders counts as."""
 
 
 class RefusedError(Exception):
@@ -61,12 +65,13 @@ class Line(BaseModel):
     model_config = STRICT
 
     npc: Id
-    topic: Id
+    topic: Id | None = None
+    """None for small talk, which reveals nothing."""
     tactic: Tactic = "ask"
 
 
 class Talk(BaseModel):
-    """One line of dialogue: ask, persuade or press an NPC about a topic."""
+    """One line of dialogue: ask, persuade, press or be rude to an NPC, about a topic."""
 
     model_config = STRICT
     talk: Line
@@ -79,19 +84,69 @@ class Present(BaseModel):
     present: Presentation
 
 
+class Accept(BaseModel):
+    """Accept the deal an NPC offers now."""
+
+    model_config = STRICT
+    accept: Id
+
+
+class Decline(BaseModel):
+    model_config = STRICT
+    decline: Id
+
+
+class Accusation(BaseModel):
+    """An NPC with evidence for motive, means and opportunity, or `suicide` with none."""
+
+    model_config = STRICT
+
+    suspect: Id
+    motive: Id | None = None
+    means: Id | None = None
+    opportunity: Id | None = None
+
+    @model_validator(mode="after")
+    def slots_fit_the_verdict(self) -> Self:
+        filled = self.slots()
+        if self.suspect == SUICIDE and filled:
+            raise ValueError("suicide takes no evidence")
+        if self.suspect != SUICIDE and len(filled) < 3:
+            raise ValueError("give evidence for motive, means and opportunity")
+        return self
+
+    def slots(self) -> dict[Role, Id]:
+        slots: dict[Role, Id | None] = {
+            "motive": self.motive,
+            "means": self.means,
+            "opportunity": self.opportunity,
+        }
+        return {role: evidence for role, evidence in slots.items() if evidence is not None}
+
+
+class Accuse(BaseModel):
+    """The final accusation. It ends the case; the confirmation is the interface's job."""
+
+    model_config = STRICT
+    accuse: Accusation
+
+
+ACTION_KINDS = "move, examine, take, put_back, talk, present, accept, decline, accuse"
+
 type Action = Annotated[
     Annotated[Move, Tag("move")]
     | Annotated[Examine, Tag("examine")]
     | Annotated[Take, Tag("take")]
     | Annotated[PutBack, Tag("put_back")]
     | Annotated[Talk, Tag("talk")]
-    | Annotated[Present, Tag("present")],
+    | Annotated[Present, Tag("present")]
+    | Annotated[Accept, Tag("accept")]
+    | Annotated[Decline, Tag("decline")]
+    | Annotated[Accuse, Tag("accuse")],
     Discriminator(
         single_key,
         custom_error_type="action",
-        custom_error_message=(
-            "an action is a mapping with one key: move, examine, take, put_back, talk, present"
-        ),
+        custom_error_message=f"an action is a mapping with one key: {ACTION_KINDS}",
     ),
 ]
 
@@ -113,6 +168,12 @@ def act(case: Case, state: CaseState, action: Action) -> CaseState:
             return talk(case, state, line)
         case Present(present=shown):
             return present(case, state, shown)
+        case Accept(accept=deal_id):
+            return answer(case, state, deal_id, accepted=True)
+        case Decline(decline=deal_id):
+            return answer(case, state, deal_id, accepted=False)
+        case Accuse(accuse=accusation):
+            return accuse(case, state, accusation)
         case _:
             assert_never(action)
 
@@ -202,9 +263,10 @@ def source_here(case: Case, state: CaseState, evidence_id: Id) -> Hotspot | None
 
 def talk(case: Case, state: CaseState, line: Line) -> CaseState:
     """The tactic shifts trust and pressure first, so a press can unlock what it asks about.
-    A line that drops trust below the NPC's threshold reveals nothing: the NPC refuses."""
+    A rude line reveals nothing. Nor does a line that drops trust below the NPC's threshold:
+    the NPC refuses to talk for a while."""
     npc = listener(case, state, line.npc)
-    if not case.is_topic(line.topic):
+    if line.topic is not None and not case.is_topic(line.topic):
         raise RefusedError(f"'{line.topic}' is not a topic of this case")
     state = conversation_with(state, line.npc)
     trust_before = state.trust[line.npc]
@@ -213,6 +275,8 @@ def talk(case: Case, state: CaseState, line: Line) -> CaseState:
     trust = state.trust[line.npc]
     if trust < trust_before and trust < npc.tactics.refuse_below:
         return refuse(state, line.npc, npc.tactics.refuse_for)
+    if line.topic is None or line.tactic == "rude":
+        return state
     return reveal(case, state, line.npc, line.topic)
 
 
@@ -260,6 +324,8 @@ def with_tactic(state: CaseState, npc_id: Id, tactics: Tactics, tactic: Tactic) 
             trust = shifted(state.trust, npc_id, tactics.press.trust)
             pressure = shifted(state.pressure, npc_id, tactics.press.pressure)
             return state.model_copy(update={"trust": trust, "pressure": pressure})
+        case "rude":
+            return state.model_copy(update={"trust": shifted(state.trust, npc_id, tactics.rude)})
         case _:
             assert_never(tactic)
 
@@ -280,6 +346,38 @@ def reveal(case: Case, state: CaseState, npc_id: Id, topic: Id) -> CaseState:
         if fact.evidence is not None:
             state = collect(case, state, fact.evidence)
     return state
+
+
+def answer(case: Case, state: CaseState, deal_id: Id, *, accepted: bool) -> CaseState:
+    """Accept or decline a deal on offer, in a conversation with the NPC who offers it."""
+    npc_id, deal = find_deal(case, deal_id)
+    listener(case, state, npc_id)
+    if deal_id in state.answered or not holds(deal.offered_when, state):
+        raise RefusedError(f"'{npc_id}' is not offering '{deal_id}'")
+    state = conversation_with(state, npc_id)
+    state = state.model_copy(update={"answered": state.answered | {deal_id}})
+    state = apply(deal.on_accept if accepted else deal.on_decline, state)
+    return spend(case, state, case.manifest.costs.talk)
+
+
+def find_deal(case: Case, deal_id: Id) -> tuple[Id, Deal]:
+    for npc_id, npc in case.npcs.items():
+        for deal in npc.deals:
+            if deal.id == deal_id:
+                return npc_id, deal
+    raise RefusedError(f"no deal '{deal_id}' in this case")
+
+
+def accuse(case: Case, state: CaseState, accusation: Accusation) -> CaseState:
+    if accusation.suspect != SUICIDE and accusation.suspect not in case.npcs:
+        raise RefusedError(f"'{accusation.suspect}' is neither an NPC nor suicide")
+    slots = accusation.slots()
+    for role, evidence in slots.items():
+        if evidence not in state.notebook:
+            raise RefusedError(f"the {role}, '{evidence}', is not in the notebook")
+    return state.model_copy(
+        update={"accused": accusation.suspect, "cited": slots, "talking_to": None}
+    )
 
 
 def chance(state: CaseState, percent: int) -> tuple[CaseState, bool]:

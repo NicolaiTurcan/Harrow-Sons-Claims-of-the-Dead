@@ -50,7 +50,7 @@ def required_keys(case: Case) -> set[str]:
     for ending in case.endings:
         keys |= {f"endings.{ending.id}.{part}" for part in ("title", "text")}
     for npc_id, npc in case.npcs.items():
-        keys |= {f"npcs.{npc_id}.{part}" for part in ("name", "role", "examples")}
+        keys |= {f"npcs.{npc_id}.{part}" for part in ("name", "role", "examples", "rebuff")}
         keys |= {f"npcs.{npc_id}.facts.{fact.id}.notebook" for fact in npc.facts}
         keys |= {f"npcs.{npc_id}.deals.{deal.id}.offer" for deal in npc.deals}
     return keys

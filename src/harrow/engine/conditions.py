@@ -16,7 +16,7 @@ from typing import Annotated, Literal, Self, assert_never
 
 from pydantic import BaseModel, Discriminator, Field, Tag, model_validator
 
-from harrow.engine.state import TRUST_RANGE, CaseState, Presentation
+from harrow.engine.state import TRUST_RANGE, CaseState, Presentation, Role
 from harrow.engine.values import STRICT, ClockTime, Id, single_key
 
 LOW, HIGH = TRUST_RANGE
@@ -107,11 +107,20 @@ class IsAccused(BaseModel):
     accused: Id
 
 
-class IsCited(BaseModel):
-    """The player cites this evidence in the final accusation."""
+class Citation(BaseModel):
+    """`{evidence: memorial_card, as: motive}`: evidence in one slot of the accusation."""
 
     model_config = STRICT
-    cited: Id
+
+    evidence: Id
+    as_: Role = Field(alias="as")
+
+
+class IsCited(BaseModel):
+    """The final accusation puts this evidence in this slot; another slot does not count."""
+
+    model_config = STRICT
+    cited: Citation
 
 
 class AllOf(BaseModel):
@@ -176,8 +185,8 @@ def holds(condition: Condition, state: CaseState) -> bool:
             return scene in state.visited
         case IsAccused(accused=suspect):
             return state.accused == suspect
-        case IsCited(cited=evidence):
-            return evidence in state.cited
+        case IsCited(cited=citation):
+            return state.cited.get(citation.as_) == citation.evidence
         case AllOf(all_=parts):
             return all(holds(part, state) for part in parts)
         case AnyOf(any_=parts):

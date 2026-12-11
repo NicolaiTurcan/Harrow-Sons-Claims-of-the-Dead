@@ -1,10 +1,14 @@
 """What the player has done and found so far: the facts that conditions read and effects change."""
 
 from collections.abc import Mapping
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from harrow.engine.values import Id
+
+type Role = Literal["motive", "means", "opportunity"]
+"""A slot of the accusation that a piece of evidence fills."""
 
 TRUST_RANGE = (0, 100)
 """Trust and pressure always stay within these bounds, inclusive."""
@@ -61,4 +65,7 @@ class CaseState(BaseModel):
     """Scenes Graves may not enter until this clock, after he was caught searching them."""
     visited: frozenset[Id] = frozenset()
     accused: Id | None = None
-    cited: frozenset[Id] = frozenset()
+    answered: frozenset[Id] = frozenset()
+    """Deals the player has accepted or declined."""
+    cited: Mapping[Role, Id] = Field(default_factory=dict[Role, Id])
+    """The evidence in each slot of the accusation."""

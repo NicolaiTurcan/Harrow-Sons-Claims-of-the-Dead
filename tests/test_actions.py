@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from harrow.engine.actions import Action, Examine, RefusedError, act
 from harrow.engine.cases.loader import load_case
@@ -11,6 +11,18 @@ from harrow.engine.values import clock_from_minutes, minutes_from_clock
 
 MANOR = Path(__file__).parent / "cases" / "manor"
 ACTIONS = TypeAdapter(list[Action])
+FIND_RECEIPT: list[object] = [
+    {"move": "pantry"},
+    {"examine": "key_hook"},
+    {"move": "library"},
+    {"examine": "drawer"},
+    {"take": "receipt"},
+]
+SHOW_RECEIPT: list[object] = [
+    {"move": "pantry"},
+    {"present": {"evidence": "receipt", "npc": "widow"}},
+]
+FULL_CASE = {"motive": "poisoned_decanter", "means": "receipt", "opportunity": "butler_testimony"}
 
 
 @pytest.fixture(scope="module")
@@ -189,27 +201,91 @@ def test_pressing_too_hard_makes_the_npc_refuse_for_a_while(manor: Case) -> None
 
 
 def test_presenting_evidence_reacts_once_and_asks_about_it(manor: Case) -> None:
-    found = play(
-        manor,
-        [
-            {"move": "pantry"},
-            {"examine": "key_hook"},
-            {"move": "library"},
-            {"examine": "drawer"},
-            {"take": "receipt"},
-            {"move": "pantry"},
-        ],
-    )
-    show = {"present": {"evidence": "receipt", "npc": "widow"}}
-
-    shown = play(manor, [show], found)
-    shown_again = play(manor, [show], shown)
+    shown = play(manor, FIND_RECEIPT + SHOW_RECEIPT)
+    shown_again = play(manor, SHOW_RECEIPT[1:], shown)
 
     assert shown.pressure["widow"] == 50  # 10 + 40 for the receipt
     assert shown.revealed == {"bought_poison"}  # the receipt is the fact's topic
     assert "widow_confessed" in shown.flags
     assert shown_again.pressure["widow"] == 50
     assert shown_again.clock == shown.clock + 10
+
+
+def test_a_rude_line_reveals_nothing_and_costs_trust(manor: Case) -> None:
+    rude = {"talk": {"npc": "hobbs", "topic": "the_night", "tactic": "rude"}}
+
+    state = play(manor, [rude, rude])
+
+    assert state.trust["hobbs"] == 20  # 40, -10 twice: not below 20 yet
+    assert state.revealed == set()
+    assert clock_from_minutes(state.clock) == "08:10"
+    assert "hobbs" in play(manor, [rude], state).refusing
+
+
+def test_small_talk_reveals_nothing(manor: Case) -> None:
+    state = play(manor, [{"talk": {"npc": "hobbs", "tactic": "persuade"}}])
+
+    assert state.trust["hobbs"] == 55
+    assert state.revealed == set()
+
+
+def test_a_deal_on_offer_is_answered_once(manor: Case) -> None:
+    offered = play(manor, FIND_RECEIPT + SHOW_RECEIPT)
+
+    accepted = play(manor, [{"accept": "quiet_settlement"}], offered)
+    declined = play(manor, [{"decline": "quiet_settlement"}], offered)
+
+    assert "settlement_accepted" in accepted.flags
+    assert declined.pressure["widow"] == offered.pressure["widow"] + 20
+    with pytest.raises(RefusedError, match="not offering 'quiet_settlement'"):
+        play(manor, [{"decline": "quiet_settlement"}], accepted)
+
+
+@pytest.mark.parametrize(
+    ("steps", "reason"),
+    [
+        ([{"move": "pantry"}, {"accept": "quiet_settlement"}], "not offering"),
+        ([{"accept": "quiet_settlement"}], "'widow' is not here"),
+        ([{"accept": "hush_money"}], "no deal 'hush_money'"),
+        ([{"accuse": {"suspect": "gardener", **FULL_CASE}}], "neither an NPC nor suicide"),
+        ([{"accuse": {"suspect": "widow", **FULL_CASE}}], "the motive, 'poisoned_decanter'"),
+    ],
+)
+def test_impossible_deal_or_accusation_is_refused(
+    manor: Case, steps: list[object], reason: str
+) -> None:
+    with pytest.raises(RefusedError, match=reason):
+        play(manor, steps)
+
+
+@pytest.mark.parametrize(
+    ("accusation", "reason"),
+    [
+        ({"suspect": "suicide", "motive": "receipt"}, "suicide takes no evidence"),
+        ({"suspect": "widow", "motive": "receipt", "means": "receipt"}, "give evidence for"),
+    ],
+)
+def test_accusation_slots_must_fit_the_verdict(accusation: dict[str, str], reason: str) -> None:
+    with pytest.raises(ValidationError, match=reason):
+        ACTIONS.validate_python([{"accuse": accusation}])
+
+
+def test_the_full_case_against_the_widow_ends_in_justice(manor: Case) -> None:
+    persuade = {"talk": {"npc": "hobbs", "topic": "widow", "tactic": "persuade"}}
+    steps = [persuade, persuade, {"examine": "decanter"}, {"take": "poisoned_decanter"}]
+
+    state = play(manor, steps + FIND_RECEIPT + [{"accuse": {"suspect": "widow", **FULL_CASE}}])
+
+    assert manor.is_over(state)
+    assert manor.ending(state).id == "justice"
+    with pytest.raises(RefusedError, match="the case is over"):
+        play(manor, [{"examine": "rug"}], state)
+
+
+def test_suicide_needs_no_evidence(manor: Case) -> None:
+    state = play(manor, [{"accuse": {"suspect": "suicide"}}])
+
+    assert manor.ending(state).id == "wrong_verdict"
 
 
 def search_bedroom(case: Case, seed: int, examinations: int) -> CaseState:

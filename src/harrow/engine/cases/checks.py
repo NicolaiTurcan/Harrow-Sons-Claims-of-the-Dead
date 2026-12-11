@@ -14,6 +14,7 @@ from harrow.engine.conditions import (
     SUICIDE,
     AllOf,
     AnyOf,
+    Citation,
     Condition,
     FlagSet,
     InNotebook,
@@ -65,7 +66,7 @@ class Checker:
         match leaf:
             case FlagSet(flag=flag):
                 self.flags_read.append((flag, place))
-            case InNotebook(evidence=evidence) | IsCited(cited=evidence):
+            case InNotebook(evidence=evidence) | IsCited(cited=Citation(evidence=evidence)):
                 self.need("evidence", evidence, case.evidence, place)
             case WasPresented(presented=presentation):
                 self.need("evidence", presentation.evidence, case.evidence, place)
@@ -165,13 +166,13 @@ def check_scenes(checker: Checker) -> None:
 
 
 def check_npcs(checker: Checker) -> None:
-    """Fact ids are unique in the whole case, like hotspot ids."""
+    """Fact and deal ids are unique in the whole case, like hotspot ids."""
     case = checker.case
     owner_of: dict[str, str] = {}
+    dealer_of: dict[str, str] = {}
     for npc_id, npc in case.npcs.items():
         top = Place(f"npcs/{npc_id}.yaml", "")
         checker.need("scene", npc.scene, case.scenes, top.at("scene"))
-        checker.unique([d.id for d in npc.deals], "deal", top.at("deals"))
         for index, fact in enumerate(npc.facts):
             place = top.at(f"facts[{index}]")
             if fact.id in owner_of:
@@ -186,6 +187,10 @@ def check_npcs(checker: Checker) -> None:
                 checker.need("evidence", fact.evidence, case.evidence, place.at("evidence"))
         for index, deal in enumerate(npc.deals):
             place = top.at(f"deals[{index}]")
+            if deal.id in dealer_of:
+                message = f"deal '{deal.id}' is already offered by '{dealer_of[deal.id]}'"
+                checker.report(place, message)
+            dealer_of[deal.id] = npc_id
             checker.condition(deal.offered_when, place.at("offered_when"))
             checker.effects(deal.on_accept, place.at("on_accept"))
             checker.effects(deal.on_decline, place.at("on_decline"))

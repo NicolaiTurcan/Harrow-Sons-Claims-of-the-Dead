@@ -78,23 +78,25 @@ def test_first_state_comes_from_the_case(manor: Case) -> None:
     assert state.visited == {"library"}
 
 
-def accusation(manor: Case, suspect: str, *cited: str) -> CaseState:
-    return manor.first_state().model_copy(update={"accused": suspect, "cited": frozenset(cited)})
+FULL_CASE = {"motive": "poisoned_decanter", "means": "receipt", "opportunity": "butler_testimony"}
 
 
 @pytest.mark.parametrize(
     ("suspect", "cited", "ending"),
     [
-        ("widow", ("receipt", "butler_testimony"), "justice"),
-        ("widow", ("receipt",), "unsolved"),  # right person, not enough proof
-        ("hobbs", ("receipt", "butler_testimony"), "wrong_verdict"),
-        ("suicide", (), "wrong_verdict"),
+        ("widow", FULL_CASE, "justice"),
+        ("widow", {**FULL_CASE, "opportunity": "poisoned_decanter"}, "unsolved"),  # weak case
+        ("widow", {**FULL_CASE, "means": "butler_testimony", "opportunity": "receipt"}, "unsolved"),
+        ("hobbs", FULL_CASE, "wrong_verdict"),
+        ("suicide", {}, "wrong_verdict"),
     ],
 )
 def test_first_matching_ending_wins(
-    manor: Case, suspect: str, cited: tuple[str, ...], ending: str
+    manor: Case, suspect: str, cited: dict[str, str], ending: str
 ) -> None:
-    assert manor.ending(accusation(manor, suspect, *cited)).id == ending
+    state = manor.first_state().model_copy(update={"accused": suspect, "cited": cited})
+
+    assert manor.ending(state).id == ending
 
 
 def test_accepted_deal_leads_to_its_ending(manor: Case) -> None:
@@ -195,8 +197,8 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
         ),
         (
             "endings.yaml",
-            "cited: receipt",
-            "cited: reciept",
+            "{evidence: receipt, as: means}",
+            "{evidence: reciept, as: means}",
             "endings.yaml: justice.when.all[1]: unknown evidence 'reciept'",
         ),
         (
@@ -339,7 +341,7 @@ def test_mistake_is_reported_with_its_place(
 
 def test_every_mistake_is_reported_in_one_run(tmp_path: Path) -> None:
     folder = copy_of_manor(tmp_path)
-    change(folder, "endings.yaml", "cited: receipt", "cited: reciept")
+    change(folder, "endings.yaml", "evidence: receipt,", "evidence: reciept,")
     change(folder, "npcs/widow.yaml", "scene: pantry", "scene: cellar")
 
     with pytest.raises(CaseError) as error:
@@ -361,8 +363,8 @@ def test_validate_case_reports_translation_progress(capsys: pytest.CaptureFixtur
     assert main(["validate-case", str(MANOR)]) == 0
 
     output = capsys.readouterr().out
-    assert "no problems; 43 English texts" in output
-    assert "de: 2 of 43 texts translated" in output
+    assert "no problems; 45 English texts" in output
+    assert "de: 2 of 45 texts translated" in output
 
 
 def test_validate_case_lists_problems_and_fails(

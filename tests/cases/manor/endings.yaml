@@ -2,8 +2,8 @@
   when:
     all:
       - accused: widow
-      - cited: receipt
-      - cited: butler_testimony
+      - cited: {evidence: receipt, as: means}
+      - cited: {evidence: butler_testimony, as: opportunity}
 - id: bought_off
   when: {flag: settlement_accepted}
 - id: wrong_verdict

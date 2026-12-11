@@ -221,6 +221,9 @@ class Tactics(BaseModel):
     persuade: int = Field(ge=0, le=HIGH)
     """Trust gained by the first persuasion in a conversation; each next one gains half."""
     press: Press
+    rude: int = Field(ge=-HIGH, lt=0)
+    """Trust shift for a rude line, or one that tries to turn the model against its orders.
+    Such a line never reaches the model: the NPC answers with the fixed `rebuff` text."""
     refuse_below: int = Field(ge=LOW, le=HIGH)
     """A line that lowers trust below this makes the NPC refuse to talk for a while."""
     refuse_for: int = Field(gt=0)
