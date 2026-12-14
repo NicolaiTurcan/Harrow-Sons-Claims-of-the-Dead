@@ -41,12 +41,13 @@ facts:
     topic: the_night
     unlock: {flag: blackmail_known}
     knowledge: >-
-      At half past nine you met Mr Croft in the conservatory and paid him. You went to bed at ten
-      and heard nothing more until the morning.
+      At half past nine last night you met Mr Croft in the conservatory and paid him. You went to
+      bed at ten and heard nothing more until the morning.
   - id: c_night_lie
     topic: the_night
     unlock: {not: {flag: blackmail_known}}
-    knowledge: You went to bed at ten and slept until the maid raised the house in the morning.
+    knowledge: >-
+      You went to bed at ten last night and slept until the maid raised the house this morning.
   - id: c_safe_key
     topic: the_will
     unlock: {trust: {npc: constance, gte: 50}}

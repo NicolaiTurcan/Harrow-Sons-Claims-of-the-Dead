@@ -1,4 +1,4 @@
-"""Developer console `hs play-text`: play a case through the engine's actions, without the LLM.
+"""Developer console `hs play-text`: play a case through the engine's actions.
 
 Never shown to players, so its own words are English only; the case texts come in the chosen
 language. Each turn shows the clock, the scene, trust, pressure, flags and the notebook, then a
@@ -12,15 +12,21 @@ numbered list of what can be done now. Commands:
     quit            stop; so does the end of the input
 
 A topic marked `*` has a fact that the NPC would tell now.
+
+With `--llm` the NPCs speak through the model: after a line of dialogue or a piece of evidence
+shown, the console asks for Graves's own words and prints the NPC's checked reply. Without it the
+console needs no model at all.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TextIO, get_args
+from typing import TYPE_CHECKING, TextIO, get_args
 
 import yaml
 from pydantic import TypeAdapter, ValidationError
 
+from harrow.agents.npc_prompt import HERO, Exchange, NpcTurn, npc_name
 from harrow.engine.actions import (
     Action,
     Examine,
@@ -32,17 +38,23 @@ from harrow.engine.actions import (
     Talk,
     act,
 )
-from harrow.engine.cases.schema import Case
+from harrow.engine.cases.schema import CANONICAL_LANGUAGE, Case
 from harrow.engine.choices import choices
 from harrow.engine.conditions import holds
 from harrow.engine.playthroughs import Playthrough, action_yaml, playthrough_yaml
 from harrow.engine.state import CaseState, Presentation
-from harrow.engine.values import clock_from_minutes
+from harrow.engine.values import Id, clock_from_minutes
 from harrow.i18n import t, use_case
+
+if TYPE_CHECKING:  # the voice loads Pydantic AI, which only `--llm` needs
+    from harrow.agents.npc_voice import Spoken
 
 ACTION = TypeAdapter[Action](Action)
 TACTICS: tuple[Tactic, ...] = get_args(Tactic.__value__)
 QUIT = {"quit", "q", "exit"}
+
+type Speaker = Callable[[NpcTurn], Spoken]
+"""Puts a turn into the NPC's words: the model, or a stub in tests."""
 
 
 class InputError(Exception):
@@ -54,8 +66,12 @@ class Console:
     case: Case
     seed: int
     out: TextIO
+    speak: Speaker | None = None
+    language: str = CANONICAL_LANGUAGE
     state: CaseState = field(init=False)
     played: list[Action] = field(default_factory=list[Action])
+    history: dict[Id, list[Exchange]] = field(default_factory=dict[Id, list[Exchange]])
+    lines: TextIO | None = None
 
     def __post_init__(self) -> None:
         self.state = self.case.first_state(self.seed)
@@ -64,18 +80,24 @@ class Console:
         print(text, file=self.out)
 
     def run(self, lines: TextIO) -> CaseState:
+        self.lines = lines
         use_case(self.case)
         self.say(f"{text('title')} (seed {self.seed})")
         self.say(text("intro"))
         menu = self.show()
         while True:
-            self.out.write("> ")
-            self.out.flush()
-            command = lines.readline()
-            if not command or command.strip() in QUIT:
+            command = self.ask("> ")
+            if command is None or command in QUIT:
                 return self.state
-            if self.obey(command.strip(), menu):
+            if self.obey(command, menu):
                 menu = self.show()
+
+    def ask(self, prompt: str) -> str | None:
+        """The next line typed, stripped; None at the end of the input."""
+        self.out.write(prompt)
+        self.out.flush()
+        line = self.lines.readline() if self.lines is not None else ""
+        return line.strip() if line else None
 
     def obey(self, command: str, menu: list[Action]) -> bool:
         """Whether to show the state and the menu again: after an action, or on an empty line."""
@@ -90,11 +112,46 @@ class Console:
         except (InputError, RefusedError) as exc:
             self.say(f"! {exc}")
             return False
+        self.voice(after, action)
         for line in report(self.case, self.state, after, action):
             self.say(line)
         self.state = after
         self.played.append(action)
         return True
+
+    def voice(self, after: CaseState, action: Action) -> None:
+        """With the model: Graves's own words for a line or a showing, and the NPC's reply."""
+        match action:
+            case Talk(talk=line) if line.tactic != "rude":
+                npc_id, shown = line.npc, None
+            case Present(present=presentation):
+                npc_id, shown = presentation.npc, presentation.evidence
+            case _:
+                return
+        if self.speak is None:
+            return
+        words = self.ask(f"{HERO} says> ")
+        if not words:
+            return
+        history = self.history.setdefault(npc_id, [])
+        turn = NpcTurn(
+            case=self.case,
+            npc_id=npc_id,
+            before=self.state,
+            after=after,
+            words=words,
+            language=self.language,
+            shown=shown,
+            history=tuple(history),
+        )
+        spoken = self.speak(turn)
+        name = npc_name(self.case, npc_id)
+        self.say(f'{name} ({spoken.emotion}): "{spoken.text}"')
+        for note in spoken.notes:
+            self.say(f"  {HERO} notes: {note}")
+        if spoken.failure is not None:
+            self.say(f"  [fixed line: {spoken.failure}]")
+        history += [Exchange(HERO, words), Exchange(name, spoken.text)]
 
     def save(self, path: Path) -> None:
         ending = self.case.ending(self.state).id if self.case.is_over(self.state) else None
@@ -257,6 +314,13 @@ def offers(case: Case, before: CaseState, after: CaseState) -> list[str]:
     ]
 
 
-def play_text(case: Case, seed: int, lines: TextIO, out: TextIO) -> CaseState:
+def play_text(
+    case: Case,
+    seed: int,
+    lines: TextIO,
+    out: TextIO,
+    speak: Speaker | None = None,
+    language: str = CANONICAL_LANGUAGE,
+) -> CaseState:
     """Play `case` from `lines` until quit or the end of the input; the last state."""
-    return Console(case, seed, out).run(lines)
+    return Console(case, seed, out, speak=speak, language=language).run(lines)

@@ -17,6 +17,7 @@ dependencies = [
     "openai>=3.66.0",
     "platformdirs>=4.14.10",
     "pydantic>=2.14.4",
+    "pydantic-ai-slim[openai]>=2.81.0",
     "pywebview>=6.2.1",
     "pywhispercpp>=1.5.1",
     "pyyaml>=6.0.4",
@@ -100,12 +101,13 @@ reportUnnecessaryTypeIgnoreComment = "warning"
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+# Tests that need a model server run only when asked for: uv run pytest -m llm
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib", "-m", "not llm"]
 xfail_strict = true
 # A test still running after 120 s prints the stack of every thread, so a hang shows where it is.
 faulthandler_timeout = 120
 markers = [
-    "llm: needs a running local LLM server; deselected in CI with -m 'not llm'",
+    "llm: needs a running local LLM server (Ollama with the high profile's model); left out unless -m llm",
 ]
 
 # ---------------------------------------------------------------- coverage

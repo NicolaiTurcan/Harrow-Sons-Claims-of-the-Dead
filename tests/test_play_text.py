@@ -4,6 +4,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from harrow.agents.npc_prompt import NpcTurn
+from harrow.agents.npc_voice import Spoken
 from harrow.engine.actions import Accusation, Accuse, Action, Examine, Line, Move, Talk, act
 from harrow.engine.cases.loader import load_case
 from harrow.engine.cases.schema import Case
@@ -112,3 +114,59 @@ def test_nothing_can_be_done_once_the_case_is_over(manor: Case) -> None:
 
     assert choices(manor, state) == []
     assert "! nothing can be done now" in out
+
+
+class Listener:
+    """Stands in for the model: answers every turn with the same line and keeps the turns."""
+
+    def __init__(self) -> None:
+        self.turns: list[NpcTurn] = []
+
+    def __call__(self, turn: NpcTurn) -> Spoken:
+        self.turns.append(turn)
+        return Spoken(text=f"An answer to: {turn.words}", emotion="nervous")
+
+
+def test_with_the_model_a_line_asks_for_graves_words_and_prints_the_reply(manor: Case) -> None:
+    listener = Listener()
+    lines = [
+        "talk: {npc: hobbs, topic: the_night}",
+        "Where were you at ten?",
+        "talk: {npc: hobbs, topic: the_night}",
+        "And then?",
+    ]
+
+    out = StringIO()
+    play_text(manor, 0, StringIO("\n".join(lines) + "\n"), out, speak=listener, language="de")
+
+    assert 'Hobbs (nervous): "An answer to: Where were you at ten?"' in out.getvalue()
+    first, second = listener.turns
+    assert (first.npc_id, first.language) == ("hobbs", "de")
+    assert "served_brandy" in first.after.revealed - first.before.revealed
+    assert [line.text for line in second.history] == [
+        "Where were you at ten?",
+        "An answer to: Where were you at ten?",
+    ]
+
+
+def test_a_rude_line_or_no_words_never_reach_the_model(manor: Case) -> None:
+    listener = Listener()
+    lines = ["talk: {npc: hobbs, tactic: rude}", "talk: {npc: hobbs}", ""]
+
+    out = StringIO()
+    play_text(manor, 0, StringIO("\n".join(lines) + "\n"), out, speak=listener)
+
+    assert listener.turns == []
+    assert "I'm sure I don't follow you, sir." in out.getvalue()  # Hobbs's rebuff
+
+
+def test_the_fixed_line_shows_graves_notes_and_why(manor: Case) -> None:
+    def failing(turn: NpcTurn) -> Spoken:
+        return Spoken(text="Forgive me.", emotion="neutral", notes=("Hobbs: ten.",), failure="x")
+
+    lines = ["talk: {npc: hobbs, topic: the_night}", "Where were you?"]
+    out = StringIO()
+    play_text(manor, 0, StringIO("\n".join(lines) + "\n"), out, speak=failing)
+
+    assert "Mr Graves notes: Hobbs: ten." in out.getvalue()
+    assert "[fixed line: x]" in out.getvalue()

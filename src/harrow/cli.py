@@ -1,6 +1,7 @@
 """Command-line entry point (`uv run hs`)."""
 
 import argparse
+import asyncio
 import io
 import random
 import sys
@@ -16,12 +17,14 @@ from harrow.engine.fuzz import fuzz, unreached
 from harrow.engine.playthroughs import check_playthroughs
 from harrow.i18n import set_language
 from harrow.llama_server import LlamaServerConfig
-from harrow.llm import OLLAMA_URL, LLMConfig, LLMUnavailableError
-from harrow.paths import CASES_DIR, is_packaged
-from harrow.play_text import play_text
+from harrow.llm import OLLAMA_URL, PROFILES, LLMClient, LLMConfig, LLMUnavailableError
+from harrow.paths import CASES_DIR, MODELS_DIR, is_packaged
+from harrow.play_text import Speaker, play_text
 from harrow.voice import VoiceConfig
 
 MAIN_CASE = CASES_DIR / "01_greyhallow"
+# The packaged game ships the lite model only; development uses the best one.
+DEFAULT_PROFILE = "lite" if is_packaged() else "high"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -32,14 +35,13 @@ def build_parser() -> argparse.ArgumentParser:
     prototype = commands.add_parser(
         "prototype", help="technical prototype: a scene, voice input and one NPC"
     )
-    prototype.add_argument("--model", default=LLMConfig().model, help="model name on the server")
-    prototype.add_argument("--base-url", default=OLLAMA_URL, help="OpenAI-compatible server URL")
+    add_model_arguments(prototype)
+    prototype.add_argument("--model", help="model name on the server; default from --profile")
     prototype.add_argument(
         "--gguf",
         type=Path,
-        # The packaged game has no Ollama: it always starts its own server.
-        default=LlamaServerConfig().model_file if is_packaged() else None,
-        help="start the bundled llama-server with this model file instead of using --base-url",
+        help="start the bundled llama-server with this model file instead of using --base-url; "
+        "the packaged game always does, with the file of --profile",
     )
     prototype.add_argument(
         "--llama-server",
@@ -71,12 +73,26 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     play = commands.add_parser(
-        "play-text", help="developer console: play a case through the engine, without the LLM"
+        "play-text", help="developer console: play a case through the engine's actions"
     )
     play.add_argument("folder", type=Path, help="case folder, such as tests/cases/manor")
     play.add_argument("--seed", type=int, help="seed for every chance; random if left out")
     play.add_argument("--lang", choices=["en", "de"], default="en", help="language of case texts")
+    play.add_argument(
+        "--llm", action="store_true", help="NPCs answer your own words through the model"
+    )
+    add_model_arguments(play)
     return parser
+
+
+def add_model_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--profile",
+        choices=list(PROFILES),
+        default=DEFAULT_PROFILE,
+        help="model profile: high (Qwen 3.5 9B) or lite (4B)",
+    )
+    parser.add_argument("--base-url", default=OLLAMA_URL, help="OpenAI-compatible server URL")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -86,14 +102,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         # Imported here: NiceGUI and whisper.cpp take a while to load.
         from harrow.prototype import PrototypeOptions, run_prototype
 
+        profile = PROFILES[args.profile]
+        gguf = args.gguf
+        if gguf is None and is_packaged():  # the packaged game has no Ollama
+            gguf = MODELS_DIR / profile.gguf_file
         server = None
-        if args.gguf is not None:
-            server = LlamaServerConfig(executable=args.llama_server, model_file=args.gguf)
+        if gguf is not None:
+            server = LlamaServerConfig(executable=args.llama_server, model_file=gguf)
         try:
             run_prototype(
                 PrototypeOptions(
                     case_folder=args.case,
-                    llm=LLMConfig(base_url=args.base_url, model=args.model),
+                    llm=LLMConfig(base_url=args.base_url, model=args.model or profile.ollama_model),
                     voice=VoiceConfig(model_file=args.speech_model),
                     language=args.lang,
                     browser=args.browser,
@@ -107,7 +127,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "validate-case":
         return validate_case(args.folder, args.fuzz)
     if args.command == "play-text":
-        return play_case(args.folder, args.seed, args.lang)
+        llm = None
+        if args.llm:
+            llm = LLMConfig(base_url=args.base_url, model=PROFILES[args.profile].ollama_model)
+        return play_case(args.folder, args.seed, args.lang, llm)
     parser.print_help()
     return 0
 
@@ -157,7 +180,8 @@ def fuzz_case(case: Case, runs: int) -> int:
     return 1 if problems else 0
 
 
-def play_case(folder: Path, seed: int | None, language: str) -> int:
+def play_case(folder: Path, seed: int | None, language: str, llm: LLMConfig | None = None) -> int:
+    """Play in the console; with `llm`, the NPCs answer through that model."""
     try:
         case = load_case(folder)
     except CaseError as exc:
@@ -166,5 +190,25 @@ def play_case(folder: Path, seed: int | None, language: str) -> int:
     set_language(language)
     if isinstance(sys.stdout, io.TextIOWrapper):  # piped on Windows it would be the ANSI code page
         sys.stdout.reconfigure(encoding="utf-8")
-    play_text(case, random.randrange(1_000_000) if seed is None else seed, sys.stdin, sys.stdout)
+    seed = random.randrange(1_000_000) if seed is None else seed
+    # One event loop for the whole game: the model client keeps its connections on it.
+    with asyncio.Runner() as runner:
+        speak = None
+        if llm is not None:
+            try:
+                speak = model_speaker(llm, runner)
+            except LLMUnavailableError as exc:
+                print(exc, file=sys.stderr)
+                return 1
+        play_text(case, seed, sys.stdin, sys.stdout, speak=speak, language=language)
     return 0
+
+
+def model_speaker(llm: LLMConfig, runner: asyncio.Runner) -> Speaker:
+    """NPC replies through the model; `LLMUnavailableError` if it cannot answer."""
+    from harrow.agents.npc_voice import NpcVoice  # loads Pydantic AI, so only with --llm
+
+    client = LLMClient(llm)
+    runner.run(client.ensure_ready())
+    voice = NpcVoice(client.chat_model())
+    return lambda turn: runner.run(voice.reply(turn))

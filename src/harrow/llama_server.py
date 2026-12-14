@@ -18,7 +18,7 @@ import httpx2
 from platformdirs import user_log_path
 from pydantic import BaseModel, ConfigDict
 
-from harrow.llm import LLMConfig, LLMUnavailableError
+from harrow.llm import PROFILES, LLMConfig, LLMUnavailableError
 from harrow.paths import MODELS_DIR
 
 HOST = "127.0.0.1"
@@ -37,7 +37,7 @@ class LlamaServerConfig(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     executable: Path = MODELS_DIR / "llama.cpp" / EXECUTABLE
-    model_file: Path = MODELS_DIR / "Qwen3.5-4B-Q4_K_M.gguf"
+    model_file: Path = MODELS_DIR / PROFILES["lite"].gguf_file
     context_size: int = 8192
     start_timeout: float = 180.0  # loading 4B on a slow CPU-only machine
     log_file: Path = user_log_path("HarrowAndSons", appauthor=False) / "llama-server.log"

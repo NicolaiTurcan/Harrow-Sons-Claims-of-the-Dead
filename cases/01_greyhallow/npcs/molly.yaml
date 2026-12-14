@@ -17,8 +17,8 @@ facts:
     topic: the_quarrel
     unlock: always
     knowledge: >-
-      At nine, carrying hot water up the guest corridor, you heard shouting from the study:
-      "reports", and "I'll see you hanged first".
+      At nine last night, carrying hot water up the guest corridor, you heard shouting from the
+      study: "reports", and "I'll see you hanged first".
   - id: m_agnes_there
     topic: the_quarrel
     unlock: {trust: {npc: molly, gte: 65}}
@@ -31,8 +31,8 @@ facts:
     topic: the_morning
     unlock: always
     knowledge: >-
-      At half past seven you knocked at the study with the master's tea and got no answer, so you
-      fetched the gentlemen.
+      At half past seven this morning you knocked at the study with the master's tea and got no
+      answer, so you fetched the gentlemen.
   - id: m_keyhole
     topic: the_morning
     unlock:

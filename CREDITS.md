@@ -72,6 +72,9 @@ Licenses of runtime dependencies are listed here when they are added with `uv ad
 | aiohappyeyeballs, typing-extensions | PSF-2.0 |
 | certifi, bidict, orjson (also Apache-2.0 OR MIT), tqdm (also MIT) | MPL-2.0, used unmodified |
 | docutils | Public domain and BSD-2-Clause (its GPL part, an Emacs mode, is not in the Python package) |
+| pydantic-ai-slim (NPC replies with a checked schema; its banner and online version check are switched off in code), pydantic-graph, genai-prices (price tables, never updated online by the game), logfire-api (no-op shim), tiktoken | MIT |
+| griffelib | ISC |
+| regex | Apache-2.0 AND CNRI-Python |
 
 Not used: `faster-whisper`. It depends on PyAV, whose wheels bundle FFmpeg built with x264 and
 x265 (GPL), which is unclear for a commercial game.

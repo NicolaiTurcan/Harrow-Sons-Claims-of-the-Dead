@@ -57,6 +57,16 @@ save <file>     write the seed and the actions so far: the start of a golden pat
 quit            stop
 ```
 
+With `--llm` the NPCs answer in their own words through the local model (Ollama, see below):
+after a line of dialogue or a piece of evidence shown, type what Graves says. Each reply is
+checked before it is printed (length, language, anachronisms, secrets); a reply that fails goes
+back to the model, at most twice.
+
+```bash
+uv run hs play-text cases/01_greyhallow --llm                  # Qwen 3.5 9B (profile high)
+uv run hs play-text cases/01_greyhallow --llm --profile lite   # Qwen 3.5 4B, for 6-8 GB of VRAM
+```
+
 ## Development
 
 ```bash
@@ -65,6 +75,7 @@ uv run ruff check --fix      # lint
 uv run ruff format           # format
 uv run pyright               # type check
 uv run pytest                # tests (offline: no GPU, network or model needed)
+uv run pytest -m llm         # the few tests that talk to a real model (needs Ollama)
 uv run hs validate-case cases/01_greyhallow             # check a case: every problem, with file and place
 uv run hs validate-case cases/01_greyhallow --fuzz 200  # also play 200 seeded random games
 uv run hs play-text tests/cases/manor --seed 1          # developer console: play a case without the LLM

@@ -17,3 +17,6 @@ prototype:
   recognising: Recognising speech…
   recognised: Speech recognised in {seconds} s
   timing: First words after {first} s, whole reply {total} s ({model}, {language})
+dialogue:
+  # Said by any NPC when the model fails three times or does not answer at all.
+  lost_thread: Forgive me, sir, my head is all of a muddle. What was it you asked?

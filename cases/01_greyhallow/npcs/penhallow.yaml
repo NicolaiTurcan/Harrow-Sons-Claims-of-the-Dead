@@ -32,8 +32,8 @@ facts:
     topic: the_night
     unlock: always
     knowledge: >-
-      At ten you left Sir Edmund his usual measured dose in a glass of water on his desk, not enough
-      to harm a child, and went to bed.
+      At ten last night you left Sir Edmund his usual measured dose in a glass of water on his desk,
+      not enough to harm a child, and went to bed.
   - id: p_bag
     topic: the_night
     unlock: {trust: {npc: penhallow, gte: 50}}

@@ -5,13 +5,37 @@ Both speak the same API, so only `LLMConfig.base_url` changes between them.
 """
 
 from collections.abc import AsyncIterator, Sequence
+from typing import TYPE_CHECKING, Literal
 
 import httpx2
 import openai
 from openai.types.chat import ChatCompletionMessageParam
 from pydantic import BaseModel, ConfigDict
 
+if TYPE_CHECKING:
+    from pydantic_ai.models.openai import OpenAIChatModel
+
 OLLAMA_URL = "http://127.0.0.1:11434/v1"
+
+type ProfileName = Literal["high", "lite"]
+
+
+class Profile(BaseModel):
+    """One model the game can run, under its Ollama tag and as a GGUF file for llama-server."""
+
+    model_config = ConfigDict(frozen=True)
+
+    ollama_model: str
+    gguf_file: str
+    """File name in the game's `models/` folder."""
+
+
+PROFILES: dict[ProfileName, Profile] = {
+    # GPUs with 10 GB of VRAM or more, Apple Silicon with 16 GB.
+    "high": Profile(ollama_model="qwen3.5:9b", gguf_file="Qwen3.5-9B-Q4_K_M.gguf"),
+    # GPUs with 6-8 GB, CPUs with 16 GB of RAM: most Steam players. The release ships this one.
+    "lite": Profile(ollama_model="qwen3.5:4b", gguf_file="Qwen3.5-4B-Q4_K_M.gguf"),
+}
 
 
 class LLMConfig(BaseModel):
@@ -20,7 +44,7 @@ class LLMConfig(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     base_url: str = OLLAMA_URL
-    model: str = "qwen3.5:9b"
+    model: str = PROFILES["high"].ollama_model
     api_key: str = "local"  # Ollama ignores it; the bundled llama-server gets a random one
     temperature: float = 0.7
     top_p: float = 0.8
@@ -45,6 +69,22 @@ class LLMClient:
             max_retries=0,
             http_client=http_client,
         )
+
+    def chat_model(self) -> OpenAIChatModel:
+        """The same server for Pydantic AI, through this client and its timeouts."""
+        # Imported here: Pydantic AI takes about a second to load, and most commands never
+        # talk to a model.
+        from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
+        from pydantic_ai.providers.openai import OpenAIProvider
+
+        settings = OpenAIChatModelSettings(
+            temperature=self.config.temperature,
+            top_p=self.config.top_p,
+            max_tokens=self.config.max_tokens,
+            openai_reasoning_effort="none",  # see `stream_reply`
+        )
+        provider = OpenAIProvider(openai_client=self._client)
+        return OpenAIChatModel(self.config.model, provider=provider, settings=settings)
 
     async def ensure_ready(self) -> None:
         """Raise `LLMUnavailableError` unless the server is up and has the configured model."""

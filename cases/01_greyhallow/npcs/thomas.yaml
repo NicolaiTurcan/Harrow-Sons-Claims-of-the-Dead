@@ -45,10 +45,10 @@ facts:
         - presented: {evidence: muddy_boots, npc: thomas}
         - pressure: {npc: thomas, gte: 50}
     knowledge: >-
-      At half past one you went out by the back door, meaning to cross the causeway and catch the
-      first train from Marazion, away from your creditors. The causeway was under water. You tried
-      the rowing boat in the boathouse, could not launch it in that sea, and came back soaked at
-      about two.
+      At half past one in the night you went out by the back door, meaning to cross the causeway
+      and catch the first train from Marazion, away from your creditors. The causeway was under
+      water. You tried the rowing boat in the boathouse, could not launch it in that sea, and came
+      back soaked at about two.
     effects:
       - pressure: {npc: thomas, add: 10}
       - set_flag: thomas_went_out

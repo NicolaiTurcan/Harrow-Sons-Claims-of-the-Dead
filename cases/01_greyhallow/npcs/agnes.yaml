@@ -24,8 +24,8 @@ facts:
     topic: the_night
     unlock: always
     knowledge: >-
-      You brought the master his brandy at half past ten, as every night. He was writing. You went
-      to bed at eleven and heard nothing.
+      Last night you brought the master his brandy at half past ten, as every night. He was writing.
+      You went to bed at eleven and heard nothing.
   - id: a_key_lie
     topic: the_study_key
     unlock: {not: {presented: {evidence: chatelaine_key, npc: agnes}}}
@@ -60,7 +60,7 @@ facts:
         - flag: agnes_overheard
         - pressure: {npc: agnes, gte: 60}
     knowledge: >-
-      At nine you were at the study door with the coals, and you heard the master say that the men
-      knew the risks.
+      At nine last night you were at the study door with the coals, and you heard the master say
+      that the men knew the risks.
     effects:
       - set_flag: agnes_heard_truth

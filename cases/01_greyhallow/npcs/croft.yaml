@@ -21,9 +21,9 @@ facts:
         - presented: {evidence: letter_fragment, npc: croft}
         - pressure: {npc: croft, gte: 50}
     knowledge: >-
-      At nine you and Edmund quarrelled in his study. He threatened to prosecute you; you threatened
-      to publish certain reports. He said the reports went into the fire twelve years ago, and that
-      he would see you hanged first.
+      At nine last night you and Edmund quarrelled in his study. He threatened to prosecute you; you
+      threatened to publish certain reports. He said the reports went into the fire twelve years
+      ago, and that he would see you hanged first.
     effects:
       - set_flag: reports_exist
   - id: cr_quarrel_lie

@@ -410,7 +410,7 @@ apply_rules       Python: time, trust and pressure, flags, the list of unlocked 
  → retrieve         Chroma with the filter visibility ∈ {public, npc:<id>, fact:<unlocked>}
  → critique         low score → rephrase the query (MAX_RETRIEVAL_ATTEMPTS = 2)
                     → still low → the NPC "does not know" (in character)
- → generate_reply   Pydantic: NPCReply{text, emotion, revealed_fact_ids, offers_deal?}
+ → generate_reply   Pydantic: NPCReply{text, emotion}; facts and deals stay with the engine
  → validate_output  facts ⊆ unlocked, language, anachronisms, length, no markdown → ModelRetry (up to 2)
  → game_hooks       pre-hook secret_guard (may forbid give_item/set_flag) + audit_hook
  → [interrupt]      if offers_deal → wait for the player's decision
@@ -1197,7 +1197,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | 11 | Both cases can be played to every ending in `hs play-text` | ✅ 11 Dec: every golden path plays through the console |
 | 12 | Each case has an English introduction | ✅ both, as the `intro` text |
 | 13 | `ARCHITECTURE.md` has Mermaid diagrams; the 20 adversarial questions pass the schema check and their fact ids exist | ✅ 11 Dec: every diagram rendered with Mermaid 11; `tests/test_eval_datasets.py` |
-| 14 | ruff, pyright (strict for `engine/`), pytest and CI are green | 🔶 green locally after every task (427 tests, 11 Dec); CI is checked by the author after a push; the macOS job hangs, so CI now stops a hung job after 20 minutes and prints where a test hangs |
+| 14 | ruff, pyright (strict for `engine/`), pytest and CI are green | ✅ 14 Dec: green locally (427 tests) and in CI on Windows, Linux and macOS; a hung job now stops after 20 minutes and prints where a test hangs |
 
 #### Risks
 
@@ -1221,13 +1221,13 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 5. 17 Dec: main case YAML and English texts ✅; golden paths for both cases ✅; the loader rejects
    lore for an unknown NPC ✅ (all done 11 Dec).
 6. 18 Dec: fuzzer ✅ (11 Dec), `ARCHITECTURE.md` ✅ (11 Dec), 20 adversarial questions ✅ (11 Dec),
-   [S] intents ✅ (11 Dec), README.
+   [S] intents ✅ (11 Dec), README ✅ (approved by the author 14 Dec). Stage 2 closed 14 Dec.
 
 ### Stage 3 (19–26 Dec, vacation): LLM agents and telemetry
 
 | | Task | Status |
 |---|---|---|
-| [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` | ⬜ |
+| [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` (started early, 14 Dec) | 🔶 |
 | [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ⬜ |
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ⬜ |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ⬜ |
@@ -1236,6 +1236,52 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 
 **Result by 26 Dec:** players can talk to NPCs freely without breaking the plot; every turn is
 recorded in the telemetry.
+
+#### Decisions: the NPC reply (grill-me, 14 Dec)
+
+1. A reply reaches the screen only after it is checked. The model writes the whole reply, the
+   validator checks it, failures are retried, and only then is the text typed out on screen; a
+   short indicator covers the wait. Streaming from the prototype goes.
+2. `NPCReply{text, emotion}`, emotion one of `neutral`, `nervous`, `angry`, `sad` (it picks the
+   portrait). The engine alone decides facts and deals; the model only words them.
+3. The validator runs 5 checks; each failure goes back to the model as a `ModelRetry` with the
+   reason, at most 2 retries:
+   - **secrets:** a `lore_secrets` phrase may appear in a reply only if it was in that turn's
+     prompt (English phrases now, German ones in stage 5);
+   - **language:** a stop-word heuristic, no new dependency; very short lines are not checked;
+   - **form:** at most 3 sentences (one more for each fact beyond the first on the turn, so no
+     fact is dropped), no markdown, no stage directions in asterisks or brackets, no emoji, not
+     empty;
+   - **anachronisms:** a shared word list per language, with words of a model stepping out of
+     its part ("AI", "language model");
+   - **echo** (added 14 Dec after live tests): a sentence copied from the NPC's example lines.
+4. Fallback: when the third attempt fails too, or the server does not answer, the NPC says a fixed
+   in-character line from i18n, and a fact revealed on this turn is shown as Graves's notebook
+   entry. The plot never stalls; the event is logged.
+5. Profiles `high` (9B) and `lite` (4B) are built into the code and chosen with `--profile`;
+   picking one by VRAM comes with the first-start check in stage 6.
+6. Trying it out: `hs play-text --llm`. In a conversation the author types a line of their own and the
+   NPC answers through the model. Without `--llm` the console works as before, so golden paths
+   and the fuzzer are untouched.
+7. The prompt (English template): the NPC's persona and example lines, the facts this NPC has
+   already revealed, the fact revealed now, the last 6 lines and the reply language. RAG and
+   memory slots stay empty until their tasks.
+8. Pydantic AI (MIT) runs the reply; the JSON schema goes to the model through
+   `response_format`, which both Ollama and `llama-server` support. Thinking is off.
+
+Out of scope for this task: the LangGraph graph, RAG, the intent classifier, NPC memory in SQLite
+(the dialogue lives only in the `play-text` session), German secret phrases, the game screen.
+
+#### Acceptance criteria: the NPC reply
+
+| # | Criterion | Status |
+|---|---|---|
+| 1 | `NPCReply` and the validator: each of the 4 checks has a test that fails without it | ⬜ |
+| 2 | No locked fact reaches a prompt: a test walks every step of every golden path of both cases and builds the prompt for every NPC | ⬜ |
+| 3 | Retries and the fallback are tested with a stub model (`FunctionModel`), with no network | ⬜ |
+| 4 | `--profile high\|lite` works; `play-text` without `--llm` is unchanged and golden paths and the fuzzer stay green | ⬜ |
+| 5 | Checked by hand: 9B and 4B, English and German, Ollama and `llama-server`; a smoke test marked `@pytest.mark.llm` | ⬜ |
+| 6 | Pydantic AI is in `CREDITS.md`; ruff, pyright and pytest are green; the roadmap is updated | ⬜ |
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 

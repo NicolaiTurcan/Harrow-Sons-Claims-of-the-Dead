@@ -15,3 +15,5 @@ prototype:
   recognising: Sprache wird erkannt…
   recognised: Sprache erkannt in {seconds} s
   timing: Erste Worte nach {first} s, ganze Antwort nach {total} s ({model}, {language})
+dialogue:
+  lost_thread: Verzeihen Sie, Sir, mir ist ganz wirr im Kopf. Was hatten Sie gefragt?
