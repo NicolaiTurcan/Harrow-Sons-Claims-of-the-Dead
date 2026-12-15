@@ -428,9 +428,11 @@ words it (stage 2, decision 7).
   task 2); the turn graph will call the same functions from its nodes.
 - **Hard guarantee:** the `visibility` filter is applied **at retrieval**, so locked facts never
   reach the context at all.
-- **NPC memory:** the table `npc_memory(session_id, npc_id, ...)` keeps a summary of past
-  conversations and the player's key claims. Memory is scoped by `npc_id`: an NPC does not know
-  what the player told the others.
+- **NPC memory** (decided 15 Dec, stage 3 task 3): kept in the graph state, so it is saved and
+  loaded with the game; a separate `npc_memory` table would remember conversations from the
+  future after loading an older slot. Each NPC has the whole conversation (for the history in
+  the interface) and a short summary the model writes when Graves leaves them. Memory is scoped
+  by `npc_id`: an NPC does not know what the player told the others.
 - [C] Tracking the player's lies: an NPC catches the player contradicting what the NPC knows.
 
 ### 8.4 MCP server (FastMCP)
@@ -659,7 +661,7 @@ NPC character ~400 · unlocked facts ~600 · RAG ~800 · memory ~300 · last 6 l
 - **SQLite tables:** `sessions`, `events` (scene_enter, hotspot_click with x and y,
   evidence_found, dialogue_turn, intent, guard_trigger, validator_retry, deal_decision,
   accusation, ending), `llm_calls` (node, model, tokens_in, tokens_out, ttft_ms, total_ms),
-  `ledger`, `npc_memory`.
+  `ledger`. NPC memory is in the graph checkpoints (8.3).
 - **Traces:** OpenTelemetry, one span per graph node, exported offline to JSONL. `run_id` and
   `thread_id` tie a turn together across an `interrupt`.
 - **Logs:** JSON lines, one record per step, the same format for every kind of tool.
@@ -1230,7 +1232,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 |---|---|---|
 | [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` (started early, 14 Dec) | ✅ 15 Dec, approved by the author: `harrow.agents` (prompt builder, 5 reply checks, Pydantic AI voice with retries and a fixed-line fallback), `--profile high\|lite`, `play-text --llm` |
 | [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ✅ 15 Dec, approved by the author: `harrow.knowledge` (107 chunks, Qwen3-Embedding 0.6B, Chroma in memory with a disk cache, direct / retrieve / iterative, threshold 0.50), lore in the NPC prompt, `play-text --llm` with Ollama or two `llama-server`s (`--gguf`), `retrieval.jsonl` (49 questions): recall@3 0.90, MRR 0.82, no leaks |
-| [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ⬜ |
+| [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | 🔶 decisions 15 Dec |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ⬜ |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ⬜ |
 | [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
@@ -1365,6 +1367,92 @@ the lore, a reranker.
 7. ✅ Eval set, script (`tools/eval_retrieval.py`), threshold calibration.
 8. ✅ The embedding server in `llama_server.py`; `play-text --gguf` starts both servers.
 9. ✅ Live check; README, CREDITS, ROADMAP.
+
+#### Decisions: the turn graph (grill-me, 15 Dec)
+
+1. **Input:** a turn is an engine action (as in the `play-text` menu) and, optionally, the
+   player's words for an NPC. `dispatch` picks the branch by the kind of action. The intent
+   classifier (task 4) later becomes a node before `dispatch` that turns free text into an
+   action; the rest of the graph stays as it is.
+2. **Branches:** `npc_worker` (a line to an NPC or evidence shown), `scene_worker` (move,
+   examine, take, put back: the engine and the case texts, no LLM), the pauses for a deal and
+   the accusation, and `finalize`. The LLM narrator, the inner voice and `system_worker` come
+   later; saving and the notebook are opened by the interface, not the graph.
+3. **`npc_worker` is a subgraph with its own state:** `apply_rules` → `route_retrieval` →
+   `retrieve` → `critique` → (`rewrite_query` → `retrieve`) → `generate_reply`. The routes and
+   the second search are conditional edges, visible in traces. Generating and checking the reply
+   stays one node with Pydantic AI's retries, as in the approved NPC voice. `LoreSearch.find` is
+   split into these steps; its logic and threshold stay.
+4. **Deal:** after the turn in which a deal appears, the graph calls `interrupt` with "Accept /
+   Decline"; no other action until the player answers. Saved during the pause, the game asks the
+   same question after loading.
+5. **Accusation:** a pause with a summary (suspect, motive, means, opportunity) and a warning that
+   the case will close. "Confirm" applies `accuse` and shows the ending; "Go back" changes nothing
+   and costs no time.
+6. **Saves:** one playthrough is one thread; the checkpoint after each turn is the autosave. A
+   manual slot (3 per case) is a row `slot → thread + checkpoint_id`; loading continues from
+   that checkpoint in a new thread, so later play never changes the slot.
+7. **NPC memory** in the graph state, per NPC: the whole conversation and a short summary written
+   by the model in one call when Graves leaves the NPC. The prompt gets the summary and the last
+   6 lines; the summary sits with the conversation, outside what the NPC "knows", so the secrets
+   check works as before (a guess the player made does not license the NPC to say a secret).
+   Without the model no summary is written. Memory is saved with the slot (see 8.3).
+8. **`play-text` always plays through the graph**, with or without `--llm` (without a model the
+   reply node is skipped). New: save slot commands, `--continue` from the autosave, the pause
+   questions. Golden paths and the fuzzer stay on `act()`; a test plays every golden path
+   through the graph and compares the ending and the final state.
+9. **Old saves:** a save records the case id and the game version. Loading checks the state
+   against the current case (scene, NPCs, evidence, facts and deals exist); if it does not fit,
+   a clear message and a refusal, not a crash. Editing texts or lore does not break saves. No
+   migrations before the release.
+10. The graph is async with `AsyncSqliteSaver`; the database is in the player's data folder
+    (`platformdirs`); tests use an in-memory checkpointer, no network and no model.
+
+Out of scope for this task: the intent classifier and free text without an action, the LLM
+narrator, the inner voice, `system_worker`, telemetry (next task; node names are kept stable for
+it), MCP, the ledger, `secret_guard` / `audit_hook`, the save menu and the accusation screen
+(stage 4).
+
+#### Acceptance criteria: the turn graph
+
+| # | Criterion | Status |
+|---|---|---|
+| 1 | Every golden path of both cases, played through the graph without a model, gives the same ending and the same final state as `act()` | ⬜ |
+| 2 | Deal: the graph pauses exactly on the turn the deal appears; "Accept" and "Decline" apply their effects; other actions are refused until the answer; saving in the pause and loading asks the same question | ⬜ |
+| 3 | Accusation: "Go back" leaves the state and the clock unchanged; "Confirm" gives the same ending as `act()` | ⬜ |
+| 4 | Slots: save, play on, load: the state, the clock and the NPC memory are as they were at saving; later play does not change the slot; `--continue` resumes from the last turn | ⬜ |
+| 5 | Memory: a summary is written on leaving an NPC; each NPC has their own memory, never seen by another; the prompt has the summary and 6 lines; without a model the game goes on; a secret from the player's words still fails the check | ⬜ |
+| 6 | An old save with an id the case no longer has is refused with a message, not a crash; a text edit does not break it | ⬜ |
+| 7 | `npc_worker` with stubs: direct, retrieve and iterative are separate nodes, at most one second search; all tests offline | ⬜ |
+| 8 | Checked by hand: `play-text --llm` on 9B and 4B, English and German: Croft's deal, the accusation, a slot and `--continue` | ⬜ |
+| 9 | LangGraph and its dependencies checked and in `CREDITS.md`; `langsmith` sends nothing; ruff, pyright and pytest green; the roadmap updated | ⬜ |
+
+#### Risks: the turn graph
+
+- On resume LangGraph runs the node that called `interrupt` again from its start, so `interrupt`
+  must come first in its node, or a deal's effects would be applied twice; a test.
+- The checkpoint serializer: the state is kept in plain types (`CaseState` as a dict), so it
+  does not depend on a pickle fallback or a list of allowed classes.
+- `langsmith` and `langgraph-sdk` come as dependencies and can reach the network; a test that
+  they stay silent without environment variables. The licenses of the new packages
+  (`meteorjson` among them) are checked before adding.
+- The memory summary adds a model call when Graves leaves an NPC: about 1–2 s on 4B.
+- The task is large; if it does not fit by 26 Dec, the memory summary is cut first (decision 7
+  falls back to the last lines).
+
+#### Steps: the turn graph
+
+1. Licenses and wheels; `uv add langgraph langgraph-checkpoint-sqlite`; `langsmith` stays silent.
+2. The graph state: the turn, `CaseState`, conversations and summaries per NPC, the pending
+   question.
+3. `scene_worker` and `dispatch`; the golden-path test through the graph.
+4. The `npc_worker` subgraph: `LoreSearch.find` split into nodes, `generate_reply` through
+   `NpcVoice`.
+5. The deal and accusation pauses, with the re-run test.
+6. The SQLite checkpointer, slots, `--continue`, the check of old saves.
+7. Memory: the summary on leaving an NPC, the prompt.
+8. `play-text` through the graph: slot commands and pause questions.
+9. Live check; README, CREDITS, ROADMAP.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 
