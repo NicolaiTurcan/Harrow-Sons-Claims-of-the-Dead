@@ -1,14 +1,19 @@
 # The guest corridor on the first floor; Molly is met here. Shared: no search risk.
-# The picture is a plain placeholder until the art is made (stage 4); the polygons are
-# placeholders too, to be redrawn on the real picture.
+# Hotspot polygons are fractions of the image size (0..1), so they survive any resizing.
+# Later hotspots lie on top of earlier ones: the hall table and its flowers come after the window.
 image: ../assets/scenes/guest_corridor.png
 hotspots:
   - id: muddy_boots
-    polygon: [[0.05, 0.10], [0.23, 0.10], [0.23, 0.30], [0.05, 0.30]]
+    polygon: [[0.185, 0.735], [0.255, 0.728], [0.270, 0.800], [0.300, 0.860], [0.300, 0.890],
+              [0.280, 0.905], [0.230, 0.925], [0.195, 0.920], [0.192, 0.840]]
     evidence: muddy_boots
   - id: corridor_window
-    polygon: [[0.28, 0.10], [0.46, 0.10], [0.46, 0.30], [0.28, 0.30]]
+    polygon: [[0.655, 0.000], [0.778, 0.000], [0.785, 0.545], [0.690, 0.545], [0.690, 0.400],
+              [0.655, 0.400]]
   - id: hall_table
-    polygon: [[0.51, 0.10], [0.69, 0.10], [0.69, 0.30], [0.51, 0.30]]
+    polygon: [[0.600, 0.390], [0.690, 0.390], [0.690, 0.550], [0.775, 0.575], [0.780, 0.615],
+              [0.735, 0.650], [0.735, 0.870], [0.700, 0.870], [0.700, 0.650], [0.610, 0.640],
+              [0.605, 0.580], [0.625, 0.570], [0.625, 0.500], [0.600, 0.480]]
+  # The door on the right, nearest the viewer.
   - id: croft_door
-    polygon: [[0.74, 0.10], [0.92, 0.10], [0.92, 0.30], [0.74, 0.30]]
+    polygon: [[0.905, 0.000], [1.000, 0.000], [1.000, 0.960], [0.905, 0.960]]

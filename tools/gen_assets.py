@@ -59,7 +59,7 @@ class Rect(BaseModel):
 
 
 class Asset(BaseModel):
-    workflow: str
+    workflow: str | None = None  # None only for images made outside this pipeline
     width: int
     height: int
     prompt: str
@@ -90,7 +90,7 @@ def source_image(manifest: Manifest, asset: Asset) -> Path | None:
     if asset.source is None:
         return None
     source = manifest.assets[asset.source]
-    if source.chosen_seed is None:
+    if source.workflow is None or source.chosen_seed is None:
         raise ValueError(f"Choose a candidate for '{asset.source}' first (set chosen_seed).")
     return candidate_path(asset.source, source.workflow, source.chosen_seed)
 
@@ -179,6 +179,8 @@ def generate(asset_id: str, seeds: list[int], workflow_name: str | None = None) 
     if asset.origin is not None:
         raise ValueError(f"'{asset_id}' was made outside this pipeline; see its origin")
     workflow_name = workflow_name or asset.workflow
+    if workflow_name is None:
+        raise ValueError(f"'{asset_id}' names no workflow")
     spec = manifest.workflows[workflow_name]
     style = asset.style_prefix or manifest.style_prefix
     prompt = f"{style}. {asset.prompt}" if spec.style_prefix else asset.prompt

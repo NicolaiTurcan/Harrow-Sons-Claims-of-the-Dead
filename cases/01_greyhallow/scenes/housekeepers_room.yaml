@@ -1,19 +1,25 @@
 # Mrs Treloar's room below stairs. Private: Agnes may walk in from the kitchen.
-# The picture is a plain placeholder until the art is made (stage 4); the polygons are
-# placeholders too, to be redrawn on the real picture.
+# Hotspot polygons are fractions of the image size (0..1), so they survive any resizing.
+# Later hotspots lie on top of earlier ones: the memorial card covers only the part that shows
+# above and beside the tin casket, so the casket keeps its own clicks.
 image: ../assets/scenes/housekeepers_room.png
 risk: {owner: agnes, chance: 8, trust: -20, closed_for: 120, exit: kitchen}
 hotspots:
+  # The ring of keys on a hook by the door.
   - id: chatelaine_key
-    polygon: [[0.05, 0.10], [0.23, 0.10], [0.23, 0.30], [0.05, 0.30]]
+    polygon: [[0.952, 0.225], [0.988, 0.225], [0.990, 0.330], [0.985, 0.440], [0.958, 0.440],
+              [0.952, 0.330]]
     evidence: chatelaine_key
   - id: grey_shawl
-    polygon: [[0.28, 0.10], [0.46, 0.10], [0.46, 0.30], [0.28, 0.30]]
+    polygon: [[0.140, 0.425], [0.180, 0.410], [0.215, 0.420], [0.245, 0.520], [0.250, 0.600],
+              [0.272, 0.640], [0.272, 0.740], [0.250, 0.800], [0.230, 0.860], [0.200, 0.860],
+              [0.180, 0.640], [0.160, 0.560]]
     evidence: grey_shawl
   - id: casket
-    polygon: [[0.51, 0.10], [0.69, 0.10], [0.69, 0.30], [0.51, 0.30]]
+    polygon: [[0.650, 0.240], [0.723, 0.240], [0.725, 0.300], [0.650, 0.300]]
   - id: memorial_card
-    polygon: [[0.74, 0.10], [0.92, 0.10], [0.92, 0.30], [0.74, 0.30]]
+    polygon: [[0.688, 0.200], [0.732, 0.200], [0.736, 0.295], [0.724, 0.295], [0.723, 0.240],
+              [0.688, 0.240]]
     # Graves notices the card once he knows the name, or once Agnes trusts him.
     available_when:
       any:
@@ -22,8 +28,10 @@ hotspots:
         - trust: {npc: agnes, gte: 60}
     evidence: memorial_card
   - id: candle_stub
-    polygon: [[0.05, 0.35], [0.23, 0.35], [0.23, 0.55], [0.05, 0.55]]
+    polygon: [[0.690, 0.625], [0.706, 0.625], [0.708, 0.680], [0.730, 0.700], [0.735, 0.725],
+              [0.700, 0.745], [0.668, 0.735], [0.665, 0.715], [0.688, 0.680]]
   - id: household_accounts
-    polygon: [[0.28, 0.35], [0.46, 0.35], [0.46, 0.55], [0.28, 0.55]]
+    polygon: [[0.512, 0.718], [0.637, 0.728], [0.645, 0.760], [0.618, 0.800], [0.476, 0.785]]
+  # The large black book on the chest of drawers.
   - id: bible
-    polygon: [[0.51, 0.35], [0.69, 0.35], [0.69, 0.55], [0.51, 0.55]]
+    polygon: [[0.656, 0.428], [0.740, 0.428], [0.742, 0.482], [0.658, 0.482]]

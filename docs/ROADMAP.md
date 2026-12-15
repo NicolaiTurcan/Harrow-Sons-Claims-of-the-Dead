@@ -639,7 +639,7 @@ NPC character ~400 · unlocked facts ~600 · RAG ~800 · memory ~300 · last 6 l
 
 | Asset | Count |
 |---|---|
-| Scenes (1344×768 → upscaled to 1920×1080) | Case 0: 2; Case I: 12 (placeholders except the study until stage 4) |
+| Scenes (1344×768 → upscaled to 1920×1080) | Case 0: 2; Case I: 12 (5 done by 15 Dec; the rest are placeholders) |
 | NPC portraits × emotions (neutral, nervous, angry, sad) | (2 + 6) × 4 = 32 |
 | Interrogation scenes with the NPC at full height | one per NPC (settled in stage 4) |
 | Evidence icons and close-ups | ~20, if a close-up cut from the scene is not good enough |
@@ -1289,7 +1289,7 @@ Out of scope for this task: the LangGraph graph, RAG, the intent classifier, NPC
 |---|---|---|
 | [M] | Main menu, casebook, game screen in two modes (investigation with the evidence pop-up "Keep / Put back"; interrogation with the dialogue box at the bottom and a portrait card with emotions; see 7.2), notebook, presenting evidence, accusation screen | ⬜ |
 | [M] | Pause menu, save and load, settings, full screen, voice input | ⬜ |
-| [M] | All assets generated with `gen_assets.py`; hotspots marked up | ⬜ |
+| [M] | All assets generated with `gen_assets.py`; hotspots marked up | 🔶 started early: 5 of 12 Greyhallow scenes in the game with real hotspots (study; dining room, guest corridor, housekeeper's room, boudoir approved 15 Dec), made with ChatGPT image generation and recorded in `art/manifest.yaml` and `CREDITS.md`; doctor's room waits for one edit, boathouse not made yet |
 | [M] | Drafts of the eval datasets (from stage 5): attacks (from ~20 to ~100), legitimate questions, lore QA, language, the rest of the intents. Written while ComfyUI generates art | ⬜ |
 | [M] | `tools/translate_case.py` and draft German texts for both cases (from stage 5) | ⬜ |
 | [S] | Sound (storm, paper, footsteps), highlight animations | ⬜ |

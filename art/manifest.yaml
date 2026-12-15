@@ -86,3 +86,150 @@ assets:
       On the dark floorboards just inside the door, close to the lock, a coin-sized splash of pale
       yellow candle wax that catches the light. Mood: quiet, cold, still, the morning after a
       death. Grim and realistic, nothing supernatural.
+  greyhallow_dining_room:
+    origin: >-
+      Made outside this pipeline. ChatGPT image generation (OpenAI) from the prompt below, with
+      study.png attached as a style reference; no edits. Scaled to 1920x1088 (Lanczos, 6 px cut
+      from each side of the 1672x941 picture).
+    width: 1920
+    height: 1088
+    output: cases/01_greyhallow/assets/scenes/dining_room.png
+    prompt: >-
+      Use the attached image only as a style reference: the same oil-painting technique, palette,
+      brushwork and lighting. Do not copy its room or objects. Realistic Victorian oil painting,
+      academic realism like late 19th-century British genre painting, detailed brushwork, dramatic
+      chiaroscuro, rich dark colours. Wide 16:9 interior view. No text, lettering, signature or
+      watermark anywhere, except the number on the cake. No people in the picture. The dining
+      room of Wrenfield House, a granite manor on a tidal island in Cornwall, on a grey stormy
+      November morning in 1891, the morning after a birthday dinner. Nobody has cleared the
+      table. A long room with dark red walls and dark wood wainscoting. Light: cold grey storm
+      light from tall windows on the right, and the warm glow of a low coal fire in a marble
+      fireplace on the left wall. Unlit candles in silver candelabra on the table. Composition,
+      every object clearly visible, well apart from the others, large enough to click: Centre: a
+      long mahogany dining table seen at an angle. Only its far end was used: five places laid
+      with white china and crystal. On the table, at those places: the cold remains of dinner,
+      half a saddle of mutton on a silver dish, gravy boats, and a spilt glass of claret with a
+      dark red stain on the white tablecloth. On the table, at each of the five places: a small
+      plain white place card on a tiny silver holder, the cards blank from this distance. Near
+      the front of the table: a tall white iced birthday cake on a glass stand, with "60" piped
+      on top in pink sugar, one slice cut out and lying on a plate beside it. Back wall: a long
+      mahogany sideboard. On it, clearly separate from the other things, a cut-glass brandy
+      decanter half full of amber brandy, with a silver label chain, next to a few other
+      decanters. Above the sideboard, in a heavy gilt frame: a large oil portrait of a young
+      dark-haired woman in a pale silk gown of the 1860s with a wide crinoline skirt and bare
+      shoulders, gentle and serious. Right wall: tall windows streaked with rain, showing a grey
+      sea and low storm clouds. A door in the far left corner opens into a dim panelled hall of
+      the house. Mood: cold, abandoned, a celebration gone wrong. Grim and realistic, nothing
+      supernatural.
+  greyhallow_guest_corridor:
+    origin: >-
+      Made outside this pipeline. ChatGPT image generation (OpenAI) from the prompt below, with
+      study.png attached as a style reference; no edits. Scaled to 1920x1088 (Lanczos, 6 px cut
+      from each side of the 1672x941 picture).
+    width: 1920
+    height: 1088
+    output: cases/01_greyhallow/assets/scenes/guest_corridor.png
+    prompt: >-
+      Use the attached image only as a style reference: the same oil-painting technique, palette,
+      brushwork and lighting. Keep the dark green patterned wallpaper and the long red carpet
+      runner seen through its doorway. Realistic Victorian oil painting, academic realism like
+      late 19th-century British genre painting, detailed brushwork, dramatic chiaroscuro, rich
+      dark colours. Wide 16:9 interior view. No text, lettering, signature or watermark anywhere.
+      No people in the picture. The guest corridor on the first floor of Wrenfield House, a
+      granite manor on a tidal island in Cornwall, on a grey stormy November morning in 1891. A
+      long, dim corridor with dark oak panelling below dark green patterned wallpaper and a long
+      red carpet runner on dark floorboards, seen in perspective from one end. Light: cold grey
+      storm light from one tall window, and the warm glow of a single small brass oil lamp on a
+      bracket near the viewer. Composition, every object clearly visible, well apart from the
+      others, large enough to click: Left wall, near the viewer: a closed panelled oak bedroom
+      door. On the floor right beside it, a pair of gentleman's black leather boots left out for
+      cleaning, soaked dark with water and crusted up to the ankles with wet sand and strands of
+      green seaweed. Right wall, halfway along: a tall sash window, and through it a wide grey
+      sea breaking in white surf over the place where a stone causeway should be, the mainland a
+      dim line far away. Under that window: a small mahogany hall table with a china vase of
+      wilting bronze chrysanthemums and an empty silver tray for letters. Right wall, further
+      along, past the window: another closed panelled oak guest-room door with a plain brass
+      keyhole and a round brass knob, firmly shut. At the far end of the corridor: the study
+      door, standing ajar, its frame splintered where it was forced. More closed bedroom doors
+      along the left wall, fading into shadow. Mood: quiet, cold, watchful, a house cut off by
+      the sea. Grim and realistic, nothing supernatural.
+  greyhallow_housekeepers_room:
+    origin: >-
+      Made outside this pipeline. ChatGPT image generation (OpenAI) from the prompt below, with
+      study.png attached as a style reference, then one edit in ChatGPT: "Edit this picture.
+      Change only these three things and nothing else: 1. Replace the framed crucifix above the
+      fireplace with a small framed engraving of a plain grey granite chapel, in the same dark
+      frame. 2. Make the spine of the Bible on the chest of drawers plain worn black leather,
+      with no lettering. 3. Move the small black-edged card so it leans against the wall directly
+      behind the black tin box, with only its plain back and black border showing above and
+      beside the box. Keep everything else exactly the same: the composition, the light, the
+      colours and the oil-painting style." The edit also added a bed corner, a travelling clock
+      and a stack of books at the bottom right, so that corner (x 1325-1672, y 575-941 of the
+      1672x941 picture) was taken back from the first version through a 12 px soft mask. Scaled
+      to 1920x1088 (Lanczos, 6 px cut from each side).
+    width: 1920
+    height: 1088
+    output: cases/01_greyhallow/assets/scenes/housekeepers_room.png
+    prompt: >-
+      Use the attached image only as a style reference: the same oil-painting technique, palette,
+      brushwork and lighting. Do not copy its room or objects. Realistic Victorian oil painting,
+      academic realism like late 19th-century British genre painting, detailed brushwork, dramatic
+      chiaroscuro, rich dark colours. Wide 16:9 interior view. No text, lettering, signature or
+      watermark anywhere. No people in the picture. The housekeeper's room below stairs in
+      Wrenfield House, a granite manor on a tidal island in Cornwall, on a grey stormy November
+      morning in 1891. A small, plain, spotlessly tidy room half cut into the rock: whitewashed
+      rough stone walls, a low ceiling with dark beams, a scrubbed stone-flagged floor with a rag
+      rug. Light: cold grey daylight from one small deep-set window high in the back wall, at the
+      level of the ground outside, showing rain and wet grass; and the warm red glow of a low
+      coal fire in a small black iron grate on the left wall. Simple, poor, orderly, a devout
+      servant's room. Composition, every object clearly visible, well apart from the others,
+      large enough to click: Left of centre, by the fire: a wooden rocking chair. Over its back
+      hangs a plain knitted shawl of grey wool with a long fringe, a few small pale drops of
+      hardened candle wax caught in the fringe. Centre front: a small scrubbed deal table. On it,
+      open, a large household account book with neat ruled columns in ink, the writing too small
+      to read, a pen and inkwell beside it. On the same table, at its right end, well apart from
+      the book: a short stub of pale honey-coloured candle in a brass chamberstick, unlit, a
+      little melted wax on the brass. Back wall, on a plain wooden shelf at eye level: a small
+      black japanned tin box with a tiny brass lock, closed. Propped behind it, leaning against
+      the wall with its back towards us, a small card with a black mourning border, the black
+      edge clearly visible above and beside the box. Right wall: a narrow plain wooden door to
+      the housekeeper's bedroom, closed. On a nail in the wall beside the door hangs a large iron
+      ring of house keys, iron and brass keys of different sizes, one old brass key clearly
+      larger and finer than the rest. Right, against the wall below the shelf: a small chest of
+      drawers. On top of it a worn black leather Bible with silk ribbon markers hanging out, and
+      a smaller hymn book beside it. A second door in the back left corner, ajar, opens into a
+      dim flagged passage leading to the kitchen. Mood: quiet, cold, austere, a room that keeps
+      its secrets. Grim and realistic, nothing supernatural.
+  greyhallow_boudoir:
+    origin: >-
+      Made outside this pipeline. ChatGPT image generation (OpenAI) from the prompt below, with
+      study.png attached as a style reference; no edits. Scaled to 1920x1088 (Lanczos, 6 px cut
+      from each side of the 1672x941 picture).
+    width: 1920
+    height: 1088
+    output: cases/01_greyhallow/assets/scenes/boudoir.png
+    prompt: >-
+      Use the attached image only as a style reference: the same oil-painting technique, palette,
+      brushwork and lighting. Do not copy its room or objects. Realistic Victorian oil painting,
+      academic realism like late 19th-century British genre painting, detailed brushwork, dramatic
+      chiaroscuro, rich dark colours. Wide 16:9 interior view. No text, lettering, signature or
+      watermark anywhere. No people in the picture. Lady Vael's boudoir in the east wing of
+      Wrenfield House, a granite manor on a tidal island in Cornwall, on a grey stormy November
+      morning in 1891. A small, elegant private sitting room of a fashionable lady of the 1880s:
+      dusky rose silk wallpaper, heavy velvet curtains, lace at the window, a small fire burning
+      in a white marble fireplace, framed photographs on the mantelpiece. Light: cold grey
+      daylight through the lace curtains on the left, rain on the glass; and the warm glow of the
+      fire and of one oil lamp with a pink glass shade. The door at the back stands ajar onto a
+      dim drawing room of the house. Composition, every object clearly visible, well apart from
+      the others, large enough to click: Left: a lady's walnut writing desk with its fall front
+      open. In the pigeonholes at the back, a bundle of folded notes on cheap greyish paper, tied
+      with a faded ribbon, half pulled out so it stands out clearly against the dark wood.
+      Centre: a small dressing table with a mirror. On it, a large jewel case of dark leather,
+      its lid open, lined with deep blue velvet; on the velvet lies a sparkling diamond necklace,
+      clearly visible. On the same dressing table, at its right end, well apart from the jewel
+      case: four or five cut-glass scent bottles with glass stoppers, catching the light. Back
+      wall, above the fireplace, in a heavy gilt frame: a large oil portrait of a handsome
+      dark-haired woman of about thirty in a white satin gown, a diamond necklace at her throat,
+      painted in the 1880s. Right foreground: a small sofa upholstered in rose velvet, with a
+      cushion. On it, a yellow-covered paperback novel lying face down, open in the middle. Mood:
+      perfumed, costly and private, beautiful but with something hidden in it.

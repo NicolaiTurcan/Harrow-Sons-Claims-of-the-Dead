@@ -1,17 +1,22 @@
 # The dining room, where the birthday dinner was held. Shared: no search risk.
-# The picture is a plain placeholder until the art is made (stage 4); the polygons are
-# placeholders too, to be redrawn on the real picture.
+# Hotspot polygons are fractions of the image size (0..1), so they survive any resizing.
 image: ../assets/scenes/dining_room.png
 hotspots:
+  # The decanter with a silver label on the sideboard, below Eleanor's portrait.
   - id: brandy_decanter
-    polygon: [[0.05, 0.10], [0.23, 0.10], [0.23, 0.30], [0.05, 0.30]]
+    polygon: [[0.408, 0.385], [0.426, 0.385], [0.428, 0.430], [0.437, 0.455], [0.437, 0.510],
+              [0.400, 0.510], [0.400, 0.455], [0.406, 0.430]]
     on_examine:
       - set_flag: decanter_clean
+  # The card at the nearest place on the right of the table.
   - id: place_cards
-    polygon: [[0.28, 0.10], [0.46, 0.10], [0.46, 0.30], [0.28, 0.30]]
+    polygon: [[0.725, 0.680], [0.756, 0.680], [0.758, 0.726], [0.727, 0.729]]
   - id: dinner_remains
-    polygon: [[0.51, 0.10], [0.69, 0.10], [0.69, 0.30], [0.51, 0.30]]
+    polygon: [[0.495, 0.695], [0.560, 0.675], [0.650, 0.680], [0.685, 0.710], [0.675, 0.750],
+              [0.600, 0.765], [0.510, 0.755], [0.490, 0.725]]
   - id: birthday_cake
-    polygon: [[0.74, 0.10], [0.92, 0.10], [0.92, 0.30], [0.74, 0.30]]
+    polygon: [[0.330, 0.625], [0.360, 0.605], [0.420, 0.605], [0.450, 0.625], [0.455, 0.745],
+              [0.468, 0.760], [0.460, 0.790], [0.420, 0.800], [0.428, 0.860], [0.358, 0.860],
+              [0.375, 0.800], [0.320, 0.785], [0.313, 0.760], [0.327, 0.745]]
   - id: eleanor_portrait
-    polygon: [[0.05, 0.35], [0.23, 0.35], [0.23, 0.55], [0.05, 0.55]]
+    polygon: [[0.382, 0.000], [0.560, 0.000], [0.560, 0.395], [0.382, 0.395]]
