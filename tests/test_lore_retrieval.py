@@ -4,6 +4,7 @@ import math
 import re
 import zlib
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 import httpx2
@@ -11,10 +12,15 @@ import pytest
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 
+from harrow.agents.memory import Said
+from harrow.agents.npc_prompt import NpcTurn, Spoken
+from harrow.agents.npc_worker import WorkerState, npc_worker
+from harrow.agents.turn import LoreReport, TurnContext, action_json, as_json
+from harrow.engine.actions import Line, Talk
 from harrow.engine.cases.loader import load_case
 from harrow.engine.cases.schema import Case
 from harrow.evals import LoreQuestion, QuestionKind, read_lore_questions
-from harrow.knowledge.chunks import lore_chunks, visible_to
+from harrow.knowledge.chunks import Chunk, lore_chunks, visible_to
 from harrow.knowledge.index import Hit, LoreIndex, build_index, chroma_client
 from harrow.knowledge.retrieval import (
     LORE_TOKENS,
@@ -187,6 +193,7 @@ def copy_with(source: Path, target: Path, old: str, new: str) -> Path:
 
 
 # ---------------------------------------------------------------- routing and critique
+# The npc_worker subgraph runs the steps of the search as its nodes.
 
 
 class Rewriter:
@@ -199,40 +206,94 @@ class Rewriter:
         return self.query
 
 
+class Voice:
+    """Stands in for the model: keeps the lore each line gets."""
+
+    def __init__(self) -> None:
+        self.lore: list[list[Chunk]] = []
+
+    async def __call__(self, turn: NpcTurn, lore: Sequence[Chunk]) -> Spoken:
+        self.lore.append(list(lore))
+        return Spoken(text="Indeed, sir.", emotion="neutral")
+
+
+@dataclass
+class Worked:
+    """What the worker did for one line: its nodes in order and the lore report."""
+
+    nodes: list[str]
+    lore: LoreReport
+    voice: Voice
+
+
+async def work(
+    search: LoreSearch, words: str, topic: str | None = None, said: Sequence[Said] = ()
+) -> Worked:
+    case = case_at(MANOR)
+    state = as_json(case.first_state())
+    voice = Voice()
+    start = WorkerState(
+        action=action_json(Talk(talk=Line(npc="hobbs", topic=topic))),
+        words=words,
+        before=state,
+        state=state,
+        memory={"hobbs": {"lines": list(said), "summary": "", "summarized": 0}},
+        reply=None,
+        refused=None,
+    )
+    nodes: list[str] = []
+    reply = None
+    context = TurnContext(case, speak=voice, lore=search)
+    async for update in npc_worker().astream(start, context=context, stream_mode="updates"):
+        for node, written in update.items():
+            nodes.append(node)
+            reply = (written or {}).get("reply", reply)
+    assert reply is not None
+    assert reply["lore"] is not None
+    return Worked(nodes, reply["lore"], voice)
+
+
+RULES = ["apply_rules", "route_retrieval"]
+SEARCH = ["retrieve", "critique"]
+
+
 @pytest.mark.parametrize("words", ["Good morning, sir.", "Thank you.", "Danke schön!", "Yes."])
 async def test_small_talk_goes_direct_without_a_search(words: str) -> None:
     embed = FakeEmbedder()
     search = LoreSearch(await manor_index(embed), Rewriter(PANTRY))
     embed.texts.clear()
 
-    lore = await search.find("hobbs", words)
+    worked = await work(search, words)
 
-    assert (lore.route, lore.hits, embed.texts) == ("direct", (), [])
+    assert worked.nodes == [*RULES, "generate_reply"]
+    assert (worked.lore["route"], worked.lore["used"], embed.texts) == ("direct", [], [])
 
 
 async def test_a_strong_hit_is_used_without_asking_the_model() -> None:
     rewrite = Rewriter("unused")
     search = LoreSearch(await manor_index(), rewrite, threshold=0.9)
 
-    lore = await search.find("hobbs", PANTRY)
+    worked = await work(search, PANTRY)
 
-    assert lore.route == "retrieve"
-    assert lore.hits[0].chunk.section == "The pantry"
+    assert worked.nodes == [*RULES, *SEARCH, "generate_reply"]
+    assert worked.lore["route"] == "retrieve"
+    assert worked.lore["used"][0]["section"] == "The pantry"
+    assert worked.voice.lore[0][0].section == "The pantry"
     assert rewrite.calls == []
 
 
 async def test_a_weak_hit_makes_the_model_rewrite_the_query_once() -> None:
     rewrite = Rewriter(PANTRY)
     search = LoreSearch(await manor_index(), rewrite, threshold=0.9)
+    said = [Said(speaker="Mr Graves", text="The keys?")]
 
-    lore = await search.find(
-        "hobbs", "And where are they kept?", about="keys", recent=["Graves: The keys?"]
-    )
+    worked = await work(search, "And where are they kept?", topic="the_night", said=said)
 
-    assert lore.route == "iterative"
-    assert lore.queries == ("And where are they kept? (keys)", PANTRY)
-    assert rewrite.calls == [("And where are they kept? (keys)", ["Graves: The keys?"])]
-    assert lore.hits[0].chunk.section == "The pantry"
+    assert worked.nodes == [*RULES, *SEARCH, "rewrite_query", *SEARCH, "generate_reply"]
+    assert worked.lore["route"] == "iterative"
+    assert worked.lore["queries"] == ["And where are they kept? (the night)", PANTRY]
+    assert rewrite.calls == [("And where are they kept? (the night)", ["Mr Graves: The keys?"])]
+    assert worked.lore["used"][0]["section"] == "The pantry"
 
 
 async def test_still_weak_after_two_searches_means_no_lore() -> None:
@@ -241,21 +302,24 @@ async def test_still_weak_after_two_searches_means_no_lore() -> None:
     search = LoreSearch(await manor_index(embed), rewrite, threshold=0.9)
     embed.texts.clear()
 
-    lore = await search.find("hobbs", "What did the vicar preach on Sunday?")
+    worked = await work(search, "What did the vicar preach on Sunday?")
 
-    assert (lore.route, lore.hits) == ("iterative", ())
-    assert lore.best is not None
-    assert lore.best < 0.9
-    assert len(embed.texts) == 2  # two searches, no more
+    assert worked.nodes.count("retrieve") == 2  # two searches, no more
+    assert (worked.lore["route"], worked.lore["used"]) == ("iterative", [])
+    assert worked.lore["best"] is not None
+    assert worked.lore["best"] < 0.9
+    assert len(embed.texts) == 2
     assert len(rewrite.calls) == 1
+    assert worked.voice.lore == [[]]
 
 
 async def test_a_failed_rewrite_ends_the_search() -> None:
     search = LoreSearch(await manor_index(), Rewriter(None), threshold=0.9)
 
-    lore = await search.find("hobbs", "What did the vicar preach on Sunday?")
+    worked = await work(search, "What did the vicar preach on Sunday?")
 
-    assert (lore.route, lore.hits) == ("retrieve", ())
+    assert worked.nodes == [*RULES, *SEARCH, "rewrite_query", "generate_reply"]
+    assert (worked.lore["route"], worked.lore["used"]) == ("retrieve", [])
 
 
 def test_lore_stays_within_its_token_budget() -> None:
@@ -274,13 +338,16 @@ async def test_without_the_embedding_model_an_npc_gets_no_lore_and_a_warning(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     embed = FakeEmbedder()
-    search = LoreSearch(await manor_index(embed), Rewriter(PANTRY))
+    rewrite = Rewriter(PANTRY)
+    search = LoreSearch(await manor_index(embed), rewrite)
     embed.down = True  # the server went away after the start
 
     with caplog.at_level(logging.WARNING):
-        lore = await search.find("hobbs", "Where are the keys kept?")
+        worked = await work(search, "Where are the keys kept?")
 
-    assert lore.hits == ()
+    assert worked.lore["used"] == []
+    assert worked.voice.lore == [[]]
+    assert rewrite.calls == []  # no second search either
     assert "No model server is running." in caplog.text
 
 

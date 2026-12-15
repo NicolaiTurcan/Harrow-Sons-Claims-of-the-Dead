@@ -7,13 +7,13 @@
 
 A hit is good enough when its score reaches the threshold, which is calibrated on the eval set
 `evals/datasets/retrieval.jsonl`. When neither search finds one, the NPC gets no lore and says,
-in character, that they cannot help.
+in character, that they cannot help. The `npc_worker` of the turn graph runs these steps as its
+nodes, so a trace shows which route a line took.
 """
 
 import logging
 import re
 from collections.abc import Awaitable, Callable, Iterable, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
@@ -51,25 +51,19 @@ SMALL_TALK = frozenset(
 log = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
-class Lore:
-    """What the search found for one line."""
-
-    route: Route
-    hits: tuple[Hit, ...] = ()
-    """Good enough for the prompt, best first; empty when nothing was."""
-    queries: tuple[str, ...] = ()
-    best: float | None = None
-    """Score of the best hit of the last search, good enough or not."""
-
-
 def is_small_talk(words: str) -> bool:
-    tokens = re.findall(r"[\w']+", words.casefold())
-    return all(token in SMALL_TALK for token in tokens)
+    return all(token in SMALL_TALK for token in re.findall(r"[\w']+", words.casefold()))
+
+
+def query_for(words: str, about: str = "") -> str:
+    """The first search query: the player's words and what they are about, a topic or a
+    piece of evidence, which the words alone often leave out."""
+    return f"{words} ({about})" if about else words
 
 
 class LoreSearch:
-    """Finds the lore an NPC draws on for one line of the player."""
+    """The lore of one case, its threshold and the model that rewrites a query that found
+    nothing. The turn graph runs the steps: route, search, critique, rewrite, search again."""
 
     def __init__(
         self, index: LoreIndex, rewrite: Rewrite | None = None, threshold: float = THRESHOLD
@@ -78,36 +72,17 @@ class LoreSearch:
         self.rewrite = rewrite
         self.threshold = threshold
 
-    async def find(
-        self, npc_id: Id, words: str, about: str = "", recent: Sequence[str] = ()
-    ) -> Lore:
-        """Lore for the player's `words`, `about` a topic or a piece of evidence, after the
-        `recent` lines of the conversation. Without the embedding model: no lore, a warning."""
-        if is_small_talk(words):
-            return Lore("direct")
-        query = f"{words} ({about})" if about else words
-        try:
-            hits = await self.index.search(query, npc_id, MAX_CHUNKS)
-            if self.good(hits) or self.rewrite is None:
-                return self.lore("retrieve", hits, (query,))
-            better = await self.rewrite(query, recent)
-            if better is None:
-                return self.lore("retrieve", hits, (query,))
-            return self.lore(
-                "iterative", await self.index.search(better, npc_id, MAX_CHUNKS), (query, better)
-            )
-        except LLMUnavailableError as exc:
-            log.warning("No lore for %s: %s", npc_id, exc)
-            return Lore("retrieve", queries=(query,))
+    async def search(self, query: str, npc_id: Id) -> list[Hit]:
+        """The best chunks `npc_id` may know, best first; `LLMUnavailableError` without the
+        embedding model."""
+        return await self.index.search(query, npc_id, MAX_CHUNKS)
 
     def good(self, hits: Sequence[Hit]) -> bool:
         return bool(hits) and hits[0].score >= self.threshold
 
-    def lore(self, route: Route, hits: Sequence[Hit], queries: tuple[str, ...]) -> Lore:
-        best = hits[0].score if hits else None
-        return Lore(
-            route, within_budget(hit for hit in hits if hit.score >= self.threshold), queries, best
-        )
+    def chosen(self, hits: Iterable[Hit]) -> tuple[Hit, ...]:
+        """The hits good enough for the prompt, best first, within the token budget."""
+        return within_budget(hit for hit in hits if hit.score >= self.threshold)
 
 
 def within_budget(hits: Iterable[Hit]) -> tuple[Hit, ...]:

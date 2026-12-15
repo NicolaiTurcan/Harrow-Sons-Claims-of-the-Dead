@@ -2,12 +2,14 @@
 
 The engine has already played the turn. The prompt carries the NPC's persona, the lore found
 for the line, the facts this NPC has told so far, the facts the engine reveals on this turn and
-the last lines of the conversation. A locked fact never reaches it, so the model cannot give one
-away; lore holds no secrets, which `validate-case` checks.
+what the NPC remembers of the conversation: a summary of earlier talks and the last lines. A
+locked fact never reaches it, so the model cannot give one away; lore holds no secrets, which
+`validate-case` checks.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from harrow.agents.reply_checks import LANGUAGE_NAMES, sentence_limit
 from harrow.engine.cases.schema import CANONICAL_LANGUAGE, Case, Fact
@@ -21,6 +23,8 @@ HISTORY_LINES = 6
 TRUSTING = 70
 WARY = 40
 CORNERED = 60
+
+type Emotion = Literal["neutral", "nervous", "angry", "sad"]
 
 
 @dataclass(frozen=True)
@@ -47,6 +51,20 @@ class NpcTurn:
     history: Sequence[Exchange] = ()
     topic: Id | None = None
     """What the line is about, as the engine took it."""
+    summary: str = ""
+    """What the NPC remembers of earlier talks with Graves, older than `history`."""
+
+
+@dataclass(frozen=True)
+class Spoken:
+    """What the player sees for the NPC's line."""
+
+    text: str
+    emotion: Emotion
+    notes: tuple[str, ...] = ()
+    """Notebook entries for the facts of this turn, shown only when the model failed."""
+    failure: str | None = None
+    """Why the fixed line was used instead of the model's, for the log."""
 
 
 @dataclass(frozen=True)
@@ -216,11 +234,15 @@ def mood(turn: NpcTurn) -> str:
 
 
 def conversation(turn: NpcTurn) -> str:
-    lines = turn.history[-HISTORY_LINES:]
-    if not lines:
-        return ""
-    said = "\n".join(f"{line.speaker}: {line.text}" for line in lines)
-    return f"The conversation so far:\n{said}"
+    """The summary and the last lines. They stay out of `known`: a guess the player made aloud
+    does not license the NPC to say a secret."""
+    parts: list[str] = []
+    if turn.summary:
+        parts.append(f"What you remember of your earlier talks with him:\n{turn.summary}")
+    if lines := turn.history[-HISTORY_LINES:]:
+        said = "\n".join(f"{line.speaker}: {line.text}" for line in lines)
+        parts.append(f"The conversation so far:\n{said}")
+    return "\n\n".join(parts)
 
 
 def rules(language: str, max_sentences: int) -> str:

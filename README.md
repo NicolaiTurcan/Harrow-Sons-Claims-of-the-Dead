@@ -31,11 +31,14 @@ spoiler-safe.
 - **Free conversation in the console:** the NPCs answer the player's own words through the
   local model, checked before they are shown, and draw on the case's lore, found by meaning
   (Qwen3-Embedding, Chroma) and filtered so that no NPC learns another's private background.
+- **The turn graph (LangGraph):** every turn of the console runs through it: the engine's
+  rules, the lore search as separate steps, the NPC's reply, a pause for a deal or the
+  accusation, and an NPC memory written by the model when Graves leaves them. The game is saved
+  after every turn in SQLite, with three save slots per case and `--continue`.
 - **First eval data:** 20 adversarial questions, 200 labelled intent phrases and 49 lore
   questions with the sections that answer them.
 
-Coming next: the turn graph in LangGraph, the intent classifier, telemetry, then the real game
-screens and art.
+Coming next: the intent classifier, telemetry, then the real game screens and art.
 
 ## Requirements
 
@@ -58,8 +61,15 @@ the scene, trust, pressure and the notebook, then a numbered list of what can be
 7 press         action 7, a line of dialogue, with another tactic: persuade, press or rude
 move: pantry    any action written as in a golden path
 save <file>     write the seed and the actions so far: the start of a golden path
+slots           list the save slots of the case
+slot save 2     save the game to slot 2 (of 3)
+slot load 2     go on from slot 2
 quit            stop
 ```
+
+A deal waits for `accept` or `decline` before anything else, and the accusation for `confirm`
+or `back`. The game is saved after every turn in your data folder (`--saves` picks another
+file); `--continue` goes on with the game of the case played last.
 
 With `--llm` the NPCs answer in their own words through the local model (Ollama, see below):
 after a line of dialogue or a piece of evidence shown, type what Graves says. Each reply is
@@ -69,7 +79,8 @@ back to the model, at most twice.
 Before the reply, the console searches the case's lore for the line and shows what it found
 (`[lore retrieve ...]`): small talk needs no search, and when the best section is weak the model
 rewrites the query once. The lore needs the embedding model as well; without it the NPCs still
-talk, without lore, and a warning says why.
+talk, without lore, and a warning says why. When Graves leaves an NPC, the model sums up their
+talk in a few sentences, and the NPC remembers it the next time.
 
 ```bash
 ollama pull qwen3.5:9b && ollama pull qwen3-embedding:0.6b    # once

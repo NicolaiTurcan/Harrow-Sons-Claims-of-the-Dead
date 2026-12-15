@@ -1,18 +1,23 @@
+import asyncio
+from collections.abc import Sequence
 from io import StringIO
 from pathlib import Path
 
 import pytest
 import yaml
 
-from harrow.agents.npc_prompt import NpcTurn
-from harrow.agents.npc_voice import Spoken
+from harrow.agents.npc_prompt import NpcTurn, Spoken
+from harrow.agents.turn import Speak, TurnContext
 from harrow.engine.actions import Accusation, Accuse, Action, Examine, Line, Move, Talk, act
 from harrow.engine.cases.loader import load_case
 from harrow.engine.cases.schema import Case
 from harrow.engine.choices import choices
 from harrow.engine.playthroughs import Playthrough, replay
 from harrow.engine.state import CaseState
+from harrow.game import Games
+from harrow.knowledge.chunks import Chunk
 from harrow.play_text import play_text
+from harrow.saves import Saves, open_saves
 
 MANOR = Path(__file__).parent / "cases" / "manor"
 JUSTICE = [
@@ -27,6 +32,7 @@ JUSTICE = [
     "take: receipt",
     "accuse: {suspect: widow, motive: poisoned_decanter, means: receipt,"
     " opportunity: butler_testimony}",
+    "confirm",
 ]
 
 
@@ -35,9 +41,37 @@ def manor() -> Case:
     return load_case(MANOR)
 
 
-def console(case: Case, lines: list[str], seed: int = 0) -> tuple[CaseState, str]:
+def console(
+    case: Case,
+    lines: list[str],
+    seed: int = 0,
+    speak: Speak | None = None,
+    language: str = "en",
+) -> tuple[CaseState, str]:
+    """Play `lines` in the console with the saves in memory; the last state and the output."""
+
+    async def play() -> tuple[CaseState, str]:
+        async with open_saves(":memory:") as saves:
+            return await sessions(case, saves, [lines], seed, speak, language)
+
+    return asyncio.run(play())
+
+
+async def sessions(
+    case: Case,
+    saves: Saves,
+    runs: list[list[str]],
+    seed: int = 0,
+    speak: Speak | None = None,
+    language: str = "en",
+) -> tuple[CaseState, str]:
+    """Several runs of the console on the same saves, each after the first with --continue."""
+    games = Games(TurnContext(case, language, speak=speak), saves)
     out = StringIO()
-    state = play_text(case, seed, StringIO("\n".join(lines) + "\n"), out)
+    state = case.first_state(seed)
+    for number, lines in enumerate(runs):
+        given = StringIO("\n".join(lines) + "\n")
+        state = await play_text(games, given, out, seed, resume=number > 0)
     return state, out.getvalue()
 
 
@@ -110,7 +144,7 @@ def test_the_menu_leaves_out_what_the_engine_refuses(manor: Case) -> None:
 
 
 def test_nothing_can_be_done_once_the_case_is_over(manor: Case) -> None:
-    state, out = console(manor, ["accuse: {suspect: suicide}", "1"])
+    state, out = console(manor, ["accuse: {suspect: suicide}", "confirm", "1"])
 
     assert choices(manor, state) == []
     assert "! nothing can be done now" in out
@@ -122,7 +156,7 @@ class Listener:
     def __init__(self) -> None:
         self.turns: list[NpcTurn] = []
 
-    def __call__(self, turn: NpcTurn) -> Spoken:
+    async def __call__(self, turn: NpcTurn, lore: Sequence[Chunk]) -> Spoken:
         self.turns.append(turn)
         return Spoken(text=f"An answer to: {turn.words}", emotion="nervous")
 
@@ -136,10 +170,9 @@ def test_with_the_model_a_line_asks_for_graves_words_and_prints_the_reply(manor:
         "And then?",
     ]
 
-    out = StringIO()
-    play_text(manor, 0, StringIO("\n".join(lines) + "\n"), out, speak=listener, language="de")
+    _, out = console(manor, lines, speak=listener, language="de")
 
-    assert 'Hobbs (nervous): "An answer to: Where were you at ten?"' in out.getvalue()
+    assert 'Hobbs (nervous): "An answer to: Where were you at ten?"' in out
     first, second = listener.turns
     assert (first.npc_id, first.language) == ("hobbs", "de")
     assert "served_brandy" in first.after.revealed - first.before.revealed
@@ -153,20 +186,85 @@ def test_a_rude_line_or_no_words_never_reach_the_model(manor: Case) -> None:
     listener = Listener()
     lines = ["talk: {npc: hobbs, tactic: rude}", "talk: {npc: hobbs}", ""]
 
-    out = StringIO()
-    play_text(manor, 0, StringIO("\n".join(lines) + "\n"), out, speak=listener)
+    _, out = console(manor, lines, speak=listener)
 
     assert listener.turns == []
-    assert "I'm sure I don't follow you, sir." in out.getvalue()  # Hobbs's rebuff
+    assert "I'm sure I don't follow you, sir." in out  # Hobbs's rebuff
 
 
 def test_the_fixed_line_shows_graves_notes_and_why(manor: Case) -> None:
-    def failing(turn: NpcTurn) -> Spoken:
+    async def failing(turn: NpcTurn, lore: Sequence[Chunk]) -> Spoken:
         return Spoken(text="Forgive me.", emotion="neutral", notes=("Hobbs: ten.",), failure="x")
 
     lines = ["talk: {npc: hobbs, topic: the_night}", "Where were you?"]
-    out = StringIO()
-    play_text(manor, 0, StringIO("\n".join(lines) + "\n"), out, speak=failing)
+    _, out = console(manor, lines, speak=failing)
 
-    assert "Mr Graves notes: Hobbs: ten." in out.getvalue()
-    assert "[fixed line: x]" in out.getvalue()
+    assert "Mr Graves notes: Hobbs: ten." in out
+    assert "[fixed line: x]" in out
+
+
+# ---------------------------------------------------------------- questions and saves
+
+WIDOW_CONFESSES = [
+    "move: pantry",
+    "examine: key_hook",
+    "move: library",
+    "examine: drawer",
+    "take: receipt",
+    "move: pantry",
+    "present: {evidence: receipt, npc: widow}",
+]
+
+
+def test_a_deal_waits_for_its_answer_before_anything_else(manor: Case) -> None:
+    state, out = console(manor, [*WIDOW_CONFESSES, "move: library", "accept"])
+
+    assert "widow waits for an answer to quiet_settlement" in out
+    assert "! answer accept or decline" in out
+    assert "settlement_accepted" in state.flags
+    assert state.scene == "pantry"
+
+
+def test_an_accusation_can_be_taken_back_or_confirmed(manor: Case) -> None:
+    state, out = console(manor, ["accuse: {suspect: suicide}", "back"])
+
+    assert "Accuse suicide? This closes the case." in out
+    assert "The accusation is held back" in out
+    assert state == manor.first_state()
+
+    state, out = console(manor, ["accuse: {suspect: suicide}", "confirm"])
+
+    suicide = Accuse(accuse=Accusation(suspect="suicide"))
+    assert state == act(manor, manor.first_state(), suicide)
+    assert f"ENDING {manor.ending(state).id}" in out
+
+
+def test_a_slot_brings_back_the_game_and_its_question(manor: Case) -> None:
+    lines = [*WIDOW_CONFESSES, "slot save 2", "decline", "slot load 2", "slots"]
+
+    state, out = console(manor, lines)
+
+    assert "saved to slot 2" in out
+    assert out.count("widow waits for an answer to quiet_settlement") == 2
+    assert "slot 2: saved" in out
+    assert "quiet_settlement" not in state.answered
+
+
+def test_continue_goes_on_with_the_last_game(manor: Case) -> None:
+    async def play() -> tuple[CaseState, str]:
+        async with open_saves(":memory:") as saves:
+            return await sessions(manor, saves, [["move: pantry"], ["examine: key_hook"]])
+
+    state, out = asyncio.run(play())
+
+    assert state.scene == "pantry"
+    assert "key_hook" in state.examined
+    assert "No game to continue" not in out
+
+
+def test_a_golden_path_cannot_be_saved_after_a_load(manor: Case, tmp_path: Path) -> None:
+    lines = ["move: pantry", "slot save 1", "slot load 1", f"save {tmp_path / 'path.yaml'}"]
+
+    _, out = console(manor, lines)
+
+    assert "! a golden path starts at the beginning" in out

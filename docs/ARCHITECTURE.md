@@ -20,16 +20,17 @@ flowchart TB
     subgraph game["Game process (Python 3.14)"]
         ui["Interface: NiceGUI in a pywebview window<br/>prototype now, real screens in stage 4"]
         voice["voice: microphone + whisper.cpp on the CPU"]
-        turns["agents: LangGraph turn graph<br/>stage 3"]
+        turns["agents: LangGraph turn graph"]
         engine["engine: rules, clock, conditions, endings<br/>no LLM, no I/O"]
-        knowledge["knowledge: lore retrieval + NPC memory<br/>stage 3"]
+        knowledge["knowledge: lore retrieval (Chroma)"]
         llm["llm: OpenAI-compatible client"]
         telemetry["telemetry: events, OpenTelemetry spans<br/>stage 3"]
     end
 
     cases[("case folders<br/>YAML, lore, i18n, art")]
     server["Model server: llama-server (release)<br/>or Ollama (development)"]
-    sqlite[("SQLite: checkpoints, events, ledger, memory<br/>stage 3")]
+    sqlite[("SQLite: checkpoints and save slots<br/>(NPC memory is in the checkpoints)")]
+    events[("SQLite: events, ledger<br/>stage 3")]
 
     player --> ui
     player --> voice --> ui
@@ -37,13 +38,13 @@ flowchart TB
     turns --> engine
     turns --> knowledge
     turns --> llm --> server
-    turns --> telemetry --> sqlite
+    turns --> telemetry --> events
     turns --> sqlite
     cases --> engine
     cases --> knowledge
 
     classDef planned stroke-dasharray: 5 5
-    class turns,knowledge,telemetry,sqlite planned
+    class telemetry,events planned
 ```
 
 | Package | What it does | Status |
@@ -53,9 +54,12 @@ flowchart TB
 | `harrow.llama_server` | Starts the bundled `llama-server` on a free local port with a random key, stops it on exit | done (stage 1) |
 | `harrow.voice` | Records the microphone; whisper.cpp turns speech into text, no audio files | done (stage 1) |
 | `harrow.i18n` | `t(key)`: interface and case texts in the current language, English as the fallback | done (stage 1) |
-| `harrow.play_text` | Developer console: play any case to any ending without the LLM | done (stage 2) |
+| `harrow.play_text` | Developer console: play any case to any ending, with or without the LLM, through the turn graph | done (stage 3) |
 | `harrow.prototype` | Stage-1 technical prototype: one scene, voice input, one NPC | done (stage 1) |
-| `agents`, `knowledge`, `telemetry`, `mcp_server` | The turn graph, retrieval, memory, telemetry, game-state tools | stage 3 |
+| `harrow.agents` | The turn graph and its `npc_worker` subgraph, the NPC's prompt, voice and reply checks, NPC memory | done (stage 3) |
+| `harrow.knowledge` | Lore chunks, the Chroma index with the visibility filter, the query rewrite, retrieval metrics | done (stage 3) |
+| `harrow.game`, `harrow.saves` | A game in progress over the graph: turns, questions, save slots, `--continue`, the check of old saves | done (stage 3) |
+| `telemetry`, `mcp_server` | Events and spans for each node, game-state tools | stage 3 |
 
 ## 2. The engine
 
@@ -99,7 +103,7 @@ flowchart LR
     console["hs play-text<br/>developer console"]
     golden["golden paths<br/>playthroughs/*.yaml"]
     fuzzer["fuzzer<br/>validate-case --fuzz N"]
-    turn["turn graph<br/>stage 3"]
+    turn["turn graph"]
     bot["bot player<br/>stage 5"]
     act{{"engine.act"}}
 
@@ -110,7 +114,7 @@ flowchart LR
     bot --> act
 
     classDef planned stroke-dasharray: 5 5
-    class turn,bot planned
+    class bot planned
 ```
 
 ## 3. Cases are data
@@ -159,36 +163,44 @@ The schemas come first; the cross-file, lore and text checks then run together a
 every problem they find at once. Golden paths run only on a case without problems, and the
 fuzzer only after the golden paths pass. Any problem ends the run with exit code 1.
 
-## 4. One turn with the LLM (stage 3)
+## 4. One turn: the LangGraph graph
 
-Planned in [ROADMAP.md](ROADMAP.md), section 8.2. The player's line goes through a LangGraph
-graph; only engine code changes the game state.
+Built in stage 3 (`harrow.agents.graph`). A turn is an engine action and, for a line or evidence
+shown, Graves's own words. Only engine code changes the game state; the model words the reply.
 
 ```mermaid
-sequenceDiagram
-    actor P as Player
-    participant G as guard_input
-    participant C as classify_intent
-    participant E as engine.act
-    participant R as retrieve (lore)
-    participant M as model (Qwen 3.5)
-    participant V as validate_output
-    participant F as finalize
-
-    P->>G: "Where were you at nine last night?"
-    G->>C: clean line (an injection is answered in character and counts as rude)
-    C->>E: talk {npc, topic, tactic}
-    E-->>R: new state + facts unlocked for this NPC
-    R-->>M: lore chunks filtered by visibility
-    M->>V: NPCReply {text, emotion, revealed_fact_ids}
-    V-->>M: retry (up to 2) if a fact is not allowed, wrong language, too long
-    V->>F: checked reply
-    F->>P: the NPC speaks
-    F-->>F: event, checkpoint
+flowchart LR
+    start(["action + words"]) --> dispatch
+    dispatch -->|"move, examine,<br/>take, put back"| scene["scene_worker<br/>engine only"]
+    dispatch -->|"talk, present"| npc["npc_worker<br/>subgraph"]
+    dispatch -->|accuse| accuse["accuse_pause<br/>interrupt: confirm / back"]
+    scene --> remember["remember<br/>NPC summary when<br/>Graves leaves"]
+    npc --> remember
+    accuse --> remember
+    remember --> finalize["finalize<br/>a deal on offer?"]
+    finalize -->|no| done(["checkpoint = autosave"])
+    finalize -->|yes| deal["deal_pause<br/>interrupt: accept / decline"]
+    deal --> remember
 ```
 
-The routing between direct answers, retrieval and iterative retrieval, the critique step and
-the deal interrupt are described in the roadmap.
+The `npc_worker` subgraph runs the lore search as separate steps, so a trace shows the route:
+
+```mermaid
+flowchart LR
+    rules["apply_rules<br/>engine.act"] --> route["route_retrieval"]
+    route -->|small talk| reply["generate_reply<br/>Pydantic AI, checks, retries"]
+    route -->|retrieve| retrieve["retrieve<br/>Chroma, visibility filter"]
+    retrieve --> critique["critique<br/>best score ≥ 0.50?"]
+    critique -->|good| reply
+    critique -->|"weak, first search"| rewrite["rewrite_query<br/>the model, once"]
+    rewrite --> retrieve
+```
+
+The state holds only JSON-like values, so a checkpoint never needs pickle. Each playthrough is a
+thread; its checkpoint after each turn is the autosave, and a save slot points at a checkpoint.
+Loading a slot continues in a new thread, so the slot never changes. NPC memory (the whole
+conversation and a summary per NPC) is part of the state, so it is saved and loaded with the
+game. Before a save is loaded, its ids are checked against the case as it is now.
 
 ## 5. Safety: four independent layers
 

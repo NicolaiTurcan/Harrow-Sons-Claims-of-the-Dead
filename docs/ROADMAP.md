@@ -416,6 +416,11 @@ apply_rules       Python: time, trust and pressure, flags, the list of unlocked 
  → [interrupt]      if offers_deal → wait for the player's decision
 ```
 
+Built 15 Dec (stage 3, task 3) in a smaller form: `dispatch` picks `scene_worker`,
+`npc_worker` or the accusation pause by the kind of action; `guard_input`, `classify_intent`,
+the narrator, the inner voice and `system_worker` come later. `remember` writes the NPC memory
+and `finalize` asks about a deal; see the decisions in stage 3 and `ARCHITECTURE.md`.
+
 Since stage 2 the engine itself decides which fact is revealed (by topic) and the model only
 words it (stage 2, decision 7).
 
@@ -425,7 +430,7 @@ words it (stage 2, decision 7).
   metadata `{case, visibility, file, section}`. One Chroma collection per case. Embeddings come
   from a multilingual model (Qwen3-Embedding 0.6B, decided 15 Dec) through an OpenAI-compatible
   server, so a German question finds English lore. Built 15 Dec as `harrow.knowledge` (stage 3,
-  task 2); the turn graph will call the same functions from its nodes.
+  task 2); since the turn graph (task 3) its `npc_worker` runs the search as nodes.
 - **Hard guarantee:** the `visibility` filter is applied **at retrieval**, so locked facts never
   reach the context at all.
 - **NPC memory** (decided 15 Dec, stage 3 task 3): kept in the graph state, so it is saved and
@@ -1232,7 +1237,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 |---|---|---|
 | [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` (started early, 14 Dec) | ✅ 15 Dec, approved by the author: `harrow.agents` (prompt builder, 5 reply checks, Pydantic AI voice with retries and a fixed-line fallback), `--profile high\|lite`, `play-text --llm` |
 | [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ✅ 15 Dec, approved by the author: `harrow.knowledge` (107 chunks, Qwen3-Embedding 0.6B, Chroma in memory with a disk cache, direct / retrieve / iterative, threshold 0.50), lore in the NPC prompt, `play-text --llm` with Ollama or two `llama-server`s (`--gguf`), `retrieval.jsonl` (49 questions): recall@3 0.90, MRR 0.82, no leaks |
-| [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | 🔶 decisions 15 Dec |
+| [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ✅ 15 Dec, approved by the author: `harrow.agents.graph` (dispatch → scene / npc worker or accusation pause → remember → finalize → deal pause), the `npc_worker` subgraph with the lore search as nodes, NPC memory with a model summary, `harrow.saves` (SQLite checkpoints, 3 slots per case, `--continue`, old saves checked), `play-text` always through the graph; all 12 golden paths give the same state as `act()` |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ⬜ |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ⬜ |
 | [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
@@ -1417,15 +1422,15 @@ it), MCP, the ledger, `secret_guard` / `audit_hook`, the save menu and the accus
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | Every golden path of both cases, played through the graph without a model, gives the same ending and the same final state as `act()` | ⬜ |
-| 2 | Deal: the graph pauses exactly on the turn the deal appears; "Accept" and "Decline" apply their effects; other actions are refused until the answer; saving in the pause and loading asks the same question | ⬜ |
-| 3 | Accusation: "Go back" leaves the state and the clock unchanged; "Confirm" gives the same ending as `act()` | ⬜ |
-| 4 | Slots: save, play on, load: the state, the clock and the NPC memory are as they were at saving; later play does not change the slot; `--continue` resumes from the last turn | ⬜ |
-| 5 | Memory: a summary is written on leaving an NPC; each NPC has their own memory, never seen by another; the prompt has the summary and 6 lines; without a model the game goes on; a secret from the player's words still fails the check | ⬜ |
-| 6 | An old save with an id the case no longer has is refused with a message, not a crash; a text edit does not break it | ⬜ |
-| 7 | `npc_worker` with stubs: direct, retrieve and iterative are separate nodes, at most one second search; all tests offline | ⬜ |
-| 8 | Checked by hand: `play-text --llm` on 9B and 4B, English and German: Croft's deal, the accusation, a slot and `--continue` | ⬜ |
-| 9 | LangGraph and its dependencies checked and in `CREDITS.md`; `langsmith` sends nothing; ruff, pyright and pytest green; the roadmap updated | ⬜ |
+| 1 | Every golden path of both cases, played through the graph without a model, gives the same ending and the same final state as `act()` | ✅ all 12 golden paths of the three cases (manor included): same ending and same final state; about 10 ms a turn |
+| 2 | Deal: the graph pauses exactly on the turn the deal appears; "Accept" and "Decline" apply their effects; other actions are refused until the answer; saving in the pause and loading asks the same question | ✅ tests: the question comes on the turn of the present; accept and decline equal `act()` once; other actions and wrong answers refused; a slot saved in the pause asks the same question after loading |
+| 3 | Accusation: "Go back" leaves the state and the clock unchanged; "Confirm" gives the same ending as `act()` | ✅ tests: "back" leaves the whole state unchanged; "confirm" equals `act()`; a refused accusation asks nothing |
+| 4 | Slots: save, play on, load: the state, the clock and the NPC memory are as they were at saving; later play does not change the slot; `--continue` resumes from the last turn | ✅ tests: state and memory as saved, two loads of one slot give the same game; `--continue` resumes the last turn |
+| 5 | Memory: a summary is written on leaving an NPC; each NPC has their own memory, never seen by another; the prompt has the summary and 6 lines; without a model the game goes on; a secret from the player's words still fails the check | ✅ tests with stubs: summary on leaving, per NPC, summary + 6 lines in the prompt, outside `known`; without a model or with a failed call the lines stay; live: summaries written by 9B and 4B |
+| 6 | An old save with an id the case no longer has is refused with a message, not a crash; a text edit does not break it | ✅ a renamed evidence id: `SaveError` with "no evidence 'receipt'"; a text edit loads fine; every kind of id is checked |
+| 7 | `npc_worker` with stubs: direct, retrieve and iterative are separate nodes, at most one second search; all tests offline | ✅ tests: the node path of direct, retrieve and iterative; two searches at most; the embedding server down stops the search |
+| 8 | Checked by hand: `play-text --llm` on 9B and 4B, English and German: Croft's deal, the accusation, a slot and `--continue` | ✅ 15 Dec, 9B and 4B, en and de: Croft's deal, slot in the pause, `--continue`, accusation back and confirm to `exposure`; found and fixed: piped input read as cp1252 on Windows |
+| 9 | LangGraph and its dependencies checked and in `CREDITS.md`; `langsmith` sends nothing; ruff, pyright and pytest green; the roadmap updated | ✅ 20 new packages (MIT, Apache-2.0, BSD; `meteorjson` partly MPL-2.0, shipped unchanged) in `CREDITS.md`; `langsmith.configure(enabled=False)` with a test; ruff and pyright clean, 616 tests and the 3 `-m llm` tests green |
 
 #### Risks: the turn graph
 
@@ -1439,20 +1444,26 @@ it), MCP, the ledger, `secret_guard` / `audit_hook`, the save menu and the accus
 - The memory summary adds a model call when Graves leaves an NPC: about 1–2 s on 4B.
 - The task is large; if it does not fit by 26 Dec, the memory summary is cut first (decision 7
   falls back to the last lines).
+- Found in the live check (15 Dec): 9B once wrote a summary with things never said (Agnes, after
+  only a greeting); the summary reaches later prompts, so the LLM judge of stage 5 should score
+  summaries too. The query rewrite once ran out of its 64 tokens on 9B and the search went on
+  without it; raise the limit if it happens often.
+- No slot is saved while the accusation waits for "confirm" or "back".
+- Packaging (stage 6): LangGraph, langchain-core and aiosqlite go into the PyInstaller build.
 
 #### Steps: the turn graph
 
-1. Licenses and wheels; `uv add langgraph langgraph-checkpoint-sqlite`; `langsmith` stays silent.
-2. The graph state: the turn, `CaseState`, conversations and summaries per NPC, the pending
+1. ✅ Licenses and wheels; `uv add langgraph langgraph-checkpoint-sqlite`; `langsmith` stays silent.
+2. ✅ The graph state: the turn, `CaseState`, conversations and summaries per NPC, the pending
    question.
-3. `scene_worker` and `dispatch`; the golden-path test through the graph.
-4. The `npc_worker` subgraph: `LoreSearch.find` split into nodes, `generate_reply` through
+3. ✅ `scene_worker` and `dispatch`; the golden-path test through the graph.
+4. ✅ The `npc_worker` subgraph: `LoreSearch.find` split into nodes, `generate_reply` through
    `NpcVoice`.
-5. The deal and accusation pauses, with the re-run test.
-6. The SQLite checkpointer, slots, `--continue`, the check of old saves.
-7. Memory: the summary on leaving an NPC, the prompt.
-8. `play-text` through the graph: slot commands and pause questions.
-9. Live check; README, CREDITS, ROADMAP.
+5. ✅ The deal and accusation pauses, with the re-run test.
+6. ✅ The SQLite checkpointer, slots, `--continue`, the check of old saves.
+7. ✅ Memory: the summary on leaving an NPC, the prompt.
+8. ✅ `play-text` through the graph: slot commands and pause questions.
+9. ✅ Live check; README, CREDITS, ROADMAP.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 

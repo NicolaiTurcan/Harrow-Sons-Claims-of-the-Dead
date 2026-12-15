@@ -81,6 +81,13 @@ Licenses of runtime dependencies are listed here when they are added with `uv ad
 | fsspec, httpx, httpcore, oauthlib, protobuf, python-dateutil | BSD-3-Clause |
 | pybase64 | BSD-2-Clause |
 | requests-oauthlib, shellingham | ISC |
+| langgraph, langgraph-checkpoint, langgraph-checkpoint-sqlite, langgraph-prebuilt, langgraph-sdk (the turn graph and its SQLite saves), langchain-core, langchain-protocol, langsmith (pulled in by LangGraph; its tracing is switched off in code), aiosqlite | MIT |
+| ormsgpack (checkpoint serializer) | Apache-2.0 OR MIT |
+| meteorjson (pulled in by langchain-core). Its code is under MPL-2.0 AND (Apache-2.0 OR MIT): MPL-2.0 is file-level copyleft, so the game ships the wheel unchanged and names where its source is: https://pypi.org/project/meteorjson/ | MPL-2.0 AND (Apache-2.0 OR MIT) |
+| distro, requests-toolbelt | Apache-2.0 |
+| sqlite-vec | MIT OR Apache-2.0 |
+| jsonpatch, jsonpointer, uuid-utils, zstandard | BSD-3-Clause |
+| xxhash | BSD-2-Clause |
 
 Not used: `faster-whisper`. It depends on PyAV, whose wheels bundle FFmpeg built with x264 and
 x265 (GPL), which is unclear for a commercial game.

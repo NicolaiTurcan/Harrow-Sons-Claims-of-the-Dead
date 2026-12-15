@@ -1,4 +1,4 @@
-"""Developer console `hs play-text`: play a case through the engine's actions.
+"""Developer console `hs play-text`: play a case through the turn graph.
 
 Never shown to players, so its own words are English only; the case texts come in the chosen
 language. Each turn shows the clock, the scene, trust, pressure, flags and the notebook, then a
@@ -9,25 +9,32 @@ numbered list of what can be done now. Commands:
     move: pantry    any action written as in a golden path, even one the list leaves out, such as
                     accuse: {suspect: widow, motive: will, means: receipt, opportunity: hobbs}
     save <file>     write the seed and the actions so far: the start of a golden path
+    slots           list the save slots of the case
+    slot save 2     save the game to slot 2 (of 3); the game is also saved after every turn
+    slot load 2     go on from slot 2
     quit            stop; so does the end of the input
 
-A topic marked `*` has a fact that the NPC would tell now.
+A topic marked `*` has a fact that the NPC would tell now. A deal on offer waits for `accept` or
+`decline`, and an accusation for `confirm` or `back`, before anything else.
 
 With `--llm` the NPCs speak through the model: after a line of dialogue or a piece of evidence
 shown, the console asks for Graves's own words and prints the NPC's checked reply, then what the
-lore search did for the line. Without it the console needs no model at all.
+lore search did for the line. Without it the console needs no model at all. `--continue` goes on
+with the game played last.
 """
 
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, TextIO, get_args
+from typing import TextIO, cast, get_args
 
 import yaml
 from pydantic import TypeAdapter, ValidationError
 
-from harrow.agents.npc_prompt import HERO, Exchange, NpcTurn, npc_name
+from harrow.agents.graph import Choice
+from harrow.agents.npc_prompt import HERO, npc_name
+from harrow.agents.turn import LoreReport, Question, Reply
 from harrow.engine.actions import (
+    Accuse,
     Action,
     Examine,
     Move,
@@ -36,26 +43,19 @@ from harrow.engine.actions import (
     Tactic,
     Take,
     Talk,
-    act,
 )
-from harrow.engine.cases.schema import CANONICAL_LANGUAGE, Case
-from harrow.engine.choices import choices
+from harrow.engine.cases.schema import Case
+from harrow.engine.choices import choices, is_possible
 from harrow.engine.conditions import holds
 from harrow.engine.playthroughs import Playthrough, action_yaml, playthrough_yaml
 from harrow.engine.state import CaseState, Presentation
-from harrow.engine.values import Id, clock_from_minutes
+from harrow.engine.values import clock_from_minutes
+from harrow.game import ANSWERS, Game, Games, Outcome, SaveError
 from harrow.i18n import t, use_case
-
-if TYPE_CHECKING:  # the voice loads Pydantic AI, which only `--llm` needs
-    from harrow.agents.npc_voice import Spoken
-    from harrow.knowledge.retrieval import Lore
 
 ACTION = TypeAdapter[Action](Action)
 TACTICS: tuple[Tactic, ...] = get_args(Tactic.__value__)
 QUIT = {"quit", "q", "exit"}
-
-type Speaker = Callable[[NpcTurn], Spoken]
-"""Puts a turn into the NPC's words: the model, or a stub in tests."""
 
 
 class InputError(Exception):
@@ -64,34 +64,34 @@ class InputError(Exception):
 
 @dataclass
 class Console:
-    case: Case
-    seed: int
+    games: Games
+    game: Game
     out: TextIO
-    speak: Speaker | None = None
-    language: str = CANONICAL_LANGUAGE
-    state: CaseState = field(init=False)
-    played: list[Action] = field(default_factory=list[Action])
-    history: dict[Id, list[Exchange]] = field(default_factory=dict[Id, list[Exchange]])
+    played: list[Action] | None = field(default_factory=list[Action])
+    """The actions since the start, for `save <file>`; None in a game loaded or continued."""
     lines: TextIO | None = None
 
-    def __post_init__(self) -> None:
-        self.state = self.case.first_state(self.seed)
+    @property
+    def case(self) -> Case:
+        return self.games.case
 
     def say(self, text: str = "") -> None:
         print(text, file=self.out)
 
-    def run(self, lines: TextIO) -> CaseState:
+    async def run(self, lines: TextIO) -> CaseState:
         self.lines = lines
         use_case(self.case)
-        self.say(f"{text('title')} (seed {self.seed})")
+        state = await self.game.state()
+        self.say(f"{text('title')} (seed {state.seed})")
         self.say(text("intro"))
-        menu = self.show()
+        menu = await self.show()
         while True:
-            command = self.ask("> ")
+            waiting = await self.game.question()
+            command = self.ask(f"{' or '.join(ANSWERS[waiting['kind']])}> " if waiting else "> ")
             if command is None or command in QUIT:
-                return self.state
-            if self.obey(command, menu):
-                menu = self.show()
+                return await self.game.state()
+            if await self.obey(command, menu, waiting):
+                menu = await self.show()
 
     def ask(self, prompt: str) -> str | None:
         """The next line typed, stripped; None at the end of the input."""
@@ -100,90 +100,148 @@ class Console:
         line = self.lines.readline() if self.lines is not None else ""
         return line.strip() if line else None
 
-    def obey(self, command: str, menu: list[Action]) -> bool:
-        """Whether to show the state and the menu again: after an action, or on an empty line."""
+    async def obey(self, command: str, menu: list[Action], waiting: Question | None) -> bool:
+        """Whether to show the state and the menu again: after a turn, or on an empty line."""
         if not command:
             return True
-        if command.startswith("save "):
-            self.save(Path(command.removeprefix("save ").strip()))
-            return False
         try:
-            action = parse(command, menu)
-            after = act(self.case, self.state, action)
-        except (InputError, RefusedError) as exc:
+            if command == "slots" or command.startswith(("slot ", "save ")):
+                return await self.keep(command)
+            if waiting is not None:
+                return await self.answer(command)
+            return await self.play(parse(command, menu))
+        except (InputError, RefusedError, SaveError) as exc:
             self.say(f"! {exc}")
             return False
-        self.voice(after, action)
-        for line in report(self.case, self.state, after, action):
-            self.say(line)
-        self.state = after
-        self.played.append(action)
+
+    async def play(self, action: Action) -> bool:
+        words = ""
+        state = await self.game.state()
+        if self.speaks(action) and is_possible(self.case, state, action):
+            words = self.ask(f"{HERO} says> ") or ""
+        outcome = await self.game.play(action, words)
+        if outcome.refused is not None:
+            raise RefusedError(outcome.refused)
+        if not isinstance(action, Accuse):
+            self.record(action)
+        self.tell(outcome)
         return True
 
-    def voice(self, after: CaseState, action: Action) -> None:
-        """With the model: Graves's own words for a line or a showing, and the NPC's reply."""
+    def speaks(self, action: Action) -> bool:
+        if self.games.context.speak is None:
+            return False
         match action:
-            case Talk(talk=line) if line.tactic != "rude":
-                npc_id, shown, topic = line.npc, None, line.topic
-            case Present(present=presentation):
-                npc_id, shown, topic = presentation.npc, presentation.evidence, None
+            case Talk(talk=line):
+                return line.tactic != "rude"
+            case Present():
+                return True
             case _:
-                return
-        if self.speak is None:
-            return
-        words = self.ask(f"{HERO} says> ")
-        if not words:
-            return
-        history = self.history.setdefault(npc_id, [])
-        turn = NpcTurn(
-            case=self.case,
-            npc_id=npc_id,
-            before=self.state,
-            after=after,
-            words=words,
-            language=self.language,
-            shown=shown,
-            history=tuple(history),
-            topic=topic,
-        )
-        spoken = self.speak(turn)
-        name = npc_name(self.case, npc_id)
-        self.say(f'{name} ({spoken.emotion}): "{spoken.text}"')
-        for note in spoken.notes:
-            self.say(f"  {HERO} notes: {note}")
-        if spoken.failure is not None:
-            self.say(f"  [fixed line: {spoken.failure}]")
-        if spoken.lore is not None:
-            self.say(f"  [{lore_report(spoken.lore)}]")
-        history += [Exchange(HERO, words), Exchange(name, spoken.text)]
+                return False
 
-    def save(self, path: Path) -> None:
-        ending = self.case.ending(self.state).id if self.case.is_over(self.state) else None
-        playthrough = Playthrough(seed=self.seed, ending=ending, actions=self.played)
+    async def answer(self, command: str) -> bool:
+        outcome = await self.game.answer(cast(Choice, command))
+        if command == "back":
+            self.say("The accusation is held back; nothing has changed.")
+            return True
+        if outcome.action is not None:
+            self.record(outcome.action)
+        self.tell(outcome)
+        return True
+
+    def record(self, action: Action) -> None:
+        if self.played is not None:
+            self.played.append(action)
+
+    def tell(self, outcome: Outcome) -> None:
+        if outcome.reply is not None:
+            for line in reply_lines(self.case, outcome.reply):
+                self.say(line)
+        if outcome.action is not None:
+            for line in report(self.case, outcome.before, outcome.after, outcome.action):
+                self.say(line)
+
+    async def keep(self, command: str) -> bool:
+        """`save <file>`, `slots`, `slot save N` and `slot load N`."""
+        match command.split():
+            case ["save", *_]:
+                await self.save(Path(command.removeprefix("save ").strip()))
+                return False
+            case ["slots"]:
+                slots = await self.games.saves.slots(self.case.manifest.id)
+                for slot in slots:
+                    when = slot.saved_at.strftime("%Y-%m-%d %H:%M")
+                    self.say(f"slot {slot.slot}: saved {when} UTC by version {slot.version}")
+                if not slots:
+                    self.say("no slots saved")
+                return False
+            case ["slot", "save", number] if number.isdigit():
+                await self.games.save(self.game, int(number))
+                self.say(f"saved to slot {number}")
+                return False
+            case ["slot", "load", number] if number.isdigit():
+                self.game = await self.games.load(int(number))
+                self.played = None
+                self.say(f"loaded slot {number}")
+                return True
+            case _:
+                raise InputError("slots, slot save <1-3> or slot load <1-3>")
+
+    async def save(self, path: Path) -> None:
+        if self.played is None:
+            raise InputError("a golden path starts at the beginning: not after a load")
+        state = await self.game.state()
+        ending = self.case.ending(state).id if self.case.is_over(state) else None
+        playthrough = Playthrough(seed=state.seed, ending=ending, actions=self.played)
         path.write_text(playthrough_yaml(playthrough), encoding="utf-8")
         self.say(f"saved {len(self.played)} actions to {path}")
 
-    def show(self) -> list[Action]:
-        """Print the state and the numbered menu; the menu."""
-        menu = choices(self.case, self.state)
+    async def show(self) -> list[Action]:
+        """Print the state and the numbered menu, or the question waiting; the menu."""
+        state = await self.game.state()
+        waiting = await self.game.question()
         self.say()
-        for line in status(self.case, self.state):
+        for line in status(self.case, state):
             self.say(line)
-        if self.case.is_over(self.state):
+        if waiting is not None:
+            self.say(question_line(self.case, waiting))
+            return []
+        menu = choices(self.case, state)
+        if self.case.is_over(state):
             self.say("The case is over: save <file> or quit.")
         for number, action in enumerate(menu, start=1):
-            self.say(f"{number:>3}  {action_yaml(action)}{label(self.case, self.state, action)}")
+            self.say(f"{number:>3}  {action_yaml(action)}{label(self.case, state, action)}")
         return menu
 
 
-def lore_report(lore: Lore) -> str:
+def reply_lines(case: Case, reply: Reply) -> list[str]:
+    name = npc_name(case, reply["npc"])
+    lines = [f'{name} ({reply["emotion"]}): "{reply["text"]}"']
+    lines += [f"  {HERO} notes: {note}" for note in reply["notes"]]
+    if reply["failure"] is not None:
+        lines.append(f"  [fixed line: {reply['failure']}]")
+    if reply["lore"] is not None:
+        lines.append(f"  [{lore_report(reply['lore'])}]")
+    return lines
+
+
+def question_line(case: Case, waiting: Question) -> str:
+    if waiting["kind"] == "deal":
+        offer = text(f"npcs.{waiting['npc']}.deals.{waiting['deal']}.offer")
+        return f"{waiting['npc']} waits for an answer to {waiting['deal']}: {offer}"
+    accusation = waiting["accusation"]
+    named = ", ".join(f"{role} {value}" for role, value in accusation.items() if role != "suspect")
+    suspect = npc_name(case, str(accusation["suspect"])) or str(accusation["suspect"])
+    return f"Accuse {suspect}{': ' + named if named else ''}? This closes the case."
+
+
+def lore_report(lore: LoreReport) -> str:
     """Such as `lore retrieve, best 0.62: agnes.md: Her work 0.62; wrenfield_house.md: ...`."""
-    if lore.route == "direct":
+    if lore["route"] == "direct":
         return "lore direct: small talk, no search"
-    best = "none" if lore.best is None else f"{lore.best:.2f}"
-    found = "; ".join(f"{hit.chunk.file}: {hit.chunk.section} {hit.score:.2f}" for hit in lore.hits)
-    queries = " -> ".join(repr(query) for query in lore.queries)
-    return f"lore {lore.route} {queries}, best {best}: {found or 'nothing good enough'}"
+    best = "none" if lore["best"] is None else f"{lore['best']:.2f}"
+    used = "; ".join(f"{hit['file']}: {hit['section']} {hit['score']:.2f}" for hit in lore["used"])
+    queries = " -> ".join(repr(query) for query in lore["queries"])
+    return f"lore {lore['route']} {queries}, best {best}: {used or 'nothing good enough'}"
 
 
 def text(key: str, /, **params: object) -> str:
@@ -328,13 +386,13 @@ def offers(case: Case, before: CaseState, after: CaseState) -> list[str]:
     ]
 
 
-def play_text(
-    case: Case,
-    seed: int,
-    lines: TextIO,
-    out: TextIO,
-    speak: Speaker | None = None,
-    language: str = CANONICAL_LANGUAGE,
+async def play_text(
+    games: Games, lines: TextIO, out: TextIO, seed: int, *, resume: bool = False
 ) -> CaseState:
-    """Play `case` from `lines` until quit or the end of the input; the last state."""
-    return Console(case, seed, out, speak=speak, language=language).run(lines)
+    """Play from `lines` until quit or the end of the input; the last state. With `resume`, go
+    on with the game played last, if there is one; `SaveError` if the case no longer fits it."""
+    game = await games.last() if resume else None
+    console = Console(games, game or await games.new(seed), out, played=None if game else [])
+    if resume and game is None:
+        console.say("No game to continue: a new one starts.")
+    return await console.run(lines)

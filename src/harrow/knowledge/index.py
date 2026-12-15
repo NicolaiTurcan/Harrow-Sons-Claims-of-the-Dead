@@ -89,6 +89,9 @@ class LoreIndex:
         self._embed = embed
         self._names = names
 
+    def chunk(self, chunk_id: str) -> Chunk:
+        return self._chunks[chunk_id]
+
     async def search(self, query: str, npc_id: Id, limit: int) -> list[Hit]:
         """The best `limit` chunks that `npc_id` may know, best first."""
         [vector] = await self._embed([query_text(query, self._names[npc_id])])

@@ -7,22 +7,25 @@ import logging
 import random
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from harrow import __version__
+from harrow.agents.turn import TurnContext
 from harrow.engine.cases.loader import load_case
 from harrow.engine.cases.problems import CaseError
 from harrow.engine.cases.schema import Case
 from harrow.engine.cases.texts import missing_translations, required_keys
 from harrow.engine.fuzz import fuzz, unreached
 from harrow.engine.playthroughs import check_playthroughs
+from harrow.game import Games, SaveError
 from harrow.i18n import set_language
 from harrow.llama_server import LlamaServer, LlamaServerConfig, embedding_server_config
 from harrow.llm import OLLAMA_URL, PROFILES, LLMClient, LLMConfig, LLMUnavailableError
 from harrow.paths import CASES_DIR, MODELS_DIR, is_packaged
-from harrow.play_text import Speaker, play_text
+from harrow.play_text import play_text
+from harrow.saves import SAVES_FILE, open_saves
 from harrow.voice import VoiceConfig
 
 if TYPE_CHECKING:  # Chroma and Pydantic AI load only with --llm
@@ -77,6 +80,15 @@ def build_parser() -> argparse.ArgumentParser:
     play.add_argument("--lang", choices=["en", "de"], default="en", help="language of case texts")
     play.add_argument(
         "--llm", action="store_true", help="NPCs answer your own words through the model"
+    )
+    play.add_argument(
+        "--continue",
+        dest="resume",
+        action="store_true",
+        help="go on with the game of this case played last",
+    )
+    play.add_argument(
+        "--saves", type=Path, default=SAVES_FILE, help="the saves file; default in your data folder"
     )
     add_model_arguments(play)
     add_server_arguments(play)
@@ -145,7 +157,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "validate-case":
         return validate_case(args.folder, args.fuzz)
     if args.command == "play-text":
-        return play_case(args.folder, args.seed, args.lang, play_models(args))
+        return play_case(
+            args.folder,
+            args.seed,
+            args.lang,
+            play_models(args),
+            resume=args.resume,
+            saves=args.saves,
+        )
     parser.print_help()
     return 0
 
@@ -225,51 +244,67 @@ def play_models(args: argparse.Namespace) -> ModelConfigs | None:
 
 
 def play_case(
-    folder: Path, seed: int | None, language: str, models: ModelConfigs | None = None
+    folder: Path,
+    seed: int | None,
+    language: str,
+    models: ModelConfigs | None = None,
+    *,
+    resume: bool = False,
+    saves: Path | str = SAVES_FILE,
 ) -> int:
-    """Play in the console; with `models`, the NPCs answer through them."""
+    """Play in the console, saved in `saves`; with `models`, the NPCs answer through them."""
     try:
         case = load_case(folder)
     except CaseError as exc:
         print(exc, file=sys.stderr)
         return 1
     set_language(language)
-    if isinstance(sys.stdout, io.TextIOWrapper):  # piped on Windows it would be the ANSI code page
-        sys.stdout.reconfigure(encoding="utf-8")
+    for stream in (sys.stdin, sys.stdout):  # piped on Windows they use the ANSI code page
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(encoding="utf-8")
     seed = random.randrange(1_000_000) if seed is None else seed
     # One event loop for the whole game: the model client keeps its connections on it.
     servers: list[LlamaServer] = []
     with asyncio.Runner() as runner:
         try:
-            speak = None
+            context = TurnContext(case, language)
             if models is not None:
                 try:
-                    speak = model_speaker(case, models, runner, servers)
+                    context = model_context(context, models, runner, servers)
                 except LLMUnavailableError as exc:
                     print(exc, file=sys.stderr)
                     return 1
-            play_text(case, seed, sys.stdin, sys.stdout, speak=speak, language=language)
+            return runner.run(play_saved(context, saves, seed, resume=resume))
         finally:
             for server in servers:
                 server.stop()
+
+
+async def play_saved(context: TurnContext, saves: Path | str, seed: int, *, resume: bool) -> int:
+    async with open_saves(saves) as opened:
+        try:
+            await play_text(Games(context, opened), sys.stdin, sys.stdout, seed, resume=resume)
+        except SaveError as exc:
+            print(exc, file=sys.stderr)
+            return 1
     return 0
 
 
-def model_speaker(
-    case: Case, models: ModelConfigs, runner: asyncio.Runner, servers: list[LlamaServer]
-) -> Speaker:
-    """NPC replies through the model, with lore when the embedding model is there;
+def model_context(
+    context: TurnContext, models: ModelConfigs, runner: asyncio.Runner, servers: list[LlamaServer]
+) -> TurnContext:
+    """The NPCs' voice, their lore when the embedding model is there, and their memory;
     `LLMUnavailableError` if the chat model cannot answer. Servers started go to `servers`."""
     # Pydantic AI and Chroma take seconds to load, so only with --llm.
     from harrow.agents.npc_voice import NpcVoice
+    from harrow.agents.summary import Summarizer
     from harrow.knowledge.rewrite import QueryRewriter
 
     client = LLMClient(runner.run(connect(models.chat, servers)))
     runner.run(client.ensure_ready())
     chat = client.chat_model()
-    lore = runner.run(lore_search(case, models.embedding, servers, QueryRewriter(chat)))
-    voice = NpcVoice(chat, lore)
-    return lambda turn: runner.run(voice.reply(turn))
+    lore = runner.run(lore_search(context.case, models.embedding, servers, QueryRewriter(chat)))
+    return replace(context, speak=NpcVoice(chat).reply, lore=lore, summarize=Summarizer(chat))
 
 
 async def connect(source: ModelSource, servers: list[LlamaServer]) -> LLMConfig:

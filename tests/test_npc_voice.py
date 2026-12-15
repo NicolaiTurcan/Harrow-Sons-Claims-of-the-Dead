@@ -1,5 +1,4 @@
 import json
-from collections.abc import Sequence
 from pathlib import Path
 
 import httpx2
@@ -18,8 +17,7 @@ from harrow.engine.actions import Line, Talk, act
 from harrow.engine.cases.loader import load_case
 from harrow.engine.cases.schema import Case
 from harrow.i18n import set_language, t, use_case
-from harrow.knowledge.index import build_index
-from harrow.knowledge.retrieval import LoreSearch
+from harrow.knowledge.chunks import lore_chunks
 from harrow.llm import LLMClient, LLMConfig
 from harrow.paths import CASES_DIR
 
@@ -114,25 +112,15 @@ async def test_without_a_model_server_the_story_goes_on(turn: NpcTurn) -> None:
     assert spoken.notes == (t("case.npcs.hobbs.facts.served_brandy.notebook"),)
 
 
-async def same_meaning(texts: Sequence[str]) -> list[list[float]]:
-    return [[1.0, 0.0] for _ in texts]
-
-
 async def test_the_lore_found_for_the_line_reaches_the_model(manor: Case, turn: NpcTurn) -> None:
-    index = await build_index(manor, same_meaning, "fake", cache_dir=None)
+    lore = [chunk for chunk in lore_chunks(manor) if chunk.section in {"Service", "The pantry"}]
     script = Scripted(GOOD)
-    voice = NpcVoice(
-        FunctionModel(script, profile={"supports_json_schema_output": True}), LoreSearch(index)
-    )
 
-    spoken = await voice.reply(turn)
+    await voice_of(script).reply(turn, lore)
 
     instructions = str(script.requests[0][0])
     assert "Hobbs, as he knows himself: Service" in instructions
     assert "The Manor: The pantry" in instructions
-    assert spoken.lore is not None
-    assert spoken.lore.route == "retrieve"
-    assert {hit.chunk.visibility for hit in spoken.lore.hits} == {"public", "npc:hobbs"}
 
 
 async def test_the_server_gets_the_schema_with_thinking_off(turn: NpcTurn) -> None:

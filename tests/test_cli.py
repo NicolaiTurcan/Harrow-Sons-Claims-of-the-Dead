@@ -1,4 +1,6 @@
+import io
 import logging
+import sys
 from pathlib import Path
 
 import pytest
@@ -22,7 +24,8 @@ def test_version_flag_reports_installed_package_version(capsys: pytest.CaptureFi
 def models_for(monkeypatch: pytest.MonkeyPatch, *arguments: str) -> ModelConfigs | None:
     calls: list[ModelConfigs | None] = []
     monkeypatch.setattr(
-        "harrow.cli.play_case", lambda folder, seed, language, models: calls.append(models) or 0
+        "harrow.cli.play_case",
+        lambda folder, seed, language, models, **options: calls.append(models) or 0,
     )
     main(["play-text", "cases/00_missing_ledger", *arguments])
     return calls[0]
@@ -85,3 +88,22 @@ def test_play_text_stops_with_a_message_when_the_model_cannot_answer(
 
     assert code == 1
     assert "No model server is running." in capsys.readouterr().err
+
+
+def test_the_console_reads_utf8_even_from_a_pipe_on_windows(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    path = tmp_path / "schön.yaml"
+    command = f"save {path}\n".encode()
+    monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(command), encoding="cp1252"))
+
+    main(
+        [
+            "play-text",
+            str(Path(__file__).parent / "cases" / "manor"),
+            "--saves",
+            str(tmp_path / "s"),
+        ]
+    )
+
+    assert path.is_file()
