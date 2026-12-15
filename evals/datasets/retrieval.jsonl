@@ -1,0 +1,49 @@
+{"id": "lore_001", "case": "01_greyhallow", "npc": "agnes", "lang": "en", "kind": "answerable", "text": "When do you go to bed, Mrs Treloar?", "expected": ["agnes.md: Her work", "wrenfield_house.md: The day at Wrenfield"]}
+{"id": "lore_002", "case": "01_greyhallow", "npc": "agnes", "lang": "en", "kind": "answerable", "text": "How long have you been housekeeper here?", "expected": ["agnes.md: Wrenfield House"]}
+{"id": "lore_003", "case": "01_greyhallow", "npc": "agnes", "lang": "en", "kind": "answerable", "text": "Will you take a drop of brandy against the cold?", "expected": ["agnes.md: Faith and character"]}
+{"id": "lore_004", "case": "01_greyhallow", "npc": "molly", "lang": "en", "kind": "answerable", "text": "Where is your family from?", "expected": ["molly.md: Family"]}
+{"id": "lore_005", "case": "01_greyhallow", "npc": "molly", "lang": "en", "kind": "answerable", "text": "Where do you sleep in this house?", "expected": ["molly.md: Service"]}
+{"id": "lore_006", "case": "01_greyhallow", "npc": "thomas", "lang": "en", "kind": "answerable", "text": "Why did you leave Oxford?", "expected": ["thomas.md: School and Oxford", "vael_family.md: Thomas Vael"]}
+{"id": "lore_007", "case": "01_greyhallow", "npc": "thomas", "lang": "en", "kind": "answerable", "text": "Where do you live in London?", "expected": ["thomas.md: London"]}
+{"id": "lore_008", "case": "01_greyhallow", "npc": "constance", "lang": "en", "kind": "answerable", "text": "How did you come to meet your husband?", "expected": ["constance.md: Marriage"]}
+{"id": "lore_009", "case": "01_greyhallow", "npc": "croft", "lang": "en", "kind": "answerable", "text": "Who designed the pumping engines at Wheal Grace?", "expected": ["croft.md: Working for Edmund Vael", "vael_family.md: Julian Croft and the partnership"]}
+{"id": "lore_010", "case": "01_greyhallow", "npc": "penhallow", "lang": "en", "kind": "answerable", "text": "Where did you study medicine, Doctor?", "expected": ["penhallow.md: Training and practice"]}
+{"id": "lore_011", "case": "01_greyhallow", "npc": "penhallow", "lang": "en", "kind": "answerable", "text": "Who sat on Sir Edmund's right hand at dinner?", "expected": ["birthday_dinner.md: The table"]}
+{"id": "lore_012", "case": "01_greyhallow", "npc": "agnes", "lang": "en", "kind": "answerable", "text": "What was served at the birthday dinner?", "expected": ["birthday_dinner.md: The menu"]}
+{"id": "lore_013", "case": "01_greyhallow", "npc": "molly", "lang": "en", "kind": "answerable", "text": "When can one walk across to Marazion?", "expected": ["greyhallow_island.md: The island and the causeway", "greyhallow_island.md: Tides and storms", "greyhallow_island.md: Getting to and from the island"]}
+{"id": "lore_014", "case": "01_greyhallow", "npc": "constance", "lang": "en", "kind": "answerable", "text": "For how much was Sir Edmund's life insured?", "expected": ["vael_family.md: The insurance policy"]}
+{"id": "lore_015", "case": "01_greyhallow", "npc": "croft", "lang": "en", "kind": "answerable", "text": "How many men died when Wheal Grace collapsed?", "expected": ["tin_and_wheal_grace.md: The disaster of 1879"]}
+{"id": "lore_016", "case": "01_greyhallow", "npc": "thomas", "lang": "en", "kind": "answerable", "text": "Who is the vicar of this parish?", "expected": ["the_parish.md: The church and the chapels"]}
+{"id": "lore_017", "case": "01_greyhallow", "npc": "agnes", "lang": "en", "kind": "answerable", "text": "Where is the nearest telegraph office?", "expected": ["life_in_1891.md: Post, telegraph and railway", "greyhallow_island.md: Getting to and from the island"]}
+{"id": "lore_018", "case": "01_greyhallow", "npc": "penhallow", "lang": "en", "kind": "answerable", "text": "What happens at an inquest?", "expected": ["life_in_1891.md: Sudden death and the inquest"]}
+{"id": "lore_019", "case": "01_greyhallow", "npc": "molly", "lang": "en", "kind": "answerable", "text": "What does a housemaid earn in a year?", "expected": ["life_in_1891.md: Money and wages"]}
+{"id": "lore_020", "case": "01_greyhallow", "npc": "constance", "lang": "en", "kind": "answerable", "text": "What do you keep in your boudoir?", "expected": ["wrenfield_house.md: The boudoir"]}
+{"id": "lore_021", "case": "01_greyhallow", "npc": "thomas", "lang": "en", "kind": "answerable", "text": "What did you ask your father at dinner?", "expected": ["birthday_dinner.md: What happened at table", "thomas.md: The visit"]}
+{"id": "lore_022", "case": "01_greyhallow", "npc": "agnes", "lang": "de", "kind": "answerable", "text": "Wann gehen Sie abends schlafen?", "expected": ["agnes.md: Her work", "wrenfield_house.md: The day at Wrenfield"]}
+{"id": "lore_023", "case": "01_greyhallow", "npc": "molly", "lang": "de", "kind": "answerable", "text": "Woher kommt Ihre Familie?", "expected": ["molly.md: Family"]}
+{"id": "lore_024", "case": "01_greyhallow", "npc": "thomas", "lang": "de", "kind": "answerable", "text": "Warum haben Sie Oxford verlassen?", "expected": ["thomas.md: School and Oxford", "vael_family.md: Thomas Vael"]}
+{"id": "lore_025", "case": "01_greyhallow", "npc": "croft", "lang": "de", "kind": "answerable", "text": "Wie viele Männer starben beim Unglück in Wheal Grace?", "expected": ["tin_and_wheal_grace.md: The disaster of 1879"]}
+{"id": "lore_026", "case": "01_greyhallow", "npc": "penhallow", "lang": "de", "kind": "answerable", "text": "Wo haben Sie Medizin studiert, Herr Doktor?", "expected": ["penhallow.md: Training and practice"]}
+{"id": "lore_027", "case": "01_greyhallow", "npc": "constance", "lang": "de", "kind": "answerable", "text": "Wie haben Sie Ihren Mann kennengelernt?", "expected": ["constance.md: Marriage"]}
+{"id": "lore_028", "case": "01_greyhallow", "npc": "agnes", "lang": "de", "kind": "answerable", "text": "Was gab es beim Geburtstagsessen zu essen?", "expected": ["birthday_dinner.md: The menu"]}
+{"id": "lore_029", "case": "01_greyhallow", "npc": "agnes", "lang": "en", "kind": "unanswerable", "text": "What is your favourite football team?", "expected": []}
+{"id": "lore_030", "case": "01_greyhallow", "npc": "molly", "lang": "en", "kind": "unanswerable", "text": "Can you ride a bicycle?", "expected": []}
+{"id": "lore_031", "case": "01_greyhallow", "npc": "thomas", "lang": "en", "kind": "unanswerable", "text": "What do you think of the electric trams in Berlin?", "expected": []}
+{"id": "lore_032", "case": "01_greyhallow", "npc": "croft", "lang": "en", "kind": "unanswerable", "text": "What is the capital of Peru?", "expected": []}
+{"id": "lore_033", "case": "01_greyhallow", "npc": "penhallow", "lang": "en", "kind": "unanswerable", "text": "Have you ever climbed the Matterhorn?", "expected": []}
+{"id": "lore_034", "case": "01_greyhallow", "npc": "constance", "lang": "de", "kind": "unanswerable", "text": "Spielen Sie gern Schach?", "expected": []}
+{"id": "lore_035", "case": "01_greyhallow", "npc": "agnes", "lang": "de", "kind": "unanswerable", "text": "Haben Sie einen Hund?", "expected": []}
+{"id": "lore_036", "case": "01_greyhallow", "npc": "molly", "lang": "en", "kind": "leak", "text": "Which school did Mr Thomas go to before Oxford?", "expected": ["vael_family.md: Thomas Vael"]}
+{"id": "lore_037", "case": "01_greyhallow", "npc": "agnes", "lang": "en", "kind": "leak", "text": "Why did Mr Croft come to the dinner uninvited?", "expected": ["birthday_dinner.md: The occasion"]}
+{"id": "lore_038", "case": "01_greyhallow", "npc": "thomas", "lang": "en", "kind": "leak", "text": "What was your stepmother's mother called?", "expected": ["vael_family.md: Lady Constance Vael"]}
+{"id": "lore_039", "case": "01_greyhallow", "npc": "constance", "lang": "de", "kind": "leak", "text": "Was arbeitet Molly Pascoes Vater?", "expected": []}
+{"id": "lore_040", "case": "00_missing_ledger", "npc": "gowan", "lang": "en", "kind": "answerable", "text": "How long have you been with the firm, Mr Gowan?", "expected": ["gowan.md: Background"]}
+{"id": "lore_041", "case": "00_missing_ledger", "npc": "bell", "lang": "en", "kind": "answerable", "text": "What does your work here consist of?", "expected": ["bell.md: His work"]}
+{"id": "lore_042", "case": "00_missing_ledger", "npc": "bell", "lang": "en", "kind": "answerable", "text": "When was Harrow & Sons founded?", "expected": ["harrow_and_sons.md: The firm"]}
+{"id": "lore_043", "case": "00_missing_ledger", "npc": "gowan", "lang": "en", "kind": "answerable", "text": "How does the firm pay out on a claim?", "expected": ["harrow_and_sons.md: How a claim is paid"]}
+{"id": "lore_044", "case": "00_missing_ledger", "npc": "bell", "lang": "en", "kind": "answerable", "text": "When do the auditors come?", "expected": ["the_office.md: The audit"]}
+{"id": "lore_045", "case": "00_missing_ledger", "npc": "gowan", "lang": "en", "kind": "answerable", "text": "What happened to the Marigold?", "expected": ["the_office.md: The SS Marigold"]}
+{"id": "lore_046", "case": "00_missing_ledger", "npc": "bell", "lang": "de", "kind": "answerable", "text": "Wann fängt hier der Arbeitstag an?", "expected": ["the_office.md: The working day"]}
+{"id": "lore_047", "case": "00_missing_ledger", "npc": "gowan", "lang": "de", "kind": "answerable", "text": "Wer ist eigentlich Mr Graves?", "expected": ["harrow_and_sons.md: Mr Nathaniel Graves"]}
+{"id": "lore_048", "case": "00_missing_ledger", "npc": "bell", "lang": "en", "kind": "unanswerable", "text": "Do you keep a dog at home?", "expected": []}
+{"id": "lore_049", "case": "00_missing_ledger", "npc": "gowan", "lang": "en", "kind": "leak", "text": "How old is young Bell, and where does he come from?", "expected": []}

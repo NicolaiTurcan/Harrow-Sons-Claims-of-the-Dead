@@ -9,6 +9,7 @@ from harrow.agents.npc_prompt import (
     HISTORY_LINES,
     Exchange,
     NpcTurn,
+    lore_subject,
     npc_prompt,
     time_of_day,
 )
@@ -17,6 +18,7 @@ from harrow.engine.cases.loader import load_case
 from harrow.engine.cases.schema import Case
 from harrow.engine.playthroughs import PLAYTHROUGHS_DIR, Playthrough
 from harrow.engine.state import CaseState, Presentation
+from harrow.knowledge.chunks import lore_chunks
 from harrow.paths import CASES_DIR
 
 MANOR = Path(__file__).parent / "cases" / "manor"
@@ -122,6 +124,47 @@ def test_the_reply_language_is_the_game_language_and_examples_fall_back_to_engli
 
     assert "In German only" in prompt.instructions
     assert prompt.examples == ('"Very good, sir."', '"I could not say, sir."')
+
+
+def test_lore_found_for_the_line_is_background_and_widens_what_the_npc_may_answer() -> None:
+    case = case_at(MANOR)
+    state = case.first_state()
+    pantry = next(chunk for chunk in lore_chunks(case) if chunk.section == "The pantry")
+    turn = NpcTurn(case, "hobbs", state, state, "Where are the keys kept?", "en")
+
+    with_lore = npc_prompt(turn, [pantry])
+    without = npc_prompt(turn)
+
+    assert pantry.text in with_lore.known
+    assert "background from before last night" in with_lore.known
+    assert "If he asks about the background above, answer from it." in with_lore.known
+    assert "Never add a detail of your own" in with_lore.known
+    assert "background" not in without.known
+    assert "You have nothing new to tell him. If he asks" in without.known
+
+
+@pytest.mark.parametrize(
+    ("shown", "topic", "subject"),
+    [
+        ("receipt", None, "receipt_name"),
+        (None, "hobbs", "hobbs_name"),
+        (None, "the_night", "the night"),
+        (None, None, ""),
+    ],
+)
+def test_the_lore_search_is_told_what_the_line_is_about(
+    shown: str | None, topic: str | None, subject: str
+) -> None:
+    case = case_at(MANOR)
+    state = case.first_state()
+    names = {
+        "receipt_name": case.texts["en"]["evidence.receipt.name"],
+        "hobbs_name": case.texts["en"]["npcs.hobbs.name"],
+    }
+
+    turn = NpcTurn(case, "hobbs", state, state, "Well?", "en", shown=shown, topic=topic)
+
+    assert lore_subject(turn) == names.get(subject, subject)
 
 
 @pytest.mark.parametrize(

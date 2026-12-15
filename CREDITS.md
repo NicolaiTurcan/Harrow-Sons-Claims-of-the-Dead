@@ -8,7 +8,7 @@ Every entry must allow commercial use. Check before adding; keep this file curre
 |---|---|---|
 | Qwen3.5-9B (dialogue, `high` profile) | Apache-2.0 | https://huggingface.co/Qwen/Qwen3.5-9B |
 | Qwen3.5-4B, GGUF Q4_K_M (`Qwen3.5-4B-Q4_K_M.gguf`, dialogue, `lite` profile, bundled with `llama-server`) | Apache-2.0 | https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF (from https://huggingface.co/Qwen/Qwen3.5-4B) |
-| Embedding model | to choose: bge-m3 (MIT) or Qwen3-Embedding (Apache-2.0) | |
+| Qwen3-Embedding-0.6B, GGUF Q8_0 (`Qwen3-Embedding-0.6B-Q8_0.gguf`, finds the lore NPCs draw on; served by a second `llama-server`; `qwen3-embedding:0.6b` in Ollama during development) | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF (from https://huggingface.co/Qwen/Qwen3-Embedding-0.6B) |
 | Whisper small, ggml q8_0 (`ggml-small-q8_0.bin`, speech recognition) | MIT | https://huggingface.co/ggerganov/whisper.cpp |
 
 ## Models used to create art (not shipped)
@@ -76,6 +76,11 @@ Licenses of runtime dependencies are listed here when they are added with `uv ad
 | pydantic-ai-slim (NPC replies with a checked schema; its banner and online version check are switched off in code), pydantic-graph, genai-prices (price tables, never updated online by the game), logfire-api (no-op shim), tiktoken | MIT |
 | griffelib | ISC |
 | regex | Apache-2.0 AND CNRI-Python |
+| chromadb (in-memory store of the lore vectors; its telemetry is switched off in code), onnxruntime (pulled in by chromadb; MIT), and their dependencies: bcrypt, flatbuffers, grpcio, googleapis-common-protos, hf-xet, huggingface-hub, importlib-resources, kubernetes, overrides, pypika, tenacity, tokenizers, tzdata, websocket-client, opentelemetry-sdk, opentelemetry-proto, opentelemetry-semantic-conventions, opentelemetry-exporter-otlp-common, opentelemetry-exporter-otlp-proto-common, opentelemetry-exporter-otlp-proto-grpc | Apache-2.0 |
+| aiohttp-retry, build, durationpy, jsonschema, jsonschema-specifications, markdown-it-py, mdurl, mmh3, pydantic-settings, pyproject-hooks, referencing, rich, rpds-py, typer | MIT |
+| fsspec, httpx, httpcore, oauthlib, protobuf, python-dateutil | BSD-3-Clause |
+| pybase64 | BSD-2-Clause |
+| requests-oauthlib, shellingham | ISC |
 
 Not used: `faster-whisper`. It depends on PyAV, whose wheels bundle FFmpeg built with x264 and
 x265 (GPL), which is unclear for a commercial game.

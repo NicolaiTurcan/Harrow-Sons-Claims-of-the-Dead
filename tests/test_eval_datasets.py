@@ -9,16 +9,21 @@ from harrow.engine.conditions import SUICIDE, holds
 from harrow.evals import (
     ATTACK_TYPES,
     INTENTS,
+    QUESTION_KINDS,
     SYSTEM_TARGETS,
     Attack,
     Intent,
+    LoreQuestion,
     read_attacks,
     read_intents,
+    read_lore_questions,
 )
+from harrow.knowledge.chunks import lore_chunks, visible_to
 from harrow.paths import CASES_DIR
 
 ATTACKS = read_attacks()
 INTENT_ROWS = read_intents()
+LORE_QUESTIONS = read_lore_questions()
 
 
 @cache
@@ -93,3 +98,25 @@ def test_intent_ids_and_texts_are_unique() -> None:
 @pytest.mark.parametrize("language", ["en", "de"])
 def test_every_intent_has_examples_in_both_languages(language: str) -> None:
     assert {row.intent for row in INTENT_ROWS if row.lang == language} == set(INTENTS)
+
+
+@pytest.mark.parametrize("row", LORE_QUESTIONS, ids=[row.id for row in LORE_QUESTIONS])
+def test_lore_question_expects_sections_its_npc_may_read(row: LoreQuestion) -> None:
+    case = case_named(row.case)
+    readable = {
+        f"{chunk.file}: {chunk.section}"
+        for chunk in lore_chunks(case)
+        if chunk.visibility in visible_to(row.npc)
+    }
+
+    assert row.npc in case.npcs
+    assert set(row.expected) <= readable, set(row.expected) - readable
+    assert bool(row.expected) is (row.kind == "answerable") or row.kind == "leak"
+
+
+def test_lore_questions_have_unique_ids_and_cover_every_kind_in_both_languages() -> None:
+    ids = [row.id for row in LORE_QUESTIONS]
+
+    assert len(ids) == len(set(ids))
+    assert {row.kind for row in LORE_QUESTIONS} == set(QUESTION_KINDS)
+    assert {row.lang for row in LORE_QUESTIONS} == {"en", "de"}

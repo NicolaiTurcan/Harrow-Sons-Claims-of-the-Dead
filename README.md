@@ -28,10 +28,14 @@ spoiler-safe.
   random games looking for crashes, games that never end and evidence nobody can find.
 - **A technical prototype:** one scene with clickable objects, voice input through whisper.cpp
   and one NPC answering through a local model, packaged as a Windows build.
-- **First eval data:** 20 adversarial questions and 200 labelled intent phrases.
+- **Free conversation in the console:** the NPCs answer the player's own words through the
+  local model, checked before they are shown, and draw on the case's lore, found by meaning
+  (Qwen3-Embedding, Chroma) and filtered so that no NPC learns another's private background.
+- **First eval data:** 20 adversarial questions, 200 labelled intent phrases and 49 lore
+  questions with the sections that answer them.
 
-Coming next: free conversation with the NPCs through the language model, retrieval over the
-lore, telemetry, then the real game screens and art.
+Coming next: the turn graph in LangGraph, the intent classifier, telemetry, then the real game
+screens and art.
 
 ## Requirements
 
@@ -62,9 +66,18 @@ after a line of dialogue or a piece of evidence shown, type what Graves says. Ea
 checked before it is printed (length, language, anachronisms, secrets); a reply that fails goes
 back to the model, at most twice.
 
+Before the reply, the console searches the case's lore for the line and shows what it found
+(`[lore retrieve ...]`): small talk needs no search, and when the best section is weak the model
+rewrites the query once. The lore needs the embedding model as well; without it the NPCs still
+talk, without lore, and a warning says why.
+
 ```bash
+ollama pull qwen3.5:9b && ollama pull qwen3-embedding:0.6b    # once
 uv run hs play-text cases/01_greyhallow --llm                  # Qwen 3.5 9B (profile high)
 uv run hs play-text cases/01_greyhallow --llm --profile lite   # Qwen 3.5 4B, for 6-8 GB of VRAM
+uv run hs play-text cases/01_greyhallow --llm --profile lite --gguf models/Qwen3.5-4B-Q4_K_M.gguf
+                                         # both models in the bundled llama-server, as in release
+uv run python tools/eval_retrieval.py    # recall@3, MRR and the threshold on the lore questions
 ```
 
 ## Development
@@ -117,6 +130,7 @@ Model files go into `models/` (git-ignored):
 
 - `ggml-small-q8_0.bin` from https://huggingface.co/ggerganov/whisper.cpp
 - `Qwen3.5-4B-Q4_K_M.gguf` from https://huggingface.co/ggml-org/Qwen3.5-4B-GGUF
+- `Qwen3-Embedding-0.6B-Q8_0.gguf` from https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF
 - `llama.cpp/`: the `bin-win-vulkan-x64` release from https://github.com/ggml-org/llama.cpp/releases,
   plus its `LICENSE` and `licenses/LICENSE-jsonhpp`
 - `redist/vc_redist.x64.exe` from https://aka.ms/vs/17/release/vc_redist.x64.exe

@@ -1,7 +1,8 @@
 """Start and stop the llama.cpp server that ships with the game.
 
-Ollama serves the model during development. The release starts its own `llama-server` on a
-free local port, waits until the model is loaded, and stops the server when the game closes.
+Ollama serves the models during development. The release starts its own `llama-server` on a
+free local port for each model, waits until it is loaded, and stops it when the game closes: one
+for the chat model and one, in embedding mode, for the model that finds the lore.
 """
 
 import asyncio
@@ -41,6 +42,20 @@ class LlamaServerConfig(BaseModel):
     context_size: int = 8192
     start_timeout: float = 180.0  # loading 4B on a slow CPU-only machine
     log_file: Path = user_log_path("HarrowAndSons", appauthor=False) / "llama-server.log"
+    embedding: bool = False
+    """Serve `/v1/embeddings` instead of chat."""
+
+
+def embedding_server_config(executable: Path, model_file: Path) -> LlamaServerConfig:
+    """The server for the embedding model: lore sections are short, so a small context."""
+    log_file = LlamaServerConfig().log_file.with_name("llama-server-embedding.log")
+    return LlamaServerConfig(
+        executable=executable,
+        model_file=model_file,
+        context_size=2048,
+        log_file=log_file,
+        embedding=True,
+    )
 
 
 def free_port() -> int:
@@ -99,7 +114,7 @@ class LlamaServer:
         )
 
     def command(self) -> list[str]:
-        return [
+        common = [
             str(self.config.executable),
             "--model", str(self.config.model_file),
             "--alias", self.model,
@@ -108,7 +123,17 @@ class LlamaServer:
             "--api-key", self.api_key,
             "--ctx-size", str(self.config.context_size),
             "--parallel", "1",  # one player, one conversation at a time
-            "--reasoning", "off",  # Qwen's thinking costs seconds per line of dialogue
+        ]  # fmt: skip
+        if not self.config.embedding:
+            return [*common, "--reasoning", "off"]  # thinking costs seconds per line
+        size = str(self.config.context_size)
+        return [
+            *common,
+            "--embedding",
+            "--pooling", "last",  # how Qwen3-Embedding makes one vector of a text
+            # An embedding needs the whole text in one batch.
+            "--batch-size", size,
+            "--ubatch-size", size,
         ]  # fmt: skip
 
     def start(self) -> None:

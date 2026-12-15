@@ -1,13 +1,14 @@
 """The NPC's voice: the model puts the engine's turn into words, checked before anyone sees them.
 
-The model returns an `NPCReply` as JSON. The checks in `reply_checks` send a bad line back with
+With a `LoreSearch`, the lore found for the player's line goes into the prompt first. The model
+returns an `NPCReply` as JSON. The checks in `reply_checks` send a bad line back with
 the reasons, at most `MAX_RETRIES` times. When every attempt fails, or the model server does not
 answer, the NPC says a fixed line and Graves's notebook shows what the turn revealed, so the
 story goes on without the model.
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 import pydantic_ai
@@ -16,9 +17,16 @@ from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from pydantic_ai.exceptions import AgentRunError
 from pydantic_ai.models import Model
 
-from harrow.agents.npc_prompt import NpcPrompt, NpcTurn, npc_prompt
+from harrow.agents.npc_prompt import (
+    HISTORY_LINES,
+    NpcPrompt,
+    NpcTurn,
+    lore_subject,
+    npc_prompt,
+)
 from harrow.agents.reply_checks import problems, tidy
 from harrow.i18n import t
+from harrow.knowledge.retrieval import Lore, LoreSearch
 
 # On the first run in a terminal Pydantic AI prints a banner, and after it checks the internet
 # for a newer version once a day. The game is offline and never calls home.
@@ -50,6 +58,8 @@ class Spoken:
     """Notebook entries for the facts of this turn, shown only when the model failed."""
     failure: str | None = None
     """Why the fixed line was used instead of the model's, for the log."""
+    lore: Lore | None = None
+    """What the lore search did for the line, for the log and the developer console."""
 
 
 @dataclass(frozen=True)
@@ -64,7 +74,8 @@ class ReplyRules:
 class NpcVoice:
     """Speaks for every NPC of a case through one model."""
 
-    def __init__(self, model: Model) -> None:
+    def __init__(self, model: Model, lore: LoreSearch | None = None) -> None:
+        self.lore = lore
         self.agent = Agent(
             model,
             output_type=NativeOutput(NPCReply),
@@ -75,15 +86,23 @@ class NpcVoice:
         self.agent.output_validator(check)
 
     async def reply(self, turn: NpcTurn) -> Spoken:
-        prompt = npc_prompt(turn)
+        lore = await self.find_lore(turn)
+        chunks = [hit.chunk for hit in lore.hits] if lore is not None else []
+        prompt = npc_prompt(turn, chunks)
         secrets = tuple(turn.case.manifest.lore_secrets)
         rules = ReplyRules(prompt=prompt, language=turn.language, secrets=secrets)
         try:
             result = await self.agent.run(turn.words, deps=rules)
         except AgentRunError as exc:
             log.warning("%s gets the fixed line: %s", turn.npc_id, exc)
-            return fallback(turn, prompt, str(exc))
-        return Spoken(text=result.output.text, emotion=result.output.emotion)
+            return replace(fallback(turn, prompt, str(exc)), lore=lore)
+        return Spoken(text=result.output.text, emotion=result.output.emotion, lore=lore)
+
+    async def find_lore(self, turn: NpcTurn) -> Lore | None:
+        if self.lore is None:
+            return None
+        recent = [f"{line.speaker}: {line.text}" for line in turn.history[-HISTORY_LINES:]]
+        return await self.lore.find(turn.npc_id, turn.words, lore_subject(turn), recent)
 
 
 def instructions(context: RunContext[ReplyRules]) -> str:

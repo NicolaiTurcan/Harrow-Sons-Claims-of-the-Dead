@@ -424,7 +424,8 @@ words it (stage 2, decision 7).
 - **RAG:** the lore in `cases/<case>/lore/*.md` (English only) is cut into chunks with the
   metadata `{case, visibility, file, section}`. One Chroma collection per case. Embeddings come
   from a multilingual model (Qwen3-Embedding 0.6B, decided 15 Dec) through an OpenAI-compatible
-  server, so a German question finds English lore.
+  server, so a German question finds English lore. Built 15 Dec as `harrow.knowledge` (stage 3,
+  task 2); the turn graph will call the same functions from its nodes.
 - **Hard guarantee:** the `visibility` filter is applied **at retrieval**, so locked facts never
   reach the context at all.
 - **NPC memory:** the table `npc_memory(session_id, npc_id, ...)` keeps a summary of past
@@ -1228,7 +1229,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | | Task | Status |
 |---|---|---|
 | [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` (started early, 14 Dec) | ✅ 15 Dec, approved by the author: `harrow.agents` (prompt builder, 5 reply checks, Pydantic AI voice with retries and a fixed-line fallback), `--profile high\|lite`, `play-text --llm` |
-| [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | 🔶 decisions 15 Dec |
+| [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ✅ 15 Dec, approved by the author: `harrow.knowledge` (107 chunks, Qwen3-Embedding 0.6B, Chroma in memory with a disk cache, direct / retrieve / iterative, threshold 0.50), lore in the NPC prompt, `play-text --llm` with Ollama or two `llama-server`s (`--gguf`), `retrieval.jsonl` (49 questions): recall@3 0.90, MRR 0.82, no leaks |
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ⬜ |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ⬜ |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ⬜ |
@@ -1325,13 +1326,13 @@ the lore, a reranker.
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | Every `##` section of every lore file of both cases becomes exactly one chunk with `{case, visibility, file, section}`; a test | ⬜ |
-| 2 | No NPC ever gets another NPC's private lore: offline over all NPCs with a fake embedder, and live on the leak probes of the eval set | ⬜ |
-| 3 | `direct` / `retrieve` / `iterative`, the query rewrite, the 2-attempt limit and the in-character "I do not know" are tested with stubs, no network | ⬜ |
-| 4 | On `retrieval.jsonl`: recall@3 ≥ 0.8 (German reported apart), MRR and the chosen threshold recorded here; ≥ 75 % of the questions the lore cannot answer fall below the threshold | ⬜ |
-| 5 | `play-text --llm` answers with lore; without an embedding server the game goes on and logs a warning (a test) | ⬜ |
-| 6 | `llama-server` with embeddings checked by hand: 9B and 4B, English and German | ⬜ |
-| 7 | chromadb, its dependencies and Qwen3-Embedding in `CREDITS.md`; telemetry off, with a test; ruff, pyright and pytest green, all tests offline | ⬜ |
+| 1 | Every `##` section of every lore file of both cases becomes exactly one chunk with `{case, visibility, file, section}`; a test | ✅ 107 chunks (19 + 88); `validate-case` now also reports lore text outside a `##` section, which retrieval would never read |
+| 2 | No NPC ever gets another NPC's private lore: offline over all NPCs with a fake embedder, and live on the leak probes of the eval set | ✅ offline: each chunk's own text as the query, for every NPC of both cases and the test case; the test fails on all three when the filter is removed. Live: 0 leaks on 49 questions (5 leak probes) |
+| 3 | `direct` / `retrieve` / `iterative`, the query rewrite, the 2-attempt limit and the in-character "I do not know" are tested with stubs, no network | ✅ small talk in en/de goes direct with no search; a weak hit makes one rewrite (with the topic and the last lines), at most 2 searches; a failed rewrite or a weak second search gives no lore, and the prompt keeps "say you cannot help him" |
+| 4 | On `retrieval.jsonl`: recall@3 ≥ 0.8 (German reported apart), MRR and the chosen threshold recorded here; ≥ 75 % of the questions the lore cannot answer fall below the threshold | ✅ 49 questions (37 en, 12 de): recall@3 0.90 (en 0.90, de 0.89), MRR 0.82 (en 0.80, de 0.89); threshold **0.50** keeps 97 % of the answerable questions and puts 88 % of the unanswerable ones below it. The same numbers with Ollama and with `llama-server` (Q8_0) |
+| 5 | `play-text --llm` answers with lore; without an embedding server the game goes on and logs a warning (a test) | ✅ the console prints what the search found after each reply; tests for no server at the start, a server lost mid-game and a missing GGUF file |
+| 6 | `llama-server` with embeddings checked by hand: 9B and 4B, English and German | ✅ 15 Dec: `play-text --llm --gguf` with 4B, en and de, both servers stopped at the end; the embedding server loads in 2 s and gives the Ollama numbers. 9B checked through Ollama (en, de); a 9B GGUF is not in `models/` yet |
+| 7 | chromadb, its dependencies and Qwen3-Embedding in `CREDITS.md`; telemetry off, with a test; ruff, pyright and pytest green, all tests offline | ✅ 45 new packages, all Apache-2.0, MIT, BSD or ISC; 576 offline tests. `pytest -m llm`: the retrieval test passes; the older NPC-voice smoke test failed once in 4 runs on 9B (model variance, it uses no lore) |
 
 #### Risks: lore retrieval
 
@@ -1343,19 +1344,27 @@ the lore, a reranker.
   or a judge, in a later stage.
 - The 4B model may still invent details; the lore lowers that risk but does not remove it.
 - The first indexing on a CPU takes ~10–20 s; the cache covers later loads.
+- Found 15 Dec: the search finds the right section, but the model can still mix up neighbouring
+  numbers in it (Agnes on 9B: brandy at half past ten, bed at eleven → "bed at half past ten";
+  9B mangles German numerals), and 4B may invent a detail when no lore is found. Stage 5:
+  `lore_qa` with a faithfulness judge.
+- Packaging: Chroma is imported only with `--llm`, so the prototype build is unchanged; the
+  game build in stage 6 must include chromadb and onnxruntime and be checked on a clean machine.
+- Intel Macs cannot install onnxruntime for Python 3.14; already outside §10 (macOS 14+, Apple
+  Silicon).
 
 #### Steps: lore retrieval
 
-1. Licenses and wheels (chromadb, Qwen3-Embedding GGUF); `uv add chromadb`;
+1. ✅ Licenses and wheels (chromadb, Qwen3-Embedding GGUF); `uv add chromadb`;
    `ollama pull qwen3-embedding:0.6b`.
-2. Lore → chunks.
-3. `LLMClient.embed`, embedding models in the profiles, the vector cache.
-4. The Chroma index and search with the filter.
-5. Router, critique and query rewrite.
-6. Lore in the NPC prompt; the "nothing new" rule adjusted.
-7. Eval set, script, threshold calibration.
-8. The embedding server in `llama_server.py`.
-9. Live check; README, CREDITS, ROADMAP.
+2. ✅ Lore → chunks.
+3. ✅ `LLMClient.embed`, embedding models in the profiles, the vector cache.
+4. ✅ The Chroma index and search with the filter; the query instruction names the NPC asked.
+5. ✅ Router, critique and query rewrite.
+6. ✅ Lore in the NPC prompt; the "nothing new" rule adjusted.
+7. ✅ Eval set, script (`tools/eval_retrieval.py`), threshold calibration.
+8. ✅ The embedding server in `llama_server.py`; `play-text --gguf` starts both servers.
+9. ✅ Live check; README, CREDITS, ROADMAP.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 

@@ -66,6 +66,7 @@ def test_lore_is_split_into_its_sections(manor: Case) -> None:
 
     assert [heading for heading, _ in sections] == ["", "The library", "The pantry"]
     assert sections[2][1].startswith("## The pantry\n\nThe pantry is off the kitchen.")
+    assert (house.title, house.intro_text) == ("The Manor", "")
 
 
 def test_first_state_comes_from_the_case(manor: Case) -> None:
@@ -304,6 +305,12 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
             "keeps the house keys on a hook",
             "keeps the house keys and the\nWidow\u2019s   visit to himself",
             "lore/house.md: The pantry: gives away the secret 'the widow's visit'",
+        ),
+        (
+            "lore/house.md",
+            "# The Manor\n",
+            "# The Manor\n\nThe Manor stands above the village.\n",
+            "lore/house.md: top: text before the first `## ` section is never retrieved",
         ),
         (
             "i18n/en/npcs/widow.yaml",

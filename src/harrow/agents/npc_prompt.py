@@ -1,8 +1,9 @@
 """The prompt for one line of an NPC: what the engine lets the model know, and nothing more.
 
-The engine has already played the turn. The prompt carries the NPC's persona, the facts this
-NPC has told so far, the facts the engine reveals on this turn and the last lines of the
-conversation. A locked fact never reaches it, so the model cannot give one away.
+The engine has already played the turn. The prompt carries the NPC's persona, the lore found
+for the line, the facts this NPC has told so far, the facts the engine reveals on this turn and
+the last lines of the conversation. A locked fact never reaches it, so the model cannot give one
+away; lore holds no secrets, which `validate-case` checks.
 """
 
 from collections.abc import Sequence
@@ -12,6 +13,7 @@ from harrow.agents.reply_checks import LANGUAGE_NAMES, sentence_limit
 from harrow.engine.cases.schema import CANONICAL_LANGUAGE, Case, Fact
 from harrow.engine.state import CaseState
 from harrow.engine.values import DAY, Id
+from harrow.knowledge.chunks import Chunk
 
 HERO = "Mr Graves"
 HISTORY_LINES = 6
@@ -43,6 +45,8 @@ class NpcTurn:
     shown: Id | None = None
     """Evidence Graves showed with the line."""
     history: Sequence[Exchange] = ()
+    topic: Id | None = None
+    """What the line is about, as the engine took it."""
 
 
 @dataclass(frozen=True)
@@ -57,7 +61,8 @@ class NpcPrompt:
     max_sentences: int
 
 
-def npc_prompt(turn: NpcTurn) -> NpcPrompt:
+def npc_prompt(turn: NpcTurn, lore: Sequence[Chunk] = ()) -> NpcPrompt:
+    """The prompt for the turn, with the lore retrieval found for the line."""
     npc = turn.case.npcs[turn.npc_id]
     told_before = [fact for fact in npc.facts if fact.id in turn.before.revealed]
     told_now = tuple(
@@ -73,8 +78,9 @@ def npc_prompt(turn: NpcTurn) -> NpcPrompt:
             f"You are talking to {HERO}, an investigator from the Harrow & Sons insurance "
             f"company of London. The year is 1891; it is {time_of_day(turn.after.clock)}.",
             manner(examples),
+            lore_part(lore),
             told_list("What you have already told him:", told_before),
-            now_part(turn, told_now),
+            now_part(turn, told_now, bool(lore)),
             shown_part(turn),
             mood(turn),
             rules(turn.language, sentence_limit(len(told_now))),
@@ -122,13 +128,24 @@ def manner(examples: Sequence[str]) -> str:
     return f"How you talk (the manner only; never repeat these lines):\n{lines}"
 
 
+def lore_part(lore: Sequence[Chunk]) -> str:
+    if not lore:
+        return ""
+    passages = "\n\n".join(chunk.text for chunk in lore)
+    return (
+        "What you know of the house, the family, the island and your own life. It is "
+        "background from before last night, not what you saw or heard last night; draw on it "
+        f"only when he asks about such things:\n{passages}"
+    )
+
+
 def told_list(title: str, facts: Sequence[Fact]) -> str:
     if not facts:
         return ""
     return "\n".join([title, *(f"- {' '.join(fact.knowledge.split())}" for fact in facts)])
 
 
-def now_part(turn: NpcTurn, told_now: Sequence[Fact]) -> str:
+def now_part(turn: NpcTurn, told_now: Sequence[Fact], has_lore: bool) -> str:
     if refuses_now(turn):
         return (
             "He has offended you. You will not talk to him any more for now: tell him so, "
@@ -140,11 +157,31 @@ def now_part(turn: NpcTurn, told_now: Sequence[Fact]) -> str:
             "word:",
             told_now,
         )
+    if has_lore:
+        return (
+            "You have nothing new to tell him about last night. If he asks about the background "
+            "above, answer from it. If he asks what you saw, heard or know of last night, say "
+            "you cannot help him there, in your own manner. Never add a detail of your own about "
+            "people, times, sounds or places: whatever you invent would mislead him."
+        )
     return (
         "You have nothing new to tell him. If he asks what you saw, heard or know, say you "
         "cannot help him there, in your own manner. Never add a detail of your own about "
         "people, times, sounds or places: whatever you invent would mislead him."
     )
+
+
+def lore_subject(turn: NpcTurn) -> str:
+    """What the line is about, in words the lore uses: the evidence shown, or the topic."""
+    if turn.shown is not None:
+        return case_text(turn.case, f"evidence.{turn.shown}.name", CANONICAL_LANGUAGE)
+    if turn.topic is None:
+        return ""
+    if turn.topic in turn.case.npcs:
+        return npc_name(turn.case, turn.topic)
+    if turn.topic in turn.case.evidence:
+        return case_text(turn.case, f"evidence.{turn.topic}.name", CANONICAL_LANGUAGE)
+    return turn.topic.replace("_", " ")
 
 
 def refuses_now(turn: NpcTurn) -> bool:

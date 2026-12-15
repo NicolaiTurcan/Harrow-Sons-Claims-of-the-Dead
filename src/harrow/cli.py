@@ -3,10 +3,13 @@
 import argparse
 import asyncio
 import io
+import logging
 import random
 import sys
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from harrow import __version__
 from harrow.engine.cases.loader import load_case
@@ -16,15 +19,20 @@ from harrow.engine.cases.texts import missing_translations, required_keys
 from harrow.engine.fuzz import fuzz, unreached
 from harrow.engine.playthroughs import check_playthroughs
 from harrow.i18n import set_language
-from harrow.llama_server import LlamaServerConfig
+from harrow.llama_server import LlamaServer, LlamaServerConfig, embedding_server_config
 from harrow.llm import OLLAMA_URL, PROFILES, LLMClient, LLMConfig, LLMUnavailableError
 from harrow.paths import CASES_DIR, MODELS_DIR, is_packaged
 from harrow.play_text import Speaker, play_text
 from harrow.voice import VoiceConfig
 
+if TYPE_CHECKING:  # Chroma and Pydantic AI load only with --llm
+    from harrow.knowledge.retrieval import LoreSearch, Rewrite
+
 MAIN_CASE = CASES_DIR / "01_greyhallow"
 # The packaged game ships the lite model only; development uses the best one.
 DEFAULT_PROFILE = "lite" if is_packaged() else "high"
+
+log = logging.getLogger(__name__)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,18 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_model_arguments(prototype)
     prototype.add_argument("--model", help="model name on the server; default from --profile")
-    prototype.add_argument(
-        "--gguf",
-        type=Path,
-        help="start the bundled llama-server with this model file instead of using --base-url; "
-        "the packaged game always does, with the file of --profile",
-    )
-    prototype.add_argument(
-        "--llama-server",
-        type=Path,
-        default=LlamaServerConfig().executable,
-        help="llama-server executable, used with --gguf",
-    )
+    add_server_arguments(prototype)
     prototype.add_argument("--lang", choices=["en", "de"], default="en", help="dialogue language")
     prototype.add_argument(
         "--case", type=Path, default=MAIN_CASE, help="case folder; its start scene is shown"
@@ -82,6 +79,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--llm", action="store_true", help="NPCs answer your own words through the model"
     )
     add_model_arguments(play)
+    add_server_arguments(play)
+    play.add_argument(
+        "--embedding-gguf",
+        type=Path,
+        help="embedding model file for the lore, used with --gguf; default from --profile",
+    )
     return parser
 
 
@@ -93,6 +96,21 @@ def add_model_arguments(parser: argparse.ArgumentParser) -> None:
         help="model profile: high (Qwen 3.5 9B) or lite (4B)",
     )
     parser.add_argument("--base-url", default=OLLAMA_URL, help="OpenAI-compatible server URL")
+
+
+def add_server_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--gguf",
+        type=Path,
+        help="start the bundled llama-server with this model file instead of using --base-url; "
+        "the packaged game always does, with the file of --profile",
+    )
+    parser.add_argument(
+        "--llama-server",
+        type=Path,
+        default=LlamaServerConfig().executable,
+        help="llama-server executable, used with --gguf",
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -127,10 +145,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "validate-case":
         return validate_case(args.folder, args.fuzz)
     if args.command == "play-text":
-        llm = None
-        if args.llm:
-            llm = LLMConfig(base_url=args.base_url, model=PROFILES[args.profile].ollama_model)
-        return play_case(args.folder, args.seed, args.lang, llm)
+        return play_case(args.folder, args.seed, args.lang, play_models(args))
     parser.print_help()
     return 0
 
@@ -180,8 +195,39 @@ def fuzz_case(case: Case, runs: int) -> int:
     return 1 if problems else 0
 
 
-def play_case(folder: Path, seed: int | None, language: str, llm: LLMConfig | None = None) -> int:
-    """Play in the console; with `llm`, the NPCs answer through that model."""
+type ModelSource = LLMConfig | LlamaServerConfig
+"""A model on a running server, or a model file for the bundled llama-server to serve."""
+
+
+@dataclass(frozen=True)
+class ModelConfigs:
+    """The model that voices the NPCs and the one that finds their lore."""
+
+    chat: ModelSource
+    embedding: ModelSource
+
+
+def play_models(args: argparse.Namespace) -> ModelConfigs | None:
+    """With --llm: the profile's models in Ollama, or with --gguf in two llama-servers."""
+    if not args.llm:
+        return None
+    profile = PROFILES[args.profile]
+    if args.gguf is None:
+        return ModelConfigs(
+            chat=LLMConfig(base_url=args.base_url, model=profile.ollama_model),
+            embedding=LLMConfig(base_url=args.base_url, model=profile.ollama_embedding_model),
+        )
+    embedding_file = args.embedding_gguf or MODELS_DIR / profile.embedding_gguf_file
+    return ModelConfigs(
+        chat=LlamaServerConfig(executable=args.llama_server, model_file=args.gguf),
+        embedding=embedding_server_config(args.llama_server, embedding_file),
+    )
+
+
+def play_case(
+    folder: Path, seed: int | None, language: str, models: ModelConfigs | None = None
+) -> int:
+    """Play in the console; with `models`, the NPCs answer through them."""
     try:
         case = load_case(folder)
     except CaseError as exc:
@@ -192,23 +238,60 @@ def play_case(folder: Path, seed: int | None, language: str, llm: LLMConfig | No
         sys.stdout.reconfigure(encoding="utf-8")
     seed = random.randrange(1_000_000) if seed is None else seed
     # One event loop for the whole game: the model client keeps its connections on it.
+    servers: list[LlamaServer] = []
     with asyncio.Runner() as runner:
-        speak = None
-        if llm is not None:
-            try:
-                speak = model_speaker(llm, runner)
-            except LLMUnavailableError as exc:
-                print(exc, file=sys.stderr)
-                return 1
-        play_text(case, seed, sys.stdin, sys.stdout, speak=speak, language=language)
+        try:
+            speak = None
+            if models is not None:
+                try:
+                    speak = model_speaker(case, models, runner, servers)
+                except LLMUnavailableError as exc:
+                    print(exc, file=sys.stderr)
+                    return 1
+            play_text(case, seed, sys.stdin, sys.stdout, speak=speak, language=language)
+        finally:
+            for server in servers:
+                server.stop()
     return 0
 
 
-def model_speaker(llm: LLMConfig, runner: asyncio.Runner) -> Speaker:
-    """NPC replies through the model; `LLMUnavailableError` if it cannot answer."""
-    from harrow.agents.npc_voice import NpcVoice  # loads Pydantic AI, so only with --llm
+def model_speaker(
+    case: Case, models: ModelConfigs, runner: asyncio.Runner, servers: list[LlamaServer]
+) -> Speaker:
+    """NPC replies through the model, with lore when the embedding model is there;
+    `LLMUnavailableError` if the chat model cannot answer. Servers started go to `servers`."""
+    # Pydantic AI and Chroma take seconds to load, so only with --llm.
+    from harrow.agents.npc_voice import NpcVoice
+    from harrow.knowledge.rewrite import QueryRewriter
 
-    client = LLMClient(llm)
+    client = LLMClient(runner.run(connect(models.chat, servers)))
     runner.run(client.ensure_ready())
-    voice = NpcVoice(client.chat_model())
+    chat = client.chat_model()
+    lore = runner.run(lore_search(case, models.embedding, servers, QueryRewriter(chat)))
+    voice = NpcVoice(chat, lore)
     return lambda turn: runner.run(voice.reply(turn))
+
+
+async def connect(source: ModelSource, servers: list[LlamaServer]) -> LLMConfig:
+    """Where to reach the model, starting llama-server for a model file."""
+    if isinstance(source, LLMConfig):
+        return source
+    server = LlamaServer(source)
+    servers.append(server)
+    server.start()
+    await server.wait_until_ready()
+    return server.llm_config()
+
+
+async def lore_search(
+    case: Case, source: ModelSource, servers: list[LlamaServer], rewrite: Rewrite | None
+) -> LoreSearch | None:
+    """The lore search, or None, with a warning, when the embedding model cannot start."""
+    from harrow.knowledge.retrieval import open_lore_search
+
+    try:
+        config = await connect(source, servers)
+    except LLMUnavailableError as exc:
+        log.warning("The NPCs talk without lore: %s", exc)
+        return None
+    return await open_lore_search(case, LLMClient(config), rewrite)

@@ -1,9 +1,14 @@
+import logging
+from pathlib import Path
+
 import pytest
 
 from harrow import __version__
-from harrow.cli import main
+from harrow.cli import ModelConfigs, lore_search, main
+from harrow.engine.cases.loader import load_case
+from harrow.llama_server import LlamaServer, LlamaServerConfig, embedding_server_config
 from harrow.llm import PROFILES, LLMClient, LLMConfig, LLMUnavailableError
-from harrow.paths import CASES_DIR
+from harrow.paths import CASES_DIR, MODELS_DIR
 
 
 def test_version_flag_reports_installed_package_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -14,18 +19,58 @@ def test_version_flag_reports_installed_package_version(capsys: pytest.CaptureFi
     assert capsys.readouterr().out.strip() == f"hs {__version__}"
 
 
-def test_play_text_with_llm_uses_the_profiles_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    calls: list[LLMConfig | None] = []
+def models_for(monkeypatch: pytest.MonkeyPatch, *arguments: str) -> ModelConfigs | None:
+    calls: list[ModelConfigs | None] = []
     monkeypatch.setattr(
-        "harrow.cli.play_case", lambda folder, seed, language, llm: calls.append(llm) or 0
+        "harrow.cli.play_case", lambda folder, seed, language, models: calls.append(models) or 0
     )
+    main(["play-text", "cases/00_missing_ledger", *arguments])
+    return calls[0]
 
-    main(["play-text", "cases/00_missing_ledger"])
-    main(["play-text", "cases/00_missing_ledger", "--llm", "--profile", "lite"])
 
-    assert calls[0] is None
-    assert calls[1] is not None
-    assert calls[1].model == PROFILES["lite"].ollama_model
+def test_play_text_with_llm_uses_the_profiles_models_in_ollama(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    models = models_for(monkeypatch, "--llm", "--profile", "lite")
+
+    assert models is not None
+    assert isinstance(models.chat, LLMConfig)
+    assert isinstance(models.embedding, LLMConfig)
+    assert models.chat.model == PROFILES["lite"].ollama_model
+    assert models.embedding.model == PROFILES["lite"].ollama_embedding_model
+    assert models_for(monkeypatch) is None
+
+
+def test_play_text_with_gguf_serves_both_models_with_llama_server(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    models = models_for(monkeypatch, "--llm", "--gguf", "chat.gguf")
+
+    assert models is not None
+    assert isinstance(models.chat, LlamaServerConfig)
+    assert isinstance(models.embedding, LlamaServerConfig)
+    assert models.chat.model_file == Path("chat.gguf")
+    assert not models.chat.embedding
+    assert models.embedding.embedding
+    assert models.embedding.model_file == MODELS_DIR / PROFILES["high"].embedding_gguf_file
+
+
+@pytest.mark.anyio
+async def test_without_the_embedding_model_file_the_npcs_talk_without_lore(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    executable = tmp_path / "llama-server"
+    executable.touch()
+    source = embedding_server_config(executable, tmp_path / "missing.gguf")
+    servers: list[LlamaServer] = []
+    case = load_case(CASES_DIR / "00_missing_ledger")
+
+    with caplog.at_level(logging.WARNING):
+        search = await lore_search(case, source, servers, None)
+
+    assert search is None
+    assert "talk without lore" in caplog.text
+    assert "missing.gguf" in caplog.text
 
 
 def test_play_text_stops_with_a_message_when_the_model_cannot_answer(

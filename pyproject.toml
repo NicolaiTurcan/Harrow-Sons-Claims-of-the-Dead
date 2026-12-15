@@ -13,6 +13,7 @@ classifiers = [
     "Topic :: Games/Entertainment",
 ]
 dependencies = [
+    "chromadb>=1.5.9",
     "nicegui>=4.1.0",
     "openai>=3.66.0",
     "platformdirs>=4.14.10",
@@ -104,6 +105,10 @@ testpaths = ["tests"]
 # Tests that need a model server run only when asked for: uv run pytest -m llm
 addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib", "-m", "not llm"]
 xfail_strict = true
+filterwarnings = [
+    # chromadb 1.5 still calls a function that Python 3.16 removes; nothing for us to fix.
+    "ignore:'asyncio.iscoroutinefunction' is deprecated:DeprecationWarning:chromadb",
+]
 # A test still running after 120 s prints the stack of every thread, so a hang shows where it is.
 faulthandler_timeout = 120
 markers = [

@@ -21,13 +21,18 @@ type ProfileName = Literal["high", "lite"]
 
 
 class Profile(BaseModel):
-    """One model the game can run, under its Ollama tag and as a GGUF file for llama-server."""
+    """The models the game runs, under their Ollama tags and as GGUF files for llama-server.
+
+    The chat model voices the NPCs; the small embedding model finds the lore they draw on.
+    """
 
     model_config = ConfigDict(frozen=True)
 
     ollama_model: str
     gguf_file: str
     """File name in the game's `models/` folder."""
+    ollama_embedding_model: str = "qwen3-embedding:0.6b"
+    embedding_gguf_file: str = "Qwen3-Embedding-0.6B-Q8_0.gguf"
 
 
 PROFILES: dict[ProfileName, Profile] = {
@@ -133,6 +138,16 @@ class LLMClient:
                     yield text
         except (openai.APIError, httpx2.TransportError) as exc:
             raise self._unavailable(exc) from exc
+
+    async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        """One vector per text, in order, from the configured embedding model."""
+        try:
+            response = await self._client.embeddings.create(
+                model=self.config.model, input=list(texts), encoding_format="float"
+            )
+        except (openai.APIError, httpx2.TransportError) as exc:
+            raise self._unavailable(exc) from exc
+        return [item.embedding for item in sorted(response.data, key=lambda item: item.index)]
 
     def _unavailable(self, exc: Exception) -> LLMUnavailableError:
         url = self.config.base_url

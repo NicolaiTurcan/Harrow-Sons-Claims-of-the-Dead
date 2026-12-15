@@ -104,3 +104,29 @@ async def test_ensure_ready_checks_the_model_is_served(served: list[str], ready:
     else:
         with pytest.raises(LLMUnavailableError, match=r"does not have 'qwen3\.5:4b'"):
             await client.ensure_ready()
+
+
+async def test_embed_returns_the_vectors_in_the_order_of_the_texts() -> None:
+    sent: list[dict[str, object]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        data = [
+            {"object": "embedding", "index": 1, "embedding": [0.0, 1.0]},
+            {"object": "embedding", "index": 0, "embedding": [1.0, 0.0]},
+        ]
+        return httpx2.Response(200, json={"object": "list", "data": data, "model": CONFIG.model})
+
+    vectors = await make_client(handler).embed(["first", "second"])
+
+    assert vectors == [[1.0, 0.0], [0.0, 1.0]]
+    body = {"model": CONFIG.model, "input": ["first", "second"], "encoding_format": "float"}
+    assert sent == [body]
+
+
+async def test_embed_without_a_server_raises_a_clear_error() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        raise httpx2.ConnectError("connection refused", request=request)
+
+    with pytest.raises(LLMUnavailableError, match="No model server is running"):
+        await make_client(handler).embed(["text"])

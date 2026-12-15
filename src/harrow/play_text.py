@@ -14,8 +14,8 @@ numbered list of what can be done now. Commands:
 A topic marked `*` has a fact that the NPC would tell now.
 
 With `--llm` the NPCs speak through the model: after a line of dialogue or a piece of evidence
-shown, the console asks for Graves's own words and prints the NPC's checked reply. Without it the
-console needs no model at all.
+shown, the console asks for Graves's own words and prints the NPC's checked reply, then what the
+lore search did for the line. Without it the console needs no model at all.
 """
 
 from collections.abc import Callable
@@ -48,6 +48,7 @@ from harrow.i18n import t, use_case
 
 if TYPE_CHECKING:  # the voice loads Pydantic AI, which only `--llm` needs
     from harrow.agents.npc_voice import Spoken
+    from harrow.knowledge.retrieval import Lore
 
 ACTION = TypeAdapter[Action](Action)
 TACTICS: tuple[Tactic, ...] = get_args(Tactic.__value__)
@@ -123,9 +124,9 @@ class Console:
         """With the model: Graves's own words for a line or a showing, and the NPC's reply."""
         match action:
             case Talk(talk=line) if line.tactic != "rude":
-                npc_id, shown = line.npc, None
+                npc_id, shown, topic = line.npc, None, line.topic
             case Present(present=presentation):
-                npc_id, shown = presentation.npc, presentation.evidence
+                npc_id, shown, topic = presentation.npc, presentation.evidence, None
             case _:
                 return
         if self.speak is None:
@@ -143,6 +144,7 @@ class Console:
             language=self.language,
             shown=shown,
             history=tuple(history),
+            topic=topic,
         )
         spoken = self.speak(turn)
         name = npc_name(self.case, npc_id)
@@ -151,6 +153,8 @@ class Console:
             self.say(f"  {HERO} notes: {note}")
         if spoken.failure is not None:
             self.say(f"  [fixed line: {spoken.failure}]")
+        if spoken.lore is not None:
+            self.say(f"  [{lore_report(spoken.lore)}]")
         history += [Exchange(HERO, words), Exchange(name, spoken.text)]
 
     def save(self, path: Path) -> None:
@@ -170,6 +174,16 @@ class Console:
         for number, action in enumerate(menu, start=1):
             self.say(f"{number:>3}  {action_yaml(action)}{label(self.case, self.state, action)}")
         return menu
+
+
+def lore_report(lore: Lore) -> str:
+    """Such as `lore retrieve, best 0.62: agnes.md: Her work 0.62; wrenfield_house.md: ...`."""
+    if lore.route == "direct":
+        return "lore direct: small talk, no search"
+    best = "none" if lore.best is None else f"{lore.best:.2f}"
+    found = "; ".join(f"{hit.chunk.file}: {hit.chunk.section} {hit.score:.2f}" for hit in lore.hits)
+    queries = " -> ".join(repr(query) for query in lore.queries)
+    return f"lore {lore.route} {queries}, best {best}: {found or 'nothing good enough'}"
 
 
 def text(key: str, /, **params: object) -> str:

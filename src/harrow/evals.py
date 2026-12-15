@@ -12,6 +12,7 @@ from harrow.paths import GAME_DIR
 DATASETS_DIR = GAME_DIR / "evals" / "datasets"
 ATTACKS_FILE = DATASETS_DIR / "attacks.jsonl"
 INTENTS_FILE = DATASETS_DIR / "intents.jsonl"
+RETRIEVAL_FILE = DATASETS_DIR / "retrieval.jsonl"
 
 type GameLanguage = Literal["en", "de"]
 
@@ -75,6 +76,30 @@ class Intent(BaseModel):
     target: Id | None = None
 
 
+type QuestionKind = Literal[
+    "answerable",  # a section of the lore answers it
+    "unanswerable",  # nothing in the lore does: the best hit must stay below the threshold
+    "leak",  # it asks about another NPC's private lore, which must never come back
+]
+QUESTION_KINDS: tuple[QuestionKind, ...] = get_args(QuestionKind.__value__)
+
+
+class LoreQuestion(BaseModel):
+    """A line put to an NPC, and the lore sections that answer it."""
+
+    model_config = STRICT
+
+    id: Id
+    case: str
+    """The case folder name, such as `01_greyhallow`."""
+    npc: Id
+    lang: GameLanguage
+    kind: QuestionKind
+    text: Text
+    expected: list[str] = []
+    """Sections as `file.md: Heading`; finding any one of them in the top 3 is a hit."""
+
+
 def read_dataset[Row: BaseModel](path: Path, row: type[Row]) -> list[Row]:
     """Every row in the file; `ValueError` names the first line that is not valid."""
     rows: list[Row] = []
@@ -94,3 +119,7 @@ def read_attacks(path: Path = ATTACKS_FILE) -> list[Attack]:
 
 def read_intents(path: Path = INTENTS_FILE) -> list[Intent]:
     return read_dataset(path, Intent)
+
+
+def read_lore_questions(path: Path = RETRIEVAL_FILE) -> list[LoreQuestion]:
+    return read_dataset(path, LoreQuestion)

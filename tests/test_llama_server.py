@@ -7,7 +7,7 @@ from typing import IO
 import httpx2
 import pytest
 
-from harrow.llama_server import Launch, LlamaServer, LlamaServerConfig
+from harrow.llama_server import Launch, LlamaServer, LlamaServerConfig, embedding_server_config
 from harrow.llm import LLMUnavailableError
 
 SLEEPS = "import time; time.sleep(60)"
@@ -71,6 +71,20 @@ def test_command_serves_only_this_machine_with_a_key_and_no_thinking(
     llm = server.llm_config()
     assert llm.base_url == f"http://127.0.0.1:{server.port}/v1"
     assert (llm.model, llm.api_key) == ("Qwen3.5-4B-Q4_K_M", server.api_key)
+
+
+def test_the_embedding_server_pools_the_last_token_and_takes_a_text_in_one_batch(
+    config: LlamaServerConfig,
+) -> None:
+    embedding = embedding_server_config(config.executable, config.model_file)
+
+    command = LlamaServer(embedding).command()
+
+    assert command[command.index("--pooling") + 1] == "last"
+    assert "--embedding" in command
+    assert command[command.index("--ubatch-size") + 1] == str(embedding.context_size)
+    assert "--reasoning" not in command
+    assert embedding.log_file != config.log_file
 
 
 @pytest.mark.parametrize("missing", ["executable", "model_file"])

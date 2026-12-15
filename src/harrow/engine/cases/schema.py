@@ -282,6 +282,7 @@ class Ending(BaseModel):
 
 
 SECTION_HEADING = re.compile(r"^## +(.+?) *$\n?", re.MULTILINE)
+TITLE = re.compile(r"^# +(.+?) *$", re.MULTILINE)
 
 
 class LoreHeader(BaseModel):
@@ -302,6 +303,19 @@ class LoreFile:
     visibility: str
     text: str
     """The Markdown after the front matter."""
+
+    @property
+    def title(self) -> str:
+        """The `# ` heading at the top, or the file name without `.md`."""
+        intro = SECTION_HEADING.split(self.text)[0]
+        found = TITLE.search(intro)
+        return found.group(1) if found else self.name.removesuffix(".md")
+
+    @property
+    def intro_text(self) -> str:
+        """Text before the first `##` section other than the title, which retrieval never reads."""
+        intro = SECTION_HEADING.split(self.text)[0]
+        return TITLE.sub("", intro).strip()
 
     def sections(self) -> list[tuple[str, str]]:
         """`(heading, text)` of each `##` section, heading line included. Text before the first
