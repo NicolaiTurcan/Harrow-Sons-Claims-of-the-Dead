@@ -407,7 +407,7 @@ player_input
 ```
 apply_rules       Python: time, trust and pressure, flags, the list of unlocked facts
  → route_retrieval  direct (small talk) | retrieve | iterative (a hard question about the lore)
- → retrieve         Chroma with the filter visibility ∈ {public, npc:<id>, fact:<unlocked>}
+ → retrieve         Chroma with the filter visibility ∈ {public, npc:<id>}
  → critique         low score → rephrase the query (MAX_RETRIEVAL_ATTEMPTS = 2)
                     → still low → the NPC "does not know" (in character)
  → generate_reply   Pydantic: NPCReply{text, emotion}; facts and deals stay with the engine
@@ -422,9 +422,9 @@ words it (stage 2, decision 7).
 ### 8.3 Knowledge and memory
 
 - **RAG:** the lore in `cases/<case>/lore/*.md` (English only) is cut into chunks with the
-  metadata `{case, visibility, section}`. One Chroma collection per case. Embeddings come from a
-  multilingual model (`bge-m3` or `qwen3-embedding`) through the same OpenAI-compatible server,
-  so a German question finds English lore.
+  metadata `{case, visibility, file, section}`. One Chroma collection per case. Embeddings come
+  from a multilingual model (Qwen3-Embedding 0.6B, decided 15 Dec) through an OpenAI-compatible
+  server, so a German question finds English lore.
 - **Hard guarantee:** the `visibility` filter is applied **at retrieval**, so locked facts never
   reach the context at all.
 - **NPC memory:** the table `npc_memory(session_id, npc_id, ...)` keeps a summary of past
@@ -1227,8 +1227,8 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 
 | | Task | Status |
 |---|---|---|
-| [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` (started early, 14 Dec) | 🔶 |
-| [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ⬜ |
+| [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` (started early, 14 Dec) | ✅ 15 Dec, approved by the author: `harrow.agents` (prompt builder, 5 reply checks, Pydantic AI voice with retries and a fixed-line fallback), `--profile high\|lite`, `play-text --llm` |
+| [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | 🔶 decisions 15 Dec |
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ⬜ |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ⬜ |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ⬜ |
@@ -1276,12 +1276,86 @@ Out of scope for this task: the LangGraph graph, RAG, the intent classifier, NPC
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | `NPCReply` and the validator: each of the 4 checks has a test that fails without it | ⬜ |
-| 2 | No locked fact reaches a prompt: a test walks every step of every golden path of both cases and builds the prompt for every NPC | ⬜ |
-| 3 | Retries and the fallback are tested with a stub model (`FunctionModel`), with no network | ⬜ |
-| 4 | `--profile high\|lite` works; `play-text` without `--llm` is unchanged and golden paths and the fuzzer stay green | ⬜ |
-| 5 | Checked by hand: 9B and 4B, English and German, Ollama and `llama-server`; a smoke test marked `@pytest.mark.llm` | ⬜ |
-| 6 | Pydantic AI is in `CREDITS.md`; ruff, pyright and pytest are green; the roadmap is updated | ⬜ |
+| 1 | `NPCReply` and the validator: each of the 4 checks has a test that fails without it | ✅ 5 checks (echo added after live tests); each check, the validator raise and the fallback catch disabled in turn: all 8 mutants caught |
+| 2 | No locked fact reaches a prompt: a test walks every step of every golden path of both cases and builds the prompt for every NPC | ✅ 8 golden paths: a fact is in the prompt if and only if it is revealed |
+| 3 | Retries and the fallback are tested with a stub model (`FunctionModel`), with no network | ✅ retry with reasons, fallback after 3 tries, schema break, no server |
+| 4 | `--profile high\|lite` works; `play-text` without `--llm` is unchanged and golden paths and the fuzzer stay green | ✅ |
+| 5 | Checked by hand: 9B and 4B, English and German, Ollama and `llama-server`; a smoke test marked `@pytest.mark.llm` | ✅ 14 Dec; `pytest -m llm` passes on 9B. Known risk: 4B sometimes invents details (stage 5 evals, RAG) |
+| 6 | Pydantic AI is in `CREDITS.md`; ruff, pyright and pytest are green; the roadmap is updated | ✅ 487 tests |
+
+#### Decisions: lore retrieval (grill-me, 15 Dec)
+
+1. RAG goes into the NPC voice now: a new package `harrow.knowledge`; the found lore goes into
+   the NPC prompt and `play-text --llm` uses it at once. The turn graph (next task) later calls
+   the same functions as its `route_retrieval`, `retrieve` and `critique` nodes.
+2. Embeddings: **Qwen3-Embedding 0.6B** (Apache-2.0, multilingual) through the same
+   OpenAI-compatible `/v1/embeddings`: Ollama `qwen3-embedding:0.6b` in development, a second
+   `llama-server` with `--embedding` in release. Queries carry the model's instruction prefix.
+3. Store: **Chroma in memory** (`EphemeralClient`), one collection per case, our own embeddings
+   passed in, telemetry off. Vectors are cached on disk by a hash of the lore and the model, so
+   a case loads fast after the first time.
+4. A chunk is one `##` section of a lore file, with the file's title in front, and the metadata
+   `{case, visibility, file, section}`. The filter is `visibility ∈ {public, npc:<id>}`: facts are
+   revealed by the engine and reach the prompt on their own, so there is no `fact:` visibility.
+5. Routing by rules, the model only on weak hits:
+   - `direct`: greetings, thanks and very short lines (rules now, the intent classifier later);
+   - `retrieve`: search with the player's words and the conversation topic;
+   - `iterative`: when the best hit is weak, the model rewrites the query with the last lines
+     (one short JSON call) and searches again; at most 2 attempts.
+6. Critique: the cosine score of the best hit against a threshold calibrated on the eval set.
+   Still weak after 2 attempts → the prompt tells the NPC to say, in character, that they do not
+   know.
+7. The prompt gets at most the 3 best chunks, ~800 tokens (10.3), presented as background about
+   the house, the family and the island, not as what the NPC saw last night; the rule against
+   inventing details of the night stays.
+8. Eval set `evals/datasets/retrieval.jsonl`, ~40 questions on both cases (~30 en, ~10 de): the
+   NPC asked and the expected sections, ~8 questions the lore cannot answer (must fall below the
+   threshold) and ~5 leak probes (another NPC's private section must never come back). A script
+   prints recall@3 and MRR and picks the threshold; the live run is marked `llm`. `lore_qa`
+   (stage 4–5) builds on it.
+9. Release now, not in stage 5: `llama_server.py` starts and stops the embedding server next to
+   the chat server for both profiles. Without an embedding server the NPC still talks, without
+   lore, and a warning goes to the log.
+
+Out of scope for this task: the LangGraph graph, NPC memory, the intent classifier, `lore_qa`
+with a faithfulness judge (stages 4–5), retrieval for examining and the inner voice, translating
+the lore, a reranker.
+
+#### Acceptance criteria: lore retrieval
+
+| # | Criterion | Status |
+|---|---|---|
+| 1 | Every `##` section of every lore file of both cases becomes exactly one chunk with `{case, visibility, file, section}`; a test | ⬜ |
+| 2 | No NPC ever gets another NPC's private lore: offline over all NPCs with a fake embedder, and live on the leak probes of the eval set | ⬜ |
+| 3 | `direct` / `retrieve` / `iterative`, the query rewrite, the 2-attempt limit and the in-character "I do not know" are tested with stubs, no network | ⬜ |
+| 4 | On `retrieval.jsonl`: recall@3 ≥ 0.8 (German reported apart), MRR and the chosen threshold recorded here; ≥ 75 % of the questions the lore cannot answer fall below the threshold | ⬜ |
+| 5 | `play-text --llm` answers with lore; without an embedding server the game goes on and logs a warning (a test) | ⬜ |
+| 6 | `llama-server` with embeddings checked by hand: 9B and 4B, English and German | ⬜ |
+| 7 | chromadb, its dependencies and Qwen3-Embedding in `CREDITS.md`; telemetry off, with a test; ruff, pyright and pytest green, all tests offline | ⬜ |
+
+#### Risks: lore retrieval
+
+- chromadb is heavy: wheels for Python 3.14 on all three systems must be checked, and it makes
+  the exe bigger. Fallback: numpy search, one module to rewrite.
+- Qwen3-Embedding needs `--pooling last` in llama.cpp and the query prefix; the bundled build
+  must support it.
+- The threshold may not separate answerable from unanswerable questions well; then a reranker
+  or a judge, in a later stage.
+- The 4B model may still invent details; the lore lowers that risk but does not remove it.
+- The first indexing on a CPU takes ~10–20 s; the cache covers later loads.
+
+#### Steps: lore retrieval
+
+1. Licenses and wheels (chromadb, Qwen3-Embedding GGUF); `uv add chromadb`;
+   `ollama pull qwen3-embedding:0.6b`.
+2. Lore → chunks.
+3. `LLMClient.embed`, embedding models in the profiles, the vector cache.
+4. The Chroma index and search with the filter.
+5. Router, critique and query rewrite.
+6. Lore in the NPC prompt; the "nothing new" rule adjusted.
+7. Eval set, script, threshold calibration.
+8. The embedding server in `llama_server.py`.
+9. Live check; README, CREDITS, ROADMAP.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 
