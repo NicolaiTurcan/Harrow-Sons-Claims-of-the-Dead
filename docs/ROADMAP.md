@@ -647,13 +647,52 @@ NPC character ~400 · unlocked facts ~600 · RAG ~800 · memory ~300 · last 6 l
 
 | Asset | Count |
 |---|---|
-| Scenes (1344×768 → upscaled to 1920×1080) | Case 0: 2; Case I: 12 (5 done by 15 Dec; the rest are placeholders) |
+| Scenes (1344×768 → upscaled to 1920×1080) | Case 0: 2; Case I: 12 (6 done by 16 Dec; the rest are placeholders) |
 | NPC portraits × emotions (neutral, nervous, angry, sad) | (2 + 6) × 4 = 32 |
 | Interrogation scenes with the NPC at full height | one per NPC (settled in stage 4) |
 | Evidence icons and close-ups | ~20, if a close-up cut from the scene is not good enough |
 | Case covers for the casebook | 2 |
 | Ending illustrations | 5 + 1 |
 | Menu background, paper texture, UI frames | ~5 |
+
+**Next in art (16 Dec): finish the boathouse before any new picture.** The ChatGPT candidate is
+`art/candidates/boathouse/chatgpt_1.png` (made with `study.png` attached as a style reference).
+The composition and all four hotspots are good; two things need fixing:
+- the boot prints have modern lug-sole treads (an anachronism; boots of 1891 have smooth leather
+  soles with a heel and hobnails);
+- the moneylender's letter looks like a small dry open book, while the game text says it is
+  sodden.
+
+The lit lantern on the wall stays: Thomas may have lit it at half past one and left it.
+
+Each fix goes in its own request, because ChatGPT dropped one of two fixes asked together in the
+doctor's room. Attach the latest version each time. If an edit changes anything else, keep only
+the fixed region and blend it into the earlier version through a soft mask.
+
+Fix 1, the prints:
+```
+Edit this picture. Change only the boot prints in the wet sand in the foreground, nothing else.
+Make them the prints of a Victorian gentleman's leather boots of the 1890s: a smooth flat sole
+with no tread pattern at all, a separate square heel print, and a ring of small round hobnail
+dots along the edge of the sole and heel. Keep the same two trails in the same places, one
+going towards the boat and one coming back, the coming-back prints deeper and smeared as if the
+man slipped. Keep everything else exactly the same: the composition, the light, the colours,
+every other object and the oil-painting style.
+```
+
+Fix 2, the letter:
+```
+Edit this picture. Change only the paper lying on the wooden boards at the right, near the
+barrel, nothing else. Make it a single folded sheet of letter paper, not a book: one sheet,
+opened out once along its fold, soaked through with sea water, limp, wrinkled and darkened at
+the edges, lying in a thin film of water that reflects the grey light. Faint blurred lines of
+handwriting, too blurred to read. The same size and the same place. Keep everything else
+exactly the same.
+```
+
+Then: scale to 1920×1088, copy to `cases/01_greyhallow/assets/scenes/boathouse.png`, draw the
+hotspots (`thomas_iou`, `footprints`, `rowing_boat`, `nets`) in `scenes/boathouse.yaml`, record
+the asset in `art/manifest.yaml`, and delete this note.
 
 - [C] **Style consistency check (bootcamp week 5):** embeddings from a pretrained CNN
   (`keras.applications`) for every asset, cosine similarity to the "style centre", outliers
