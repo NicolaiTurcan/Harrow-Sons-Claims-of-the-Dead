@@ -233,3 +233,25 @@ assets:
       painted in the 1880s. Right foreground: a small sofa upholstered in rose velvet, with a
       cushion. On it, a yellow-covered paperback novel lying face down, open in the middle. Mood:
       perfumed, costly and private, beautiful but with something hidden in it.
+  greyhallow_doctors_room:
+    origin: >-
+      Made outside this pipeline. ChatGPT image generation (OpenAI), with study.png attached as a
+      style reference (chatgpt_1.png; prompt not kept). Then two edits in ChatGPT. Edit 1
+      (chatgpt_1_edit1.png): "Edit this picture. Change only these two things and nothing else:
+      1. In the open black doctor's bag on the chair, take out one brown glass vial from the
+      middle of the row, so that there is one clearly empty slot in the row of vials, the empty
+      leather loop visible in the gap. All the vial labels are plain cream paper with no writing
+      on them. 2. Turn the loose sheet of paper on the right side of the table into an official
+      printed form [...]. Keep everything else exactly the same: the composition, the light, the
+      colours, every other object and the oil-painting style." Only the vial gap came out. Edit 2
+      (chatgpt_2.png, the chosen one): "Edit this picture. Change only the loose sheet of paper
+      on the right side of the table, nothing else. Make it clearly an official printed form, not
+      a letter: a thick printed black border around its edge, a small round black printed crest
+      at the top centre, and printed ruled boxes across the sheet. Only the top third is filled
+      in with small handwriting; the rest of the boxes are empty. Keep the pen lying on it. Keep
+      everything else exactly the same." Scaled to 1920x1088 (Lanczos, 6 px cut from each side of
+      the 1672x941 picture). The bag shows six vials and one empty place, so the dose book counts
+      seven.
+    width: 1920
+    height: 1088
+    output: cases/01_greyhallow/assets/scenes/doctors_room.png
