@@ -1281,7 +1281,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ✅ 15 Dec, approved by the author: `harrow.agents.graph` (dispatch → scene / npc worker or accusation pause → remember → finalize → deal pause), the `npc_worker` subgraph with the lore search as nodes, NPC memory with a model summary, `harrow.saves` (SQLite checkpoints, 3 slots per case, `--continue`, old saves checked), `play-text` always through the graph; all 12 golden paths give the same state as `act()` |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ✅ 17 Dec, approved by the author: dataset (1032 lines), notebook, `classifiers/intent.json`, `harrow.agents.intent` (classifier + one LLM call for the topic), the graph node `understand`, free lines in `play-text`, `tools/eval_intents.py`; test macro-F1 0.905, classification 165 ms median, the LLM's topic right for 70% of lines with a topic (9B); decisions below |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ✅ 17 Dec, approved by the author: `harrow.telemetry` (store, tracing, events, report), `hs telemetry` and its export; first latency numbers in section 2 |
-| [S] | Contradictions in the notebook: a lie the player has evidence against is struck through, with Graves's thought on it (added 17 Dec after the mentor's review of the plot) | ⬜ |
+| [S] | Contradictions in the notebook: a lie the player has evidence against is struck through, with Graves's thought on it (added 17 Dec after the mentor's review of the plot) | ✅ 17 Dec, approved by the author: `Fact.broken_by`, `CaseState.broken`, `harrow.engine.notebook`; 7 lies in both cases with Graves's thoughts, each caught in a golden path and checked by `validate-case`; `play-text` and the `lie_broken` event |
 | [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
 
 **Result by 26 Dec:** players can talk to NPCs freely without breaking the plot; every turn is
@@ -1756,7 +1756,7 @@ German texts.
 | 6 | `validate-case` passes on both cases: 7 lies, each told and broken in a golden path | ✅ Greyhallow's `justice` catches Thomas and Agnes twice, `exposure` Croft and Lady Vael; Case 0's `solved` catches both of Gowan's lies |
 | 7 | `play-text` shows the thought and `broken + …`; telemetry records `lie_broken` | ✅ also a `broken:` line in the status, and `lies_broken` in the `ending` event |
 | 8 | The notebook function returns the testimony by NPC in the case's order and each NPC's file order (changed 17 Dec: the state keeps told facts as a set, so the order told is not known), with the broken mark and the key of the thought | ✅ `harrow.engine.notebook.statements` |
-| 9 | ruff, pyright and pytest green | ⬜ |
+| 9 | ruff, pyright and pytest green | ✅ 1536 tests |
 
 #### Risks: contradictions in the notebook
 
@@ -1784,7 +1784,9 @@ German texts.
    the lies caught on a turn); `play-text` prints `Graves: <thought>` under the line, `broken +
    <fact>` and a `broken:` status line; telemetry records `lie_broken` {npc, fact} and
    `lies_broken` in `ending`. Checked on the tutorial's `solved` path.
-5. ⬜ README and ARCHITECTURE where they describe the notebook.
+5. ✅ README (what works now, the case checks, the telemetry events, the console) and
+   ARCHITECTURE (the engine's package row, `CaseState`, the `act` diagram, a paragraph on
+   caught lies, the case files and the validation diagram).
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 

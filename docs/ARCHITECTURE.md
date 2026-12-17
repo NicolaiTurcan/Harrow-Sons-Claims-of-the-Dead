@@ -47,7 +47,7 @@ flowchart TB
 
 | Package | What it does | Status |
 |---|---|---|
-| `harrow.engine` | Case state, actions, conditions, effects, endings; loading and checking case folders | done (stage 2) |
+| `harrow.engine` | Case state, actions, conditions, effects, endings, caught lies and the notebook's statements; loading and checking case folders | done (stage 2; caught lies stage 3) |
 | `harrow.llm` | Streams replies through the OpenAI-compatible API; checks that the model is loaded | done (stage 1) |
 | `harrow.llama_server` | Starts the bundled `llama-server` on a free local port with a random key, stops it on exit | done (stage 1) |
 | `harrow.voice` | Records the microphone; whisper.cpp turns speech into text, no audio files | done (stage 1) |
@@ -69,9 +69,9 @@ act(case, state, action) -> CaseState   # or raises RefusedError
 ```
 
 `CaseState` is an immutable Pydantic model: the clock, the scene, trust and pressure for every
-NPC, flags, the notebook, revealed facts, the accusation and the random seed. Every action
-returns a new state. A seed and a list of actions always give the same game, so any game can be
-replayed exactly.
+NPC, flags, the notebook, revealed facts, caught lies, the accusation and the random seed.
+Every action returns a new state. A seed and a list of actions always give the same game, so any
+game can be replayed exactly.
 
 ```mermaid
 flowchart LR
@@ -81,12 +81,13 @@ flowchart LR
     rules["rules<br/>time costs, night, tactics,<br/>search risk, refusals"]
     facts["facts by topic<br/>only unlocked ones are revealed"]
     effects["effects<br/>set_flag, trust, pressure"]
+    lies["caught lies<br/>told, and broken_by holds"]
     state["new CaseState"]
     ending["case.ending(state)<br/>first ending whose condition holds"]
 
     action --> act
     act -->|refused| refused
-    act --> rules --> facts --> effects --> state
+    act --> rules --> facts --> effects --> lies --> state
     state -->|"case.is_over(state)"| ending
 ```
 
@@ -94,6 +95,13 @@ flowchart LR
 NPC, a piece of evidence or a case subject) and a tactic (ask, persuade, press, rude). The engine
 reveals the facts on that topic whose unlock conditions hold. From stage 3 the model is told
 "reveal fact X now" and only words it, so a game plays the same with and without the LLM.
+
+**Lies are caught by rule, too.** A fact with `broken_by` is a lie. After every action `act`
+marks each lie that has been told and whose `broken_by` holds, whichever came first, and a
+caught lie stays caught. It changes no rule: the truth still comes from evidence shown or
+pressure. `harrow.engine.notebook` lists what each NPC has told with the caught lies marked,
+for the notebook screen; `play-text` prints Graves's thought on a lie when it is caught, and
+telemetry records `lie_broken`.
 
 Everything that plays the game goes through the same `act`:
 
@@ -125,7 +133,8 @@ every text the player sees lives in `i18n/<lang>/`.
 cases/01_greyhallow/
 ├── case.yaml          manifest: start scene, clock, time costs, night, topics, lore secrets
 ├── scenes/<id>.yaml   picture, clickable objects (polygons), availability, search risk
-├── npcs/<id>.yaml     facts with topic and unlock condition, tactics, deals, trust, pressure
+├── npcs/<id>.yaml     facts with topic and unlock condition (a lie also `broken_by`), tactics,
+│                      deals, trust, pressure
 ├── evidence.yaml      evidence and its effects when kept or shown
 ├── endings.yaml       endings in order; the first that holds wins, the last is `always`
 ├── lore/*.md          background for retrieval, each file `visibility: public | npc:<id>`
@@ -151,7 +160,7 @@ flowchart TB
     refs["cross-file checks: references, flags,<br/>times, endings, evidence sources"]
     lore["lore check: no key secret<br/>in any lore file"]
     texts["texts: English complete,<br/>German coverage, placeholders"]
-    golden["golden paths: every ending<br/>has one and reaches it"]
+    golden["golden paths: every ending<br/>has one and reaches it;<br/>every lie is told and caught"]
     fuzz["fuzzer: N seeded random games<br/>no crash, every game ends,<br/>all evidence collectable"]
     ok(["no problems: exit 0"])
 

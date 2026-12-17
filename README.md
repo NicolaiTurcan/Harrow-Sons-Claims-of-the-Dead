@@ -21,11 +21,15 @@ spoiler-safe.
   press), trust and pressure, a game clock with a night, seeded search risk, deals, and an
   accusation with motive, means and opportunity. A seed and a list of actions always replay
   the same game.
+- **Lies Graves can catch:** when what he has found contradicts what an NPC told him, in either
+  order, the engine marks the lie, and the notebook strikes it through with his thought on it.
+  Most of the liars are innocent, so it points at contradictions, not at the culprit.
 - **Two cases** in English, playable to every ending without the language model:
   - the tutorial *The Missing Ledger*: 2 characters to question, 3 endings;
   - the main case *Greyhallow*: 6 characters to question, 12 scenes, 5 endings.
-- **Case checks:** `validate-case` replays a golden path to every ending and plays hundreds of
-  random games looking for crashes, games that never end and evidence nobody can find.
+- **Case checks:** `validate-case` replays a golden path to every ending, checks that every lie
+  is told and caught in one of them, and plays hundreds of random games looking for crashes,
+  games that never end and evidence nobody can find.
 - **A technical prototype:** one scene with clickable objects, voice input through whisper.cpp
   and one NPC answering through a local model, packaged as a Windows build.
 - **Free conversation in the console:** the NPCs answer the player's own words through the
@@ -44,8 +48,8 @@ spoiler-safe.
   test) and 49 lore questions with the sections that answer them.
 - **Telemetry, kept on your machine:** every turn is an OpenTelemetry trace with a span for each
   step of the turn graph and each model request (model and tokens, never the prompt), and the
-  game's events (scenes, evidence, lines and replies, intents, guards, deals, the accusation, the
-  ending) go into `telemetry.sqlite` next to the saves. `hs telemetry` sums it up; nothing is
+  game's events (scenes, evidence, lines and replies, intents, guards, lies caught, deals, the
+  accusation, the ending) go into `telemetry.sqlite` next to the saves. `hs telemetry` sums it up; nothing is
   ever sent anywhere.
 
 Coming next: the real game screens and art.
@@ -64,7 +68,8 @@ uv run hs play-text cases/00_missing_ledger     # play the tutorial case in the 
 ```
 
 `hs play-text` is a developer console, not the game's interface. Each turn shows the clock,
-the scene, trust, pressure and the notebook, then a numbered list of what can be done:
+the scene, trust, pressure, the notebook and the lies caught, then a numbered list of what can
+be done:
 
 ```
 7               do action 7
