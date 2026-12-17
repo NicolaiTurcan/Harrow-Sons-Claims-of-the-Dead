@@ -1,15 +1,21 @@
 # The boathouse at the slipway, open once Thomas admits he went out.
-# The picture is a plain placeholder until the art is made (stage 4); the polygons are
-# placeholders too, to be redrawn on the real picture.
+# Hotspot polygons are fractions of the image size (0..1), so they survive any resizing.
 image: ../assets/scenes/boathouse.png
 available_when: {flag: thomas_went_out}
 hotspots:
+  # The sodden letter on the wet boards at the right, by the lobster pots and the barrel.
   - id: thomas_iou
-    polygon: [[0.05, 0.10], [0.23, 0.10], [0.23, 0.30], [0.05, 0.30]]
+    polygon: [[0.831, 0.632], [0.924, 0.632], [0.924, 0.697], [0.831, 0.697]]
     evidence: thomas_iou
+  # Both trails in the sand of the foreground, going to the boat and coming back.
   - id: footprints
-    polygon: [[0.28, 0.10], [0.46, 0.10], [0.46, 0.30], [0.28, 0.30]]
+    polygon: [[0.242, 0.735], [0.310, 0.735], [0.378, 0.763], [0.549, 0.841], [0.552, 1.000],
+              [0.237, 1.000]]
+  # The boat on its trolley, with the rope running to the iron ring in the floor.
   - id: rowing_boat
-    polygon: [[0.51, 0.10], [0.69, 0.10], [0.69, 0.30], [0.51, 0.30]]
+    polygon: [[0.338, 0.430], [0.448, 0.384], [0.568, 0.324], [0.634, 0.366], [0.645, 0.678],
+              [0.751, 0.789], [0.756, 0.862], [0.650, 0.862], [0.590, 0.765], [0.365, 0.737],
+              [0.338, 0.643]]
   - id: nets
-    polygon: [[0.74, 0.10], [0.92, 0.10], [0.92, 0.30], [0.74, 0.30]]
+    polygon: [[0.000, 0.000], [0.260, 0.092], [0.272, 0.551], [0.246, 0.645], [0.156, 0.664],
+              [0.142, 0.533], [0.000, 0.496]]

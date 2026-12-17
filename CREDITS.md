@@ -31,7 +31,7 @@ ComfyUI itself (GPL-3.0, https://github.com/comfyanonymous/ComfyUI) is a tool on
 | Asset | Service | Terms |
 |---|---|---|
 | `cases/01_greyhallow/assets/scenes/study.png` (face repainted locally with FLUX.2 [klein] 4B; see `art/manifest.yaml`) | ChatGPT image generation (OpenAI), December 2026 | OpenAI Terms of Use: the user owns the output and may use it commercially; output must not be presented as human-made. https://openai.com/policies/terms-of-use/ |
-| `cases/01_greyhallow/assets/scenes/dining_room.png`, `guest_corridor.png`, `housekeepers_room.png` (one corner taken back from the first version; see `art/manifest.yaml`), `boudoir.png` | ChatGPT image generation (OpenAI), December 2026 | OpenAI Terms of Use, as above. https://openai.com/policies/terms-of-use/ |
+| `cases/01_greyhallow/assets/scenes/dining_room.png`, `guest_corridor.png`, `housekeepers_room.png` (one corner taken back from the first version; see `art/manifest.yaml`), `boudoir.png`, `doctors_room.png`, `boathouse.png` (two versions blended; see `art/manifest.yaml`), `drawing_room.png` | ChatGPT image generation (OpenAI), December 2026 | OpenAI Terms of Use, as above. https://openai.com/policies/terms-of-use/ |
 
 AI-generated art must be disclosed on the Steam store page.
 

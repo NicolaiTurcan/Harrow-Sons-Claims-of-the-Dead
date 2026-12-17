@@ -255,3 +255,82 @@ assets:
     width: 1920
     height: 1088
     output: cases/01_greyhallow/assets/scenes/doctors_room.png
+  greyhallow_boathouse:
+    origin: >-
+      Made outside this pipeline. ChatGPT image generation (OpenAI) from the prompt below, with
+      study.png attached as a style reference (chatgpt_1.png). Then two edits in ChatGPT, each
+      on the latest version. Edit 1 (chatgpt_2.png): "Edit this picture. Change only the boot
+      prints in the wet sand in the foreground, nothing else. Make them the prints of a Victorian
+      gentleman's leather boots of the 1890s: a smooth flat sole with no tread pattern at all, a
+      separate square heel print, and a ring of small round hobnail dots along the edge of the
+      sole and heel. [...] Keep everything else exactly the same." The modern treads went.
+      Edit 2 (chatgpt_3.png): "Edit this picture. Change ONLY the small open book lying on the
+      wet wooden boards at the right [...] put in its place a single sheet of letter paper [...]
+      soaked through with sea water, limp and translucent [...] lying in a thin film of water
+      [...] Keep everything else in the picture exactly the same." The paper came out wet, in a
+      film of water, but still shaped like a small open book. The chosen picture is
+      chatgpt_2.png with the letter of chatgpt_3.png blended in through a soft mask (a
+      160x70 px box, Gaussian blur 8). Scaled to 1920x1088 (Lanczos, 6 px cut from each side of
+      the 1672x941 picture). Still to fix: the letter should be one folded sheet, not a book.
+    width: 1920
+    height: 1088
+    output: cases/01_greyhallow/assets/scenes/boathouse.png
+    prompt: >-
+      Use the attached image only as a style reference: the same oil-painting technique, palette,
+      brushwork and lighting. Do not copy its room or objects. Realistic Victorian oil painting,
+      academic realism like late 19th-century British genre painting, detailed brushwork, dramatic
+      chiaroscuro, rich dark colours. Wide 16:9 interior view. No text, lettering, signature or
+      watermark anywhere, except faint handwriting on the letter, too small to read. No people in
+      the picture. The old boathouse of Wrenfield House at the head of a stone slipway on a small
+      granite tidal island in Cornwall, on a grey stormy November morning in 1891, the morning
+      after a gale. A long, low shed of rough granite walls and a roof of dark tarred timber
+      beams; the floor is packed wet sand, blown and washed in by the storm, with a strip of old
+      wooden boards along one side. Seen from the back of the boathouse, looking out towards the
+      sea. Light: only cold grey storm light pouring in through the wide-open double doors at the
+      far end, glistening on the wet sand, wet stone and puddles; the corners of the shed are
+      deep in shadow. Through the open doors: the wet stone slipway running down into a wild grey
+      sea breaking in white surf, low storm clouds, the mainland a dim line far away.
+      Composition, every object clearly visible, well apart from the others, large enough to
+      click: Centre: a heavy old wooden rowing boat, painted dark green with a plain unpainted
+      stern, resting on a wooden trolley with iron wheels on the sand, her bow pointing at the
+      open doors. Her mooring rope hangs half cast off from a big iron ring set in the stone
+      floor, the loose end lying in a coil on the sand. Foreground, on the sand floor, very
+      clearly visible in the grey light: one line of a man's deep boot prints leading from the
+      viewer to the side of the boat, and a second line of deeper, scuffed, slipping prints
+      coming back from the boat, the two trails side by side and easy to tell apart. Left wall:
+      old brown fishing nets hung on wooden pegs to dry, stiff with salt, with a few cork floats
+      and glass floats caught in them, a pair of oars leaning against the wall below. Right side,
+      on the old wooden boards by the top of the slipway, alone on a clear patch of boards: a
+      single folded letter on cream paper, soaked through and dark with sea water, lying open,
+      its ink blurred, large enough to see clearly. Mood: cold, wet, deserted, someone came here
+      in the night and turned back. Grim and realistic, nothing supernatural.
+  greyhallow_drawing_room:
+    origin: >-
+      Made outside this pipeline. ChatGPT image generation (OpenAI) from the prompt below, with
+      study.png attached as a style reference; no edits. Scaled to 1920x1088 (Lanczos, 6 px cut
+      from each side of the 1672x941 picture). A talk scene: no hotspots; the open carpet in
+      front of the fireplace is left for Lady Vael.
+    width: 1920
+    height: 1088
+    output: cases/01_greyhallow/assets/scenes/drawing_room.png
+    prompt: >-
+      Use the attached image only as a style reference: the same oil-painting technique, palette,
+      brushwork and lighting. Do not copy its room or objects. Realistic Victorian oil painting,
+      academic realism like late 19th-century British genre painting, detailed brushwork, dramatic
+      chiaroscuro, rich dark colours. Wide 16:9 interior view. No text, lettering, signature or
+      watermark anywhere. No people in the picture. The drawing room of Wrenfield House, a granite
+      manor on a small tidal island in Cornwall, on a grey stormy November morning in 1891. The
+      daytime sitting room of a fashionable lady of the 1880s: pale green silk walls, a white
+      marble fireplace with a small fire burning and a large gilt mirror above it, a black grand
+      piano with its lid closed, small round tables crowded with framed photographs, porcelain
+      ornaments and vases, a fern on a stand, a deep sofa and two armchairs in green velvet.
+      Light: cold grey daylight through tall windows on the left that look out onto a wet stone
+      terrace and a rough grey sea under low storm clouds, rain streaming down the glass; and the
+      warm glow of the fire and of one oil lamp with a glass shade. Composition: a calm, balanced
+      room seen from the doorway, with a clear open space of carpet in the middle, in front of the
+      fireplace, where a person could stand: keep that space empty and uncluttered. Right side: a
+      pair of tall glass doors standing closed, through which the green of a Victorian
+      iron-and-glass conservatory full of palms and ferns can be seen, misted with damp. Left: the
+      windows and the piano. Back wall: the fireplace and the mirror. Mood: elegant, costly, quiet
+      and a little cold, a room where people are polite and say less than they know. Grim and
+      realistic, nothing supernatural.
