@@ -1747,11 +1747,11 @@ German texts.
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | A lie told before its evidence is broken on the turn the evidence comes; a lie told with the evidence already in the notebook is broken on the same turn (engine tests on `manor`) | ⬜ |
-| 2 | A lie not yet told is not broken, even when `broken_by` holds | ⬜ |
-| 3 | A broken lie stays broken when the evidence is put back | ⬜ |
-| 4 | A save without `broken` loads, with nothing broken | ⬜ |
-| 5 | `validate-case` reports a `broken_by` with unknown evidence or flag, a flag nobody sets, a lie without its thought, and a lie that no golden path tells and then breaks | ⬜ |
+| 1 | A lie told before its evidence is broken on the turn the evidence comes; a lie told with the evidence already in the notebook is broken on the same turn (engine tests on `manor`) | ✅ |
+| 2 | A lie not yet told is not broken, even when `broken_by` holds | ✅ |
+| 3 | A broken lie stays broken when the evidence is put back | ✅ tested with the evidence gone from the notebook (a testimony cannot be put back) |
+| 4 | A save without `broken` loads, with nothing broken | ✅ |
+| 5 | `validate-case` reports a `broken_by` with unknown evidence or flag, a flag nobody sets, a lie without its thought, and a lie that no golden path tells and then breaks | ✅ tested on copies of `manor`: never told, and told but never broken |
 | 6 | `validate-case` passes on both cases: 7 lies, each told and broken in a golden path | ⬜ |
 | 7 | `play-text` shows the thought and `broken + …`; telemetry records `lie_broken` | ⬜ |
 | 8 | The notebook function returns the testimony in the order told, with the broken mark and the thought | ⬜ |
@@ -1766,9 +1766,14 @@ German texts.
 
 #### Steps: contradictions in the notebook
 
-1. ⬜ Schema and engine: `Fact.broken_by`, `CaseState.broken`, lies broken after every action;
-   tests on `manor`.
-2. ⬜ `validate-case`: the static checks and the golden-path check.
+1. ✅ Schema and engine: `Fact.broken_by`, `CaseState.broken`; `act` catches lies after every
+   action (`catch_lies`); a lie needs its thought `npcs.<npc>.facts.<fact>.broken` in English;
+   the widow of `manor` lies that she slept all night, and the butler's testimony breaks it.
+   Criteria 1–4 tested.
+2. ✅ `validate-case`: a lie's `broken_by` is checked like any condition (known evidence and
+   NPCs, flags some effect sets); after replaying the golden paths, a lie that none of them
+   tells and then breaks is a problem at its place in the NPC file. The manor's `justice` path
+   catches the widow's lie. Criterion 5 tested.
 3. ⬜ Content of Greyhallow and Case 0: conditions, flags, the note, 7 thoughts (read by the
    author), both `DESIGN.md` files, golden-path steps where needed.
 4. ⬜ Output: `play-text`, the telemetry event, the notebook function.

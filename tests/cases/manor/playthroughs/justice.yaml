@@ -6,6 +6,7 @@ actions:
   - examine: decanter
   - take: poisoned_decanter
   - move: pantry
+  - talk: {npc: widow, topic: the_night}
   - examine: key_hook
   - move: library
   - examine: drawer

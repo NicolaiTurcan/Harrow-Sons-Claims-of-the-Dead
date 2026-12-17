@@ -7,7 +7,8 @@
       - talk: {npc: widow, topic: receipt, tactic: press}
 
 The developer console saves one with `save`. A golden path is such a file with its ending, in
-`cases/<case>/playthroughs/`; `validate-case` replays them all, and every ending needs one.
+`cases/<case>/playthroughs/`; `validate-case` replays them all. Every ending needs one, and
+every lie of an NPC must be told and then broken in one, so the player can catch it.
 """
 
 from collections.abc import Mapping
@@ -65,25 +66,37 @@ def playthrough_yaml(playthrough: Playthrough) -> str:
 
 
 def check_playthroughs(case: Case) -> list[Problem]:
-    """Replay every golden path of the case: each must reach the ending it names, and every
-    ending must be reached by one."""
+    """Replay every golden path of the case: each must reach the ending it names, every ending
+    must be reached by one, and every lie must be told and then broken in one."""
     problems: list[Problem] = []
     reached: set[str] = set()
+    caught: set[str] = set()
     for path in sorted((case.folder / PLAYTHROUGHS_DIR).glob("*.yaml")):
         file = f"{PLAYTHROUGHS_DIR}/{path.name}"
         playthrough = read_playthrough(path, file, problems)
         if playthrough is None:
             continue
-        ending = reached_ending(case, playthrough, file, problems)
-        if ending is not None:
-            reached.add(ending)
+        end = reached_end(case, playthrough, file, problems)
+        if end is not None:
+            reached.add(case.ending(end).id)
+            caught |= end.broken
     missing = "missing: every ending needs a golden path"
     problems += [
         Problem(f"{PLAYTHROUGHS_DIR}/{ending.id}.yaml", "", missing)
         for ending in case.endings
         if ending.id not in reached
     ]
-    return problems
+    return problems + uncaught_lies(case, caught)
+
+
+def uncaught_lies(case: Case, caught: set[str]) -> list[Problem]:
+    message = "no golden path tells this lie and then breaks it"
+    return [
+        Problem(f"npcs/{npc_id}.yaml", f"facts[{index}]", message)
+        for npc_id, npc in case.npcs.items()
+        for index, fact in enumerate(npc.facts)
+        if fact.broken_by is not None and fact.id not in caught
+    ]
 
 
 def read_playthrough(path: Path, file: str, problems: list[Problem]) -> Playthrough | None:
@@ -96,10 +109,11 @@ def read_playthrough(path: Path, file: str, problems: list[Problem]) -> Playthro
     return None
 
 
-def reached_ending(
+def reached_end(
     case: Case, playthrough: Playthrough, file: str, problems: list[Problem]
-) -> str | None:
-    """The ending the golden path reaches, if it is the one it names; otherwise a problem."""
+) -> CaseState | None:
+    """The last state of the golden path, if it reaches the ending it names; otherwise a
+    problem."""
     state = case.first_state(playthrough.seed)
     for index, action in enumerate(playthrough.actions):
         try:
@@ -114,4 +128,4 @@ def reached_ending(
     if ending != playthrough.ending:
         problems.append(Problem(file, "ending", f"the actions reach '{ending}' instead"))
         return None
-    return ending
+    return state

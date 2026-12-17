@@ -66,3 +66,25 @@ def test_validate_case_fails_on_a_broken_golden_path(
 
     assert main(["validate-case", str(folder)]) == 1
     assert "playthroughs/unsolved.yaml: missing: every ending" in capsys.readouterr().err
+
+
+TELL_THE_LIE = "  - talk: {npc: widow, topic: the_night}\n"
+UNCAUGHT = "no golden path tells this lie and then breaks it"
+TOLD_NEVER_BROKEN = f"""ending: wrong_verdict
+actions:
+  - move: pantry
+{TELL_THE_LIE}  - accuse: {{suspect: suicide}}
+"""
+
+
+@pytest.mark.parametrize("told", [False, True], ids=["never told", "told, never broken"])
+def test_a_lie_no_golden_path_tells_and_breaks_is_reported(tmp_path: Path, told: bool) -> None:
+    folder = Path(shutil.copytree(MANOR, tmp_path / "manor"))
+    justice = folder / "playthroughs" / "justice.yaml"
+    justice.write_text(justice.read_text(encoding="utf-8").replace(TELL_THE_LIE, ""), "utf-8")
+    if told:
+        (folder / "playthroughs" / "wrong_verdict.yaml").write_text(TOLD_NEVER_BROKEN, "utf-8")
+
+    problems = [str(problem) for problem in check_playthroughs(load_case(folder))]
+
+    assert problems == [f"npcs/widow.yaml: facts[0]: {UNCAUGHT}"]

@@ -182,6 +182,8 @@ def check_npcs(checker: Checker) -> None:
                 message = f"unknown topic '{fact.topic}'; add it to `topics` in case.yaml"
                 checker.report(place.at("topic"), message)
             checker.condition(fact.unlock, place.at("unlock"))
+            if fact.broken_by is not None:
+                checker.condition(fact.broken_by, place.at("broken_by"))
             checker.effects(fact.effects, place.at("effects"))
             if fact.evidence is not None:
                 checker.need("evidence", fact.evidence, case.evidence, place.at("evidence"))

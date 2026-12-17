@@ -338,6 +338,24 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
         ),
         (
             "npcs/widow.yaml",
+            "broken_by: {evidence: butler_testimony}",
+            "broken_by: {evidence: butler_testimny}",
+            "npcs/widow.yaml: facts[0].broken_by: unknown evidence 'butler_testimny'",
+        ),
+        (
+            "npcs/widow.yaml",
+            "broken_by: {evidence: butler_testimony}",
+            "broken_by: {flag: widow_seen}",
+            "npcs/widow.yaml: facts[0].broken_by: flag 'widow_seen' is never set by any effect",
+        ),
+        (
+            "i18n/en/npcs/widow.yaml",
+            "    broken: Yet",
+            "    brokn: Yet",
+            "i18n/en/npcs/widow.yaml: facts.slept_lie.broken: missing English text",
+        ),
+        (
+            "npcs/widow.yaml",
             "pressure: 10",
             "pressure: [10",
             "npcs/widow.yaml: line 4: not valid YAML",
