@@ -31,6 +31,8 @@ THREAD_ATTRIBUTE = "harrow.thread_id"
 """The playthrough a span belongs to, on every span of a turn."""
 NODE_ATTRIBUTE = "harrow.node"
 """The graph node a span ran in, on every span started inside a node."""
+TURN_ATTRIBUTE = "harrow.turn"
+"""The turn number, on the span of each run of the graph."""
 
 TABLES = """
 CREATE TABLE IF NOT EXISTS sessions (

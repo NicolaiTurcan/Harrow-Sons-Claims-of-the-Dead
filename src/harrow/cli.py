@@ -5,6 +5,7 @@ import asyncio
 import io
 import logging
 import random
+import sqlite3
 import sys
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -26,6 +27,9 @@ from harrow.llm import OLLAMA_URL, PROFILES, LLMClient, LLMConfig, LLMUnavailabl
 from harrow.paths import CASES_DIR, MODELS_DIR, is_packaged
 from harrow.play_text import play_text
 from harrow.saves import SAVES_FILE, open_saves
+from harrow.telemetry.events import Telemetry
+from harrow.telemetry.store import TELEMETRY_FILE, SqliteSpanExporter, open_telemetry
+from harrow.telemetry.tracing import instrumented, tracer_provider
 from harrow.voice import VoiceConfig
 
 if TYPE_CHECKING:  # Chroma and Pydantic AI load only with --llm
@@ -92,6 +96,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     play.add_argument(
         "--saves", type=Path, default=SAVES_FILE, help="the saves file; default in your data folder"
+    )
+    play.add_argument(
+        "--telemetry",
+        type=Path,
+        default=TELEMETRY_FILE,
+        help="the telemetry file, which never leaves this computer; default in your data folder",
+    )
+    play.add_argument(
+        "--no-telemetry", action="store_true", help="record no spans and no events of this game"
     )
     add_model_arguments(play)
     add_server_arguments(play)
@@ -167,6 +180,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             play_models(args),
             resume=args.resume,
             saves=args.saves,
+            telemetry=None if args.no_telemetry else args.telemetry,
         )
     parser.print_help()
     return 0
@@ -227,6 +241,7 @@ class ModelConfigs:
 
     chat: ModelSource
     embedding: ModelSource
+    profile: str | None = None
 
 
 def play_models(args: argparse.Namespace) -> ModelConfigs | None:
@@ -238,11 +253,13 @@ def play_models(args: argparse.Namespace) -> ModelConfigs | None:
         return ModelConfigs(
             chat=LLMConfig(base_url=args.base_url, model=profile.ollama_model),
             embedding=LLMConfig(base_url=args.base_url, model=profile.ollama_embedding_model),
+            profile=args.profile,
         )
     embedding_file = args.embedding_gguf or MODELS_DIR / profile.embedding_gguf_file
     return ModelConfigs(
         chat=LlamaServerConfig(executable=args.llama_server, model_file=args.gguf),
         embedding=embedding_server_config(args.llama_server, embedding_file),
+        profile=args.profile,
     )
 
 
@@ -254,8 +271,10 @@ def play_case(
     *,
     resume: bool = False,
     saves: Path | str = SAVES_FILE,
+    telemetry: Path | str | None = None,
 ) -> int:
-    """Play in the console, saved in `saves`; with `models`, the NPCs answer through them."""
+    """Play in the console, saved in `saves`; with `models`, the NPCs answer through them; with
+    `telemetry`, the turns are recorded in that file."""
     try:
         case = load_case(folder)
     except CaseError as exc:
@@ -266,6 +285,7 @@ def play_case(
         if isinstance(stream, io.TextIOWrapper):
             stream.reconfigure(encoding="utf-8")
     seed = random.randrange(1_000_000) if seed is None else seed
+    recording = None if telemetry is None else open_recording(telemetry, models)
     # One event loop for the whole game: the model client keeps its connections on it.
     servers: list[LlamaServer] = []
     with asyncio.Runner() as runner:
@@ -273,20 +293,54 @@ def play_case(
             context = TurnContext(case, language)
             if models is not None:
                 try:
-                    context = model_context(context, models, runner, servers)
+                    context = model_context(context, models, runner, servers, recording)
                 except LLMUnavailableError as exc:
                     print(exc, file=sys.stderr)
                     return 1
-            return runner.run(play_saved(context, saves, seed, resume=resume))
+            return runner.run(play_saved(context, saves, seed, resume=resume, telemetry=recording))
         finally:
             for server in servers:
                 server.stop()
+            if recording is not None:
+                recording.close()
 
 
-async def play_saved(context: TurnContext, saves: Path | str, seed: int, *, resume: bool) -> int:
+def open_recording(path: Path | str, models: ModelConfigs | None) -> Telemetry | None:
+    """The telemetry of this game in `path`; None, with a warning, if the file cannot be
+    opened: the game plays on without it."""
+    try:
+        store = open_telemetry(path)
+    except (sqlite3.Error, OSError) as exc:
+        log.warning("Telemetry is not recorded: %s", exc)
+        return None
+    provider = tracer_provider(SqliteSpanExporter(store))
+    if models is None:
+        return Telemetry(store, provider)
+    return Telemetry(
+        store,
+        provider,
+        profile=models.profile,
+        chat_model=model_name(models.chat),
+        embedding_model=model_name(models.embedding),
+    )
+
+
+def model_name(source: ModelSource) -> str:
+    return source.model if isinstance(source, LLMConfig) else source.model_file.name
+
+
+async def play_saved(
+    context: TurnContext,
+    saves: Path | str,
+    seed: int,
+    *,
+    resume: bool,
+    telemetry: Telemetry | None = None,
+) -> int:
     async with open_saves(saves) as opened:
+        games = Games(context, opened, telemetry)
         try:
-            await play_text(Games(context, opened), sys.stdin, sys.stdout, seed, resume=resume)
+            await play_text(games, sys.stdin, sys.stdout, seed, resume=resume)
         except SaveError as exc:
             print(exc, file=sys.stderr)
             return 1
@@ -294,11 +348,15 @@ async def play_saved(context: TurnContext, saves: Path | str, seed: int, *, resu
 
 
 def model_context(
-    context: TurnContext, models: ModelConfigs, runner: asyncio.Runner, servers: list[LlamaServer]
+    context: TurnContext,
+    models: ModelConfigs,
+    runner: asyncio.Runner,
+    servers: list[LlamaServer],
+    telemetry: Telemetry | None = None,
 ) -> TurnContext:
     """The NPCs' voice, their memory, and when the embedding model is there their lore and
     Graves's free lines; `LLMUnavailableError` if the chat model cannot answer. Servers started
-    go to `servers`."""
+    go to `servers`; with `telemetry`, every request to the chat model gets a span."""
     # Pydantic AI and Chroma take seconds to load, so only with --llm.
     from harrow.agents.npc_voice import NpcVoice
     from harrow.agents.summary import Summarizer
@@ -307,6 +365,8 @@ def model_context(
     client = LLMClient(runner.run(connect(models.chat, servers)))
     runner.run(client.ensure_ready())
     chat = client.chat_model()
+    if telemetry is not None:
+        chat = instrumented(chat, telemetry.provider)
     embedder = runner.run(embedding_client(models.embedding, servers))
     lore = runner.run(lore_search(context.case, embedder, QueryRewriter(chat)))
     reader = runner.run(line_reader(context.case, embedder, chat))

@@ -20,9 +20,11 @@ from harrow.game import Games
 from harrow.i18n import set_language, use_case
 from harrow.llm import LLMClient, LLMConfig
 from harrow.saves import Saves, open_saves
+from harrow.telemetry.events import Telemetry
 from harrow.telemetry.store import (
     NODE_ATTRIBUTE,
     THREAD_ATTRIBUTE,
+    TURN_ATTRIBUTE,
     SqliteSpanExporter,
     open_telemetry,
 )
@@ -77,6 +79,10 @@ class Npc:
         return ModelResponse(parts=[TextPart(json.dumps(REPLY))], model_name="npc-model")
 
 
+def recording(provider: TracerProvider) -> Telemetry:
+    return Telemetry(open_telemetry(":memory:"), provider)
+
+
 def traces(spans: tuple[ReadableSpan, ...]) -> dict[int, list[ReadableSpan]]:
     found: dict[int, list[ReadableSpan]] = {}
     for span in spans:
@@ -95,14 +101,15 @@ async def test_every_turn_of_a_golden_path_is_one_trace_of_nested_node_spans(
     [path] = sorted((MANOR / PLAYTHROUGHS_DIR).glob("*.yaml"))[:1]
     playthrough = read_playthrough(path, path.name, [])
     assert playthrough is not None
-    games = Games(TurnContext(manor), saves, provider.get_tracer("test"))
+    games = Games(TurnContext(manor), saves, recording(provider))
     game = await games.new(playthrough.seed)
-    turns = 0
+    turns = plays = 0
     for action in playthrough.actions:
         if (await game.question()) is not None:
             await game.answer("accept" if isinstance(action, Accept) else "decline")
         else:
             await game.play(action)
+            plays += 1
             if isinstance(action, Accuse):
                 await game.answer("confirm")
                 turns += 1
@@ -121,6 +128,9 @@ async def test_every_turn_of_a_golden_path_is_one_trace_of_nested_node_spans(
         nodes = [span for span in spans if span is not root]
         assert nodes
         assert all((span.attributes or {})[NODE_ATTRIBUTE] == span.name for span in nodes)
+    roots = [span for span in exporter.get_finished_spans() if span.name == "turn"]
+    numbers = {int(str((span.attributes or {})[TURN_ATTRIBUTE])) for span in roots}
+    assert numbers == set(range(1, plays + 1))  # an answer runs in the turn that asked
     names = {span.name for span in exporter.get_finished_spans()}
     assert {"dispatch", "understand", "scene_worker", "remember", "finalize"} <= names
 
@@ -128,7 +138,7 @@ async def test_every_turn_of_a_golden_path_is_one_trace_of_nested_node_spans(
 async def test_a_pause_marks_its_node_and_is_no_error(
     manor: Case, saves: Saves, provider: TracerProvider, exporter: InMemorySpanExporter
 ) -> None:
-    games = Games(TurnContext(manor), saves, provider.get_tracer("test"))
+    games = Games(TurnContext(manor), saves, recording(provider))
     game = await games.new(0)
     await game.play(Accuse(accuse=Accusation(suspect="suicide")))
 
@@ -145,7 +155,7 @@ async def test_a_line_to_an_npc_traces_the_model_call_inside_its_node_without_an
     npc = Npc()
     model = FunctionModel(npc, profile={"supports_json_schema_output": True})
     voice = NpcVoice(instrumented(model, provider))
-    games = Games(TurnContext(manor, speak=voice.reply), saves, provider.get_tracer("test"))
+    games = Games(TurnContext(manor, speak=voice.reply), saves, recording(provider))
     game = await games.new(0)
 
     outcome = await game.play(Talk(talk=Line(npc="hobbs", topic="the_night")), WORDS)
@@ -183,7 +193,7 @@ async def test_model_calls_reach_llm_calls_in_the_telemetry_file(manor: Case, sa
     provider = tracer_provider(SqliteSpanExporter(store), batch=False)
     model = FunctionModel(Npc(), profile={"supports_json_schema_output": True})
     voice = NpcVoice(instrumented(model, provider))
-    games = Games(TurnContext(manor, speak=voice.reply), saves, provider.get_tracer("test"))
+    games = Games(TurnContext(manor, speak=voice.reply), saves, Telemetry(store, provider))
     game = await games.new(0)
     await game.play(Talk(talk=Line(npc="hobbs", topic="the_night")), WORDS)
     provider.shutdown()

@@ -13,8 +13,9 @@ from dataclasses import dataclass
 
 import pydantic_ai
 from pydantic import BaseModel, ConfigDict, Field
-from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
+from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext, capture_run_messages
 from pydantic_ai.exceptions import AgentRunError
+from pydantic_ai.messages import ModelMessage, ModelRequest, RetryFeedbackPart
 from pydantic_ai.models import Model
 
 from harrow.agents.npc_prompt import Emotion, NpcPrompt, NpcTurn, Spoken, npc_prompt
@@ -68,12 +69,14 @@ class NpcVoice:
         prompt = npc_prompt(turn, lore)
         secrets = tuple(turn.case.manifest.lore_secrets)
         rules = ReplyRules(prompt=prompt, language=turn.language, secrets=secrets)
-        try:
-            result = await self.agent.run(turn.words, deps=rules)
-        except AgentRunError as exc:
-            log.warning("%s gets the fixed line: %s", turn.npc_id, exc)
-            return fallback(turn, prompt, str(exc))
-        return Spoken(text=result.output.text, emotion=result.output.emotion)
+        with capture_run_messages() as messages:
+            try:
+                result = await self.agent.run(turn.words, deps=rules)
+            except AgentRunError as exc:
+                log.warning("%s gets the fixed line: %s", turn.npc_id, exc)
+                return fallback(turn, prompt, str(exc), retries(messages))
+        output = result.output
+        return Spoken(text=output.text, emotion=output.emotion, retries=retries(messages))
 
 
 def instructions(context: RunContext[ReplyRules]) -> str:
@@ -97,10 +100,24 @@ def check(context: RunContext[ReplyRules], reply: NPCReply) -> NPCReply:
     return reply.model_copy(update={"text": text})
 
 
-def fallback(turn: NpcTurn, prompt: NpcPrompt, failure: str) -> Spoken:
+def retries(messages: list[ModelMessage]) -> int:
+    """How many times a run sent a line back to the model with the reasons it failed."""
+    return sum(
+        isinstance(part, RetryFeedbackPart)
+        for message in messages
+        if isinstance(message, ModelRequest)
+        for part in message.parts
+    )
+
+
+def fallback(turn: NpcTurn, prompt: NpcPrompt, failure: str, retried: int = 0) -> Spoken:
     notes = tuple(
         t(f"case.npcs.{turn.npc_id}.facts.{fact.id}.notebook") for fact in prompt.told_now
     )
     return Spoken(
-        text=t("ui.dialogue.lost_thread"), emotion="neutral", notes=notes, failure=failure
+        text=t("ui.dialogue.lost_thread"),
+        emotion="neutral",
+        notes=notes,
+        failure=failure,
+        retries=retried,
     )

@@ -1646,11 +1646,11 @@ comes now), comparing sessions, the A/B test.
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | Every turn of a golden path has a span for each node and subgraph node it passed, nested, with the `thread_id`; tested with an in-memory exporter | ⬜ |
-| 2 | A turn with the model (stubs) has a span of the model call with the model and tokens; `llm_calls` returns it | ⬜ |
-| 3 | The events of a turn come from a pure function with a test for each kind; a pause and its resume write no event twice | ⬜ |
-| 4 | No span holds prompt text or a locked fact (tested) | ⬜ |
-| 5 | `--no-telemetry`, tests and `validate-case` create no file; a failing write (read-only file) does not break the turn | ⬜ |
+| 1 | Every turn of a golden path has a span for each node and subgraph node it passed, nested, with the `thread_id`; tested with an in-memory exporter | ✅ with the turn number on the `turn` span |
+| 2 | A turn with the model (stubs) has a span of the model call with the model and tokens; `llm_calls` returns it | ✅ |
+| 3 | The events of a turn come from a pure function with a test for each kind; a pause and its resume write no event twice | ✅ the answer to a deal shares the turn that offered it; an accusation held back writes nothing |
+| 4 | No span holds prompt text or a locked fact (tested) | ✅ also checked on a live game |
+| 5 | `--no-telemetry`, tests and `validate-case` create no file; a failing write (read-only file) does not break the turn | ✅ tests point the file into their temporary folder; the failing write is tested with a closed file |
 | 6 | `hs telemetry` prints p50/p95 of the turn and of each node, the time to the NPC's line p50, tokens per second, the intents, the share of the fast path, the RAG routes and the guard triggers | ⬜ |
 | 7 | `hs telemetry export` writes valid JSONL, one line per span or event | ⬜ |
 | 8 | A live game of Greyhallow with Ollama is recorded; the first p50 of the time to the NPC's line and the turn p95 for the 9B go to this roadmap | ⬜ |
@@ -1677,7 +1677,14 @@ comes now), comparing sessions, the A/B test.
    `invoke_agent` → `chat` with model and tokens); an `embeddings` span in a turn. `llm_calls`
    holds only requests (`chat`, `embeddings`), so no token is counted twice. Found on the way: a
    server may leave out `usage` in an embedding answer; handled.
-3. ⬜ Events from the `Outcome`, wired into `Games` and `play-text`; `--no-telemetry`.
+3. ✅ `harrow.telemetry.events`: the events of a turn from its `Outcome` (all 13 kinds), a session
+   for each game started, loaded (with the thread it came from) or continued; the turn number in
+   the graph state (an answer belongs to the turn that asked; old saves count from 0); the
+   validator's retries counted in the NPC's reply. `play-text` records by default into
+   `--telemetry <file>`, `--no-telemetry` turns it off, and the chat model is instrumented, so the
+   intent reader, the query rewriter and the summaries get spans too. A short live game with the
+   9B: a move 17 ms, a line with a reply 6.8 s, a free line with the LLM's topic 23.6 s (16.4 s of
+   it the reply, video memory again), an injection 0.36 s.
 4. ⬜ `hs telemetry` and `hs telemetry export`.
 5. ⬜ Tests, a live game, README, ARCHITECTURE, CREDITS, ROADMAP.
 

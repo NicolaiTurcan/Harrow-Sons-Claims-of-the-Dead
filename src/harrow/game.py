@@ -15,7 +15,14 @@ from langgraph.types import Command, StateSnapshot
 from opentelemetry.trace import Tracer
 from pydantic import ValidationError
 
-from harrow.agents.graph import Choice, TurnInput, TurnState, first_turn_state, turn_graph
+from harrow.agents.graph import (
+    Choice,
+    TurnInput,
+    TurnState,
+    first_turn_state,
+    turn_graph,
+    turn_number,
+)
 from harrow.agents.memory import Memory, empty_memory
 from harrow.agents.turn import (
     Question,
@@ -32,6 +39,8 @@ from harrow.engine.conditions import SUICIDE
 from harrow.engine.state import CaseState
 from harrow.engine.values import Id
 from harrow.saves import Saves
+from harrow.telemetry.events import Telemetry
+from harrow.telemetry.store import TURN_ATTRIBUTE
 from harrow.telemetry.tracing import NO_TRACER, turn_span
 
 ANSWERS: dict[Literal["deal", "accusation"], tuple[Choice, ...]] = {
@@ -57,6 +66,10 @@ class Outcome:
     """What the game waits for the player to answer before anything else."""
     understood: Understood | None = None
     """What a free line was taken to mean."""
+    words: str = ""
+    """Graves's own words on this turn."""
+    turn: int = 0
+    """The number of the turn in its game."""
 
 
 class Game:
@@ -107,12 +120,13 @@ class Game:
 
     async def run(self, given: TurnInput | Command[Choice]) -> Outcome:
         before = await self.state()
-        with turn_span(self.games.tracer, self.thread_id):
+        with turn_span(self.games.tracer, self.thread_id) as span:
             await self.games.graph.ainvoke(given, self.config, context=self.games.context)
-        snapshot = await self.snapshot()
-        turn = values(snapshot)
+            snapshot = await self.snapshot()
+            turn = values(snapshot)
+            span.set_attribute(TURN_ATTRIBUTE, turn_number(turn))
         action = turn["action"]
-        return Outcome(
+        outcome = Outcome(
             before=case_state(turn["before"]) if turn["before"] is not None else before,
             after=case_state(turn["state"]),
             action=action_of(action) if action is not None else None,
@@ -120,29 +134,43 @@ class Game:
             refused=turn["refused"],
             question=question(snapshot),
             understood=turn.get("understood"),
+            words=turn["words"],
+            turn=turn_number(turn),
         )
+        if self.games.telemetry is not None:
+            self.games.telemetry.record(self.games.case, self.thread_id, outcome)
+        return outcome
 
     async def settle(self) -> None:
         """Finish a turn that stopped half-way, as when the game was closed during the model's
-        reply, or reach the question of a loaded save."""
+        reply, or reach the question of a loaded save. It records no events: the turn that
+        stopped half-way has lost its outcome."""
         snapshot = await self.snapshot()
         if snapshot.next and question(snapshot) is None:
-            with turn_span(self.games.tracer, self.thread_id):
+            with turn_span(self.games.tracer, self.thread_id) as span:
                 await self.games.graph.ainvoke(None, self.config, context=self.games.context)
+                span.set_attribute(TURN_ATTRIBUTE, turn_number(values(await self.snapshot())))
 
 
 class Games:
-    """Every game of one case in the saves; with `tracer`, every turn is traced."""
+    """Every game of one case in the saves; with `telemetry`, every turn is traced and its
+    events recorded."""
 
-    def __init__(self, context: TurnContext, saves: Saves, tracer: Tracer = NO_TRACER) -> None:
+    def __init__(
+        self, context: TurnContext, saves: Saves, telemetry: Telemetry | None = None
+    ) -> None:
         self.context = context
         self.saves = saves
-        self.tracer = tracer
+        self.telemetry = telemetry
         self.graph = turn_graph(saves.checkpointer)
 
     @property
     def case(self) -> Case:
         return self.context.case
+
+    @property
+    def tracer(self) -> Tracer:
+        return NO_TRACER if self.telemetry is None else self.telemetry.tracer
 
     async def new(self, seed: int) -> Game:
         return await self.start(first_turn_state(self.case, seed))
@@ -157,6 +185,7 @@ class Games:
         if not snapshot.values:
             return None
         self.check(snapshot.values)
+        self.begin(game, turn_number(values(snapshot)), loaded_from=None)
         await game.settle()
         return game
 
@@ -185,15 +214,22 @@ class Games:
         if not snapshot.values:
             raise SaveError(f"slot {slot} points at a game that is gone")
         self.check(snapshot.values)
-        return await self.start(cast(TurnState, snapshot.values))
+        return await self.start(cast(TurnState, snapshot.values), loaded_from=saved.thread_id)
 
-    async def start(self, turn: TurnState) -> Game:
+    async def start(self, turn: TurnState, loaded_from: str | None = None) -> Game:
         """A new thread from `turn`, as if a turn had just ended there: a deal on offer is
         asked about again."""
         game = Game(self, await self.saves.new_thread(self.case.manifest.id))
         await self.graph.aupdate_state(game.config, dict(turn), as_node="finalize")
+        self.begin(game, turn_number(turn), loaded_from)
         await game.settle()
         return game
+
+    def begin(self, game: Game, turn: int, loaded_from: str | None) -> None:
+        """The telemetry's session for a game started, loaded or continued."""
+        if self.telemetry is not None:
+            language = self.context.language
+            self.telemetry.start(self.case, language, game.thread_id, turn, loaded_from)
 
     def check(self, saved: dict[str, object]) -> None:
         problems = save_problems(self.case, saved)

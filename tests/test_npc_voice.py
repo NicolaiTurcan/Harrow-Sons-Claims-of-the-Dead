@@ -67,6 +67,7 @@ async def test_a_good_reply_is_shown_tidied_with_its_emotion(turn: NpcTurn) -> N
         "nervous",
     )
     assert spoken.failure is None
+    assert spoken.retries == 0
 
 
 async def test_a_bad_reply_goes_back_with_the_reasons(turn: NpcTurn) -> None:
@@ -75,6 +76,7 @@ async def test_a_bad_reply_goes_back_with_the_reasons(turn: NpcTurn) -> None:
     spoken = await voice_of(script).reply(turn)
 
     assert spoken.text == "I served the master his brandy at ten, sir."
+    assert spoken.retries == 1
     feedback = str(script.requests[1][-1].parts)  # the validator's reasons, sent to the model
     assert "no stage directions" in feedback
     assert "1891" in feedback
@@ -91,6 +93,7 @@ async def test_after_the_last_retry_the_npc_says_the_fixed_line_and_graves_notes
     assert spoken.text == t("ui.dialogue.lost_thread")
     assert spoken.notes == (t("case.npcs.hobbs.facts.served_brandy.notebook"),)
     assert spoken.failure is not None
+    assert spoken.retries == MAX_RETRIES
 
 
 async def test_a_reply_that_breaks_the_schema_is_retried(turn: NpcTurn) -> None:

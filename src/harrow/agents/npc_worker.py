@@ -175,6 +175,7 @@ async def generate_reply(state: WorkerState, runtime: Context) -> WorkerUpdate:
         emotion=spoken.emotion,
         notes=list(spoken.notes),
         failure=spoken.failure,
+        retries=spoken.retries,
         lore=report,
     )
     memory = state["memory"].get(turn.npc_id, empty_memory())

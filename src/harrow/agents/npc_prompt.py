@@ -65,6 +65,8 @@ class Spoken:
     """Notebook entries for the facts of this turn, shown only when the model failed."""
     failure: str | None = None
     """Why the fixed line was used instead of the model's, for the log."""
+    retries: int = 0
+    """Lines the checks sent back to the model before this one."""
 
 
 @dataclass(frozen=True)

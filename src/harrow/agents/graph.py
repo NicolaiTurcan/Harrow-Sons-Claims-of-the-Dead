@@ -81,6 +81,9 @@ class TurnInput(TypedDict):
 class TurnState(TypedDict):
     state: Json
     """The `CaseState` after the last turn."""
+    turn: int
+    """Turns played in this game; the answer to a question belongs to the turn that asked it.
+    Saves made before it was counted lack it."""
     memory: dict[Id, Memory]
     action: Json | None
     """The action of this turn."""
@@ -99,6 +102,7 @@ class TurnState(TypedDict):
 
 class TurnUpdate(TypedDict, total=False):
     state: Json
+    turn: int
     memory: dict[Id, Memory]
     action: Json | None
     words: str
@@ -117,6 +121,7 @@ def first_turn_state(case: Case, seed: int) -> TurnState:
     state = case.first_state(seed)
     return TurnState(
         state=as_json(state),
+        turn=0,
         memory={},
         action=None,
         words="",
@@ -129,7 +134,18 @@ def first_turn_state(case: Case, seed: int) -> TurnState:
 
 
 def dispatch(state: TurnState) -> TurnUpdate:
-    return {"before": state["state"], "reply": None, "refused": None, "understood": None}
+    return {
+        "turn": turn_number(state) + 1,
+        "before": state["state"],
+        "reply": None,
+        "refused": None,
+        "understood": None,
+    }
+
+
+def turn_number(state: TurnState) -> int:
+    """The turns played so far; 0 in a save made before they were counted."""
+    return state.get("turn", 0)
 
 
 async def understand(state: TurnState, runtime: Context) -> TurnUpdate:

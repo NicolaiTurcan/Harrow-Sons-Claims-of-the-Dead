@@ -98,6 +98,8 @@ class Reply(TypedDict):
     notes: list[str]
     """Notebook entries for the facts of this turn, shown only when the model failed."""
     failure: str | None
+    retries: int
+    """Lines the checks sent back to the model, for the telemetry."""
     lore: LoreReport | None
 
 
