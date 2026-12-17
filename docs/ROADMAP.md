@@ -1279,7 +1279,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ✅ 15 Dec, approved by the author: `harrow.knowledge` (107 chunks, Qwen3-Embedding 0.6B, Chroma in memory with a disk cache, direct / retrieve / iterative, threshold 0.50), lore in the NPC prompt, `play-text --llm` with Ollama or two `llama-server`s (`--gguf`), `retrieval.jsonl` (49 questions): recall@3 0.90, MRR 0.82, no leaks |
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ✅ 15 Dec, approved by the author: `harrow.agents.graph` (dispatch → scene / npc worker or accusation pause → remember → finalize → deal pause), the `npc_worker` subgraph with the lore search as nodes, NPC memory with a model summary, `harrow.saves` (SQLite checkpoints, 3 slots per case, `--continue`, old saves checked), `play-text` always through the graph; all 12 golden paths give the same state as `act()` |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ✅ 17 Dec, approved by the author: dataset (1032 lines), notebook, `classifiers/intent.json`, `harrow.agents.intent` (classifier + one LLM call for the topic), the graph node `understand`, free lines in `play-text`, `tools/eval_intents.py`; test macro-F1 0.905, classification 165 ms median, the LLM's topic right for 70% of lines with a topic (9B); decisions below |
-| [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ⬜ |
+| [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | 🔶 started 17 Dec; decisions below |
 | [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
 
 **Result by 26 Dec:** players can talk to NPCs freely without breaking the plot; every turn is
@@ -1601,6 +1601,77 @@ voice commands outside a conversation; the LightGBM comparison ([S]) only if tim
 4. ✅ Free text in `play-text`: the `[understood: ...]` line, the accusation hint, "talking to
    nobody".
 5. ✅ `tools/eval_intents.py`: latency and the LLM's topic measured with 9B and 4B; README, ROADMAP.
+
+#### Decisions: telemetry (grill-me, 17 Dec)
+
+1. **Scope:** recording (events and spans), `hs telemetry` (a text summary) and
+   `hs telemetry export`. The dashboard stays in stage 5; the summary gives the first latency
+   numbers now and checks the data before the dashboard reads it.
+2. **One source for time and tokens: OpenTelemetry spans.** Every node of the turn graph and of
+   the `npc_worker` subgraph runs in a span; model calls get the spans of Pydantic AI's own
+   instrumentation (model, tokens) plus a time-to-first-token attribute when the reply streams;
+   embedding requests get a span of their own. `llm_calls` (12.1) is an SQL view over the spans,
+   not a second record. One trace per `Game.run`, with the `thread_id` and the turn number; the
+   turn before a pause and the one after it share the `thread_id`. A node run again on resume
+   gets a second span: it did run twice.
+3. **Storage: `telemetry.sqlite`** next to `saves.sqlite`, tied to it by `thread_id`: tables
+   `sessions` (thread, case, version, language, profile, models, start, where it was loaded
+   from), `events`, `spans`. Spans are written from OpenTelemetry's background processor, so
+   they never hold the lock of the saves; deleting the player's data or a broken telemetry file
+   leaves the saves alone; a playtester can send this one file.
+4. **The player's words and the NPC's reply are kept locally** in the `dialogue_turn` event.
+   Prompts never reach the telemetry, and nothing leaves the machine (no OTLP exporter).
+5. **JSONL on demand:** `hs telemetry export <folder>` writes `spans.jsonl` and `events.jsonl`
+   from the SQLite file (for a playtester and for pandas in stage 6).
+6. **Always on in the game and in `play-text`;** `--no-telemetry` turns it off. Tests, golden
+   paths, the fuzzer and `validate-case` record nothing. The setting "show AI telemetry" only
+   hides the Under the Hood tab. If recording fails (disk, lock), a warning, and the game plays
+   on.
+7. **Events** come from a pure function of the turn's `Outcome` (state before and after, action,
+   reply, `understood`), called after each `Game.run`, not from a graph node, so a resume after a
+   pause never writes them twice. Kinds now: `session_start`, `scene_enter`, `examine` (the
+   `hotspot_click` of 12.1; x and y come with the interface in stage 4), `evidence_found` and
+   `evidence_returned`, `dialogue_turn` (tactic, topic, revealed facts, words, reply), `intent`
+   (source, confidence, milliseconds), `guard_trigger` (injection → rude), `validator_retry`,
+   `deal_decision`, `accusation`, `ending`, `refused`.
+8. `opentelemetry-sdk` becomes a direct dependency (Apache-2.0, in `CREDITS.md`).
+
+Out of scope for this task: the dashboard and the Case Report (stage 5), click coordinates
+(stage 4), the "delete my data" button in the interface (stage 4–5; the function that deletes
+comes now), comparing sessions, the A/B test.
+
+#### Acceptance criteria: telemetry
+
+| # | Criterion | Status |
+|---|---|---|
+| 1 | Every turn of a golden path has a span for each node and subgraph node it passed, nested, with the `thread_id`; tested with an in-memory exporter | ⬜ |
+| 2 | A turn with the model (stubs) has a span of the model call with the model, tokens and TTFT; `llm_calls` returns it | ⬜ |
+| 3 | The events of a turn come from a pure function with a test for each kind; a pause and its resume write no event twice | ⬜ |
+| 4 | No span holds prompt text or a locked fact (tested) | ⬜ |
+| 5 | `--no-telemetry`, tests and `validate-case` create no file; a failing write (read-only file) does not break the turn | ⬜ |
+| 6 | `hs telemetry` prints p50/p95 of the turn and of each node, TTFT p50, tokens per second, the intents, the share of the fast path, the RAG routes and the guard triggers | ⬜ |
+| 7 | `hs telemetry export` writes valid JSONL, one line per span or event | ⬜ |
+| 8 | A live game of Greyhallow with Ollama is recorded; the first TTFT p50 and turn p95 for the 9B go to this roadmap | ⬜ |
+| 9 | Recording costs less than 5 ms per turn | ⬜ |
+| 10 | ruff, pyright and pytest green; all 12 golden paths unchanged | ⬜ |
+
+#### Risks: telemetry
+
+- Pydantic AI's instrumentation can put prompts and replies into span attributes:
+  `include_content` off, and a test (criterion 4).
+- OpenTelemetry's background thread: without `shutdown()` on exit the last spans are lost.
+- The turn p95 with the 9B will be poor while video memory is full (see the intent classifier's
+  risks); that is the honest number, not a telemetry bug.
+- `telemetry.sqlite` grows without a limit; accepted for now.
+
+#### Steps: telemetry
+
+1. ⬜ `harrow.telemetry`: the `telemetry.sqlite` schema, the `llm_calls` view, a span exporter
+   to SQLite, writing events, deleting the data.
+2. ⬜ Spans of the graph and subgraph nodes, Pydantic AI instrumentation, TTFT, embedding spans.
+3. ⬜ Events from the `Outcome`, wired into `Games` and `play-text`; `--no-telemetry`.
+4. ⬜ `hs telemetry` and `hs telemetry export`.
+5. ⬜ Tests, a live game, README, ARCHITECTURE, CREDITS, ROADMAP.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 

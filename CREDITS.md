@@ -70,13 +70,14 @@ Licenses of runtime dependencies are listed here when they are added with `uv ad
 | pygments | BSD-2-Clause |
 | packaging | Apache-2.0 OR BSD-2-Clause |
 | aiohttp (Apache-2.0 AND MIT), aiofiles, aiosignal, frozenlist, multidict, propcache, yarl, python-multipart, opentelemetry-api, requests | Apache-2.0 |
+| opentelemetry-sdk (spans of the turn graph and the model calls, written only to the local `telemetry.sqlite`; no exporter sends anything) | Apache-2.0 |
 | aiohappyeyeballs, typing-extensions | PSF-2.0 |
 | certifi, bidict, orjson (also Apache-2.0 OR MIT), tqdm (also MIT) | MPL-2.0, used unmodified |
 | docutils | Public domain and BSD-2-Clause (its GPL part, an Emacs mode, is not in the Python package) |
 | pydantic-ai-slim (NPC replies with a checked schema; its banner and online version check are switched off in code), pydantic-graph, genai-prices (price tables, never updated online by the game), logfire-api (no-op shim), tiktoken | MIT |
 | griffelib | ISC |
 | regex | Apache-2.0 AND CNRI-Python |
-| chromadb (in-memory store of the lore vectors; its telemetry is switched off in code), onnxruntime (pulled in by chromadb; MIT), and their dependencies: bcrypt, flatbuffers, grpcio, googleapis-common-protos, hf-xet, huggingface-hub, importlib-resources, kubernetes, overrides, pypika, tenacity, tokenizers, tzdata, websocket-client, opentelemetry-sdk, opentelemetry-proto, opentelemetry-semantic-conventions, opentelemetry-exporter-otlp-common, opentelemetry-exporter-otlp-proto-common, opentelemetry-exporter-otlp-proto-grpc | Apache-2.0 |
+| chromadb (in-memory store of the lore vectors; its telemetry is switched off in code), onnxruntime (pulled in by chromadb; MIT), and their dependencies: bcrypt, flatbuffers, grpcio, googleapis-common-protos, hf-xet, huggingface-hub, importlib-resources, kubernetes, overrides, pypika, tenacity, tokenizers, tzdata, websocket-client, opentelemetry-proto, opentelemetry-semantic-conventions, opentelemetry-exporter-otlp-common, opentelemetry-exporter-otlp-proto-common, opentelemetry-exporter-otlp-proto-grpc | Apache-2.0 |
 | aiohttp-retry, build, durationpy, jsonschema, jsonschema-specifications, markdown-it-py, mdurl, mmh3, pydantic-settings, pyproject-hooks, referencing, rich, rpds-py, typer | MIT |
 | fsspec, httpx, httpcore, oauthlib, protobuf, python-dateutil | BSD-3-Clause |
 | pybase64 | BSD-2-Clause |
