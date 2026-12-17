@@ -94,8 +94,8 @@ The targets are hypotheses. They are measured in stages 5–6; the results go to
 | Language adherence (German version) | ≥ 98% | Deterministic language detector |
 | German quality (grammar, naturalness, period style), 1–5 | ≥ 4.0 | LLM judge; instead of a native proofreader, the author checks a sample with a translator |
 | Anachronisms ("okay", "phone"…) | < 2% of lines | Word-list filter |
-| Time to the NPC's line on screen p50, `high` profile on a 3080 (replaced time to first token on 17 Dec: replies are checked whole before they are shown, so the first token is never seen) | < 3 s | Telemetry |
-| Full turn p95, `high` profile | < 6 s | Telemetry |
+| Time to the NPC's line on screen p50, `high` profile on a 3080 (replaced time to first token on 17 Dec: replies are checked whole before they are shown, so the first token is never seen) | < 3 s | Telemetry; first measured 17 Dec: 3.4 s, not met yet (a full Greyhallow game with the 9B, slowed by video memory) |
+| Full turn p95, `high` profile | < 6 s | Telemetry; first measured 17 Dec: 9.6 s, not met yet (same game) |
 | Full turn p95, `lite` profile on the CPU | < 20 s | Benchmark |
 | [S] Speech recognition WER (30 phrases en + 30 de) | < 15% | Recorded set |
 
@@ -1279,7 +1279,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ✅ 15 Dec, approved by the author: `harrow.knowledge` (107 chunks, Qwen3-Embedding 0.6B, Chroma in memory with a disk cache, direct / retrieve / iterative, threshold 0.50), lore in the NPC prompt, `play-text --llm` with Ollama or two `llama-server`s (`--gguf`), `retrieval.jsonl` (49 questions): recall@3 0.90, MRR 0.82, no leaks |
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ✅ 15 Dec, approved by the author: `harrow.agents.graph` (dispatch → scene / npc worker or accusation pause → remember → finalize → deal pause), the `npc_worker` subgraph with the lore search as nodes, NPC memory with a model summary, `harrow.saves` (SQLite checkpoints, 3 slots per case, `--continue`, old saves checked), `play-text` always through the graph; all 12 golden paths give the same state as `act()` |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ✅ 17 Dec, approved by the author: dataset (1032 lines), notebook, `classifiers/intent.json`, `harrow.agents.intent` (classifier + one LLM call for the topic), the graph node `understand`, free lines in `play-text`, `tools/eval_intents.py`; test macro-F1 0.905, classification 165 ms median, the LLM's topic right for 70% of lines with a topic (9B); decisions below |
-| [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | 🔶 started 17 Dec; decisions below |
+| [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ✅ 17 Dec, approved by the author: `harrow.telemetry` (store, tracing, events, report), `hs telemetry` and its export; first latency numbers in section 2 |
 | [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
 
 **Result by 26 Dec:** players can talk to NPCs freely without breaking the plot; every turn is
@@ -1653,9 +1653,9 @@ comes now), comparing sessions, the A/B test.
 | 5 | `--no-telemetry`, tests and `validate-case` create no file; a failing write (read-only file) does not break the turn | ✅ tests point the file into their temporary folder; the failing write is tested with a closed file |
 | 6 | `hs telemetry` prints p50/p95 of the turn and of each node, the time to the NPC's line p50, tokens per second, the intents, the share of the fast path, the RAG routes and the guard triggers | ✅ also the validator's retries and fixed lines; `--thread` for one playthrough; read-only, so a game can record meanwhile |
 | 7 | `hs telemetry export` writes valid JSONL, one line per span or event | ✅ also `sessions.jsonl`, so the models of each game travel with it; JSON columns written as objects |
-| 8 | A live game of Greyhallow with Ollama is recorded; the first p50 of the time to the NPC's line and the turn p95 for the 9B go to this roadmap | ⬜ |
-| 9 | Recording costs less than 5 ms per turn | ⬜ |
-| 10 | ruff, pyright and pytest green; all 12 golden paths unchanged | ⬜ |
+| 8 | A live game of Greyhallow with Ollama is recorded; the first p50 of the time to the NPC's line and the turn p95 for the 9B go to this roadmap | ✅ the `exposure` path with words, free lines and an injection: 34 turns, 13 NPC lines, 1 min 32 s; the NPC's line p50 3.4 s (p95 20.4 s), the turn p95 9.6 s, 20 output tokens a second; no retries, no fixed lines |
+| 9 | Recording costs less than 5 ms per turn | ✅ about 1.5 ms: 11.8 ms a turn without recording, 13.3 ms with it to a file (Greyhallow's golden paths, 62 turns, mean of 5 runs) |
+| 10 | ruff, pyright and pytest green; all 12 golden paths unchanged | ✅ 1523 tests; no telemetry file in the player's folder after the tests and `validate-case` |
 
 #### Risks: telemetry
 
@@ -1694,7 +1694,12 @@ comes now), comparing sessions, the A/B test.
    <folder>` writes `sessions.jsonl`, `events.jsonl` and `spans.jsonl`. The file is opened
    read-only. On the short live game with the 9B: turn p50 3.6 s, p95 21.1 s; the NPC's line
    p50 15.2 s; chat 4.8 output tokens a second.
-5. ⬜ Tests, a live game, README, ARCHITECTURE, CREDITS, ROADMAP.
+5. ✅ A full live game of Greyhallow with the 9B (criterion 8) and the cost of recording
+   (criterion 9). Most chat requests took 1–2.5 s, but three took far longer for the same
+   tokens (a query rewrite 23 s for 34 tokens, two replies 14.6 s and 6.7 s): video memory
+   again, so the embedder's context or the embedder on the CPU (stage 4) comes first for the
+   latency targets. README (what is recorded, the flags, `hs telemetry`) and ARCHITECTURE (a
+   telemetry section with a diagram); CREDITS already had `opentelemetry-sdk` from step 1.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 

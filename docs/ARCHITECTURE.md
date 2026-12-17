@@ -24,13 +24,13 @@ flowchart TB
         engine["engine: rules, clock, conditions, endings<br/>no LLM, no I/O"]
         knowledge["knowledge: lore retrieval (Chroma)"]
         llm["llm: OpenAI-compatible client"]
-        telemetry["telemetry: events, OpenTelemetry spans<br/>stage 3"]
+        telemetry["telemetry: events, OpenTelemetry spans"]
     end
 
     cases[("case folders<br/>YAML, lore, i18n, art")]
     server["Model server: llama-server (release)<br/>or Ollama (development)"]
     sqlite[("SQLite: checkpoints and save slots<br/>(NPC memory is in the checkpoints)")]
-    events[("SQLite: events, ledger<br/>stage 3")]
+    events[("telemetry.sqlite<br/>sessions, events, spans")]
 
     player --> ui
     player --> voice --> ui
@@ -43,8 +43,6 @@ flowchart TB
     cases --> engine
     cases --> knowledge
 
-    classDef planned stroke-dasharray: 5 5
-    class telemetry,events planned
 ```
 
 | Package | What it does | Status |
@@ -59,7 +57,8 @@ flowchart TB
 | `harrow.agents` | The turn graph and its `npc_worker` subgraph, the NPC's prompt, voice and reply checks, NPC memory, the intent classifier for free lines | done (stage 3) |
 | `harrow.knowledge` | Lore chunks, the Chroma index with the visibility filter, the query rewrite, retrieval metrics | done (stage 3) |
 | `harrow.game`, `harrow.saves` | A game in progress over the graph: turns, questions, save slots, `--continue`, the check of old saves | done (stage 3) |
-| `telemetry`, `mcp_server` | Events and spans for each node, game-state tools | stage 3 |
+| `harrow.telemetry` | A span for each turn, graph node and model request; the events of each turn; `hs telemetry` and its export | done (stage 3) |
+| `mcp_server` | Game-state tools for the graph and a game master's console | stage 3 [S] |
 
 ## 2. The engine
 
@@ -206,7 +205,37 @@ Loading a slot continues in a new thread, so the slot never changes. NPC memory 
 conversation and a summary per NPC) is part of the state, so it is saved and loaded with the
 game. Before a save is loaded, its ids are checked against the case as it is now.
 
-## 5. Safety: four independent layers
+## 5. Telemetry
+
+Everything stays in `telemetry.sqlite` next to the saves, tied to them by the playthrough's
+thread; no exporter sends anything off the machine.
+
+```mermaid
+flowchart LR
+    run["Game.run<br/>one turn"]
+    spans["OpenTelemetry spans<br/>turn → node → invoke_agent → chat<br/>embeddings"]
+    outcome["Outcome<br/>state before and after,<br/>action, reply, intent"]
+    events["turn_events()<br/>a pure function"]
+    db[("telemetry.sqlite<br/>sessions · events · spans<br/>view llm_calls")]
+    report["hs telemetry<br/>p50/p95, tokens/s, intents,<br/>routes, guards"]
+    jsonl["hs telemetry export<br/>*.jsonl"]
+
+    run --> spans -->|"background thread"| db
+    run --> outcome --> events --> db
+    db --> report
+    db --> jsonl
+```
+
+- **Time and tokens come only from spans.** Each node runs in a span; Pydantic AI's own
+  instrumentation adds the model requests with model and tokens but without any content;
+  `llm_calls` is a view over the request spans, not a second record.
+- **Events come from what a turn did**, read after `Game.run` returns, not from a graph node: a
+  node runs again when the game resumes after a pause, but the events of a turn are written once.
+- **The time to the NPC's line** is the turn span of a turn with a reply: the reply is checked
+  whole before it is shown, so there is no first token to measure.
+- A failed write warns once and the game plays on; tests and `validate-case` record nothing.
+
+## 6. Safety: four independent layers
 
 Each layer works even if the one before it fails.
 
@@ -227,7 +256,7 @@ get it out. Its parts that exist already: the engine reveals only unlocked facts
 carry a visibility, and `validate-case` fails if a key secret appears in the lore. The rest
 comes in stages 3 and 5; adversarial questions in `evals/datasets/attacks.jsonl` measure it.
 
-## 6. Running offline
+## 7. Running offline
 
 ```mermaid
 flowchart LR
@@ -247,7 +276,7 @@ flowchart LR
 - Development uses Ollama behind the same API: changing servers changes a URL, not the code.
 - Thinking mode is off for dialogue; one model is loaded at a time.
 
-## 7. Testing
+## 8. Testing
 
 - pytest, fully offline: the model server, the microphone and whisper are replaced by fakes.
 - Behaviour that matters is tested through public functions: rules, conditions, endings,

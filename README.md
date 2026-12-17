@@ -42,8 +42,13 @@ spoiler-safe.
   the game runs the exported weights with numpy.
 - **Eval data:** 20 adversarial questions, 1032 labelled intent phrases (832 to train, 200 to
   test) and 49 lore questions with the sections that answer them.
+- **Telemetry, kept on your machine:** every turn is an OpenTelemetry trace with a span for each
+  step of the turn graph and each model request (model and tokens, never the prompt), and the
+  game's events (scenes, evidence, lines and replies, intents, guards, deals, the accusation, the
+  ending) go into `telemetry.sqlite` next to the saves. `hs telemetry` sums it up; nothing is
+  ever sent anywhere.
 
-Coming next: telemetry, then the real game screens and art.
+Coming next: the real game screens and art.
 
 ## Requirements
 
@@ -93,12 +98,20 @@ line. The console prints what it was taken to mean, then plays it:
 talk to the program behind the character is played as rude and never reaches the NPC's model;
 an accusation is played as a press and the console shows how to make it.
 
+Each game is recorded in `telemetry.sqlite` in your data folder (`--telemetry` picks another
+file, `--no-telemetry` records nothing). `hs telemetry` prints the latency of the turn, of the
+NPC's line and of each step (p50 and p95), the model requests with their tokens and speed, the
+intents, the lore routes and the guards; `--thread greyhallow-1` keeps to one playthrough.
+`hs telemetry export <folder>` writes it all as JSON lines for pandas.
+
 ```bash
 ollama pull qwen3.5:9b && ollama pull qwen3-embedding:0.6b    # once
 uv run hs play-text cases/01_greyhallow --llm                  # Qwen 3.5 9B (profile high)
 uv run hs play-text cases/01_greyhallow --llm --profile lite   # Qwen 3.5 4B, for 6-8 GB of VRAM
 uv run hs play-text cases/01_greyhallow --llm --profile lite --gguf models/Qwen3.5-4B-Q4_K_M.gguf
                                          # both models in the bundled llama-server, as in release
+uv run hs telemetry                      # latency, tokens and what the AI did in the games played
+uv run hs telemetry export telemetry/    # sessions.jsonl, events.jsonl, spans.jsonl
 uv run python tools/eval_retrieval.py    # recall@3, MRR and the threshold on the lore questions
 uv run python tools/eval_intents.py      # intent, topic and time of free lines on the test set
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/intent_classifier.ipynb
