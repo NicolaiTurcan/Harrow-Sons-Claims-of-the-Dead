@@ -1278,7 +1278,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` (started early, 14 Dec) | ✅ 15 Dec, approved by the author: `harrow.agents` (prompt builder, 5 reply checks, Pydantic AI voice with retries and a fixed-line fallback), `--profile high\|lite`, `play-text --llm` |
 | [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ✅ 15 Dec, approved by the author: `harrow.knowledge` (107 chunks, Qwen3-Embedding 0.6B, Chroma in memory with a disk cache, direct / retrieve / iterative, threshold 0.50), lore in the NPC prompt, `play-text --llm` with Ollama or two `llama-server`s (`--gguf`), `retrieval.jsonl` (49 questions): recall@3 0.90, MRR 0.82, no leaks |
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ✅ 15 Dec, approved by the author: `harrow.agents.graph` (dispatch → scene / npc worker or accusation pause → remember → finalize → deal pause), the `npc_worker` subgraph with the lore search as nodes, NPC memory with a model summary, `harrow.saves` (SQLite checkpoints, 3 slots per case, `--continue`, old saves checked), `play-text` always through the graph; all 12 golden paths give the same state as `act()` |
-| [M] | Intent classifier (notebook, baselines, threshold) and a fast path | 🔶 started 17 Dec; dataset, notebook, `harrow.agents.intent` and free lines in `play-text` done (test macro-F1 0.905, fast path 86% of lines at 96.5%); topics come from the LLM; left: latency and LLM-topic measurements, decisions below |
+| [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ✅ 17 Dec, approved by the author: dataset (1032 lines), notebook, `classifiers/intent.json`, `harrow.agents.intent` (classifier + one LLM call for the topic), the graph node `understand`, free lines in `play-text`, `tools/eval_intents.py`; test macro-F1 0.905, classification 165 ms median, the LLM's topic right for 70% of lines with a topic (9B); decisions below |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ⬜ |
 | [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
 
@@ -1564,9 +1564,9 @@ voice commands outside a conversation; the LightGBM comparison ([S]) only if tim
 | 6 | `play-text --llm`: a free line in a conversation gives the right action for each intent (decision 6) | ✅ tested through the graph with a stub for every kind of action; live check on Greyhallow with Ollama (9B) |
 | 7 | Fallback tested with stubs: below the threshold one LLM call; a failure or timeout gives `ask` with no topic | ✅ also without the embedding model (the LLM reads the line); a sure intent that needs a topic keeps its intent with no topic |
 | 8 | A model JSON whose embedding model name or size differs from the running one gives a clear error | ✅ `IntentModelError`; the console warns and plays on with menu choices |
-| 9 | Median classification on the fast path < 250 ms, measured once and recorded | ⬜ |
-| 10 | ruff, pyright and pytest green; all 12 golden paths unchanged; ROADMAP updated | ⬜ |
-| 11 | The LLM's topic: top-1 on the test lines with a `target`, measured once with the real model and recorded | ⬜ |
+| 9 | Median classification on the fast path < 250 ms, measured once and recorded | ✅ `tools/eval_intents.py`, Ollama, RTX 3080 10 GB: 165 ms median, p95 203 ms (the embedding request and softmax); 53% of test lines need no LLM call, 98.1% of them right |
+| 10 | ruff, pyright and pytest green; all 12 golden paths unchanged; ROADMAP updated | ✅ 1492 tests green; golden paths and the fuzzer still play explicit actions |
+| 11 | The LLM's topic: top-1 on the test lines with a `target`, measured once with the real model and recorded | ✅ through `LineReader`, as the game plays it. 9B: lines with a topic 69.7%, lines with no topic 85.2%, accusations 85.0%, intent 94.5%. 4B: 75.8%, 70.4%, 75.0%, intent 92.5% |
 
 #### Risks: the intent classifier
 
@@ -1578,9 +1578,12 @@ voice commands outside a conversation; the LightGBM comparison ([S]) only if tim
   through the fast path as `persuade`: it reveals nothing (locked facts never reach the prompt)
   but goes unpunished; more German injection lines are the fix.
 - Every question (`ask`, `persuade`, `press`, `accuse`) now costs one LLM call before the
-  reply: 0.85 s median alone, but 2–3 s in the game with Ollama (17 Dec), likely because the
-  NPC's long prompt and this short one push each other out of the model's prompt cache. With
-  the bundled `llama-server` a separate slot for this call may fix it; to measure in stage 4.
+  reply: 0.85 s median alone, but 2.4 s median (p95 7.4 s, 3 timeouts in 200 lines) right
+  after the line's embedding with the 9B (17 Dec, `tools/eval_intents.py`). The cause is video
+  memory, not the prompt cache: the 9B and the embedding model take 9.8 of 10 GB, and Ollama
+  gives the 0.6B embedding model 2.4 GB for its 4096-token context. With the 4B (7.9 GB) the
+  call takes 0.87 s with or without the embedding. To try in stage 4: a small context for the
+  embedding model in `llama-server`, or the embedding model on the CPU.
 - Found on the way (17 Dec): Pydantic AI sent the reply limit as `max_completion_tokens`, which
   Ollama ignores, so a reply or a JSON answer could run on to the end of the context (seen:
   891 tokens for a limit of 10, timeouts of 10 s). Fixed in `LLMClient.chat_model()` for every
@@ -1597,7 +1600,7 @@ voice commands outside a conversation; the LightGBM comparison ([S]) only if tim
    `understand` between `dispatch` and the workers; `Game.say`.
 4. ✅ Free text in `play-text`: the `[understood: ...]` line, the accusation hint, "talking to
    nobody".
-5. ⬜ Tests, latency measurement, ROADMAP.
+5. ✅ `tools/eval_intents.py`: latency and the LLM's topic measured with 9B and 4B; README, ROADMAP.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 

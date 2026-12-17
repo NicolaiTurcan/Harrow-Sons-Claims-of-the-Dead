@@ -100,6 +100,7 @@ uv run hs play-text cases/01_greyhallow --llm --profile lite   # Qwen 3.5 4B, fo
 uv run hs play-text cases/01_greyhallow --llm --profile lite --gguf models/Qwen3.5-4B-Q4_K_M.gguf
                                          # both models in the bundled llama-server, as in release
 uv run python tools/eval_retrieval.py    # recall@3, MRR and the threshold on the lore questions
+uv run python tools/eval_intents.py      # intent, topic and time of free lines on the test set
 uv run jupyter nbconvert --to notebook --execute --inplace notebooks/intent_classifier.ipynb
                                          # retrain the intent classifier (no server needed)
 ```
