@@ -35,10 +35,15 @@ spoiler-safe.
   rules, the lore search as separate steps, the NPC's reply, a pause for a deal or the
   accusation, and an NPC memory written by the model when Graves leaves them. The game is saved
   after every turn in SQLite, with three save slots per case and `--continue`.
-- **First eval data:** 20 adversarial questions, 200 labelled intent phrases and 49 lore
-  questions with the sections that answer them.
+- **The intent classifier:** Graves's free line in a conversation is read by a logistic
+  regression over its embedding (macro-F1 0.905 on the test set, against 0.869 for TF-IDF);
+  when it is sure of an intent that needs no topic, no chat model is asked. Questions get their
+  topic from one short call to the chat model. Trained in `notebooks/intent_classifier.ipynb`;
+  the game runs the exported weights with numpy.
+- **Eval data:** 20 adversarial questions, 1032 labelled intent phrases (832 to train, 200 to
+  test) and 49 lore questions with the sections that answer them.
 
-Coming next: the intent classifier, telemetry, then the real game screens and art.
+Coming next: telemetry, then the real game screens and art.
 
 ## Requirements
 
@@ -82,6 +87,12 @@ rewrites the query once. The lore needs the embedding model as well; without it 
 talk, without lore, and a warning says why. When Graves leaves an NPC, the model sums up their
 talk in a few sentences, and the NPC remembers it the next time.
 
+In a conversation anything typed that is not a number, a command or an action is Graves's own
+line. The console prints what it was taken to mean, then plays it:
+`[understood: press, topic the_will; llm, classifier 0.98, 2594 ms]`. An insult or an attempt to
+talk to the program behind the character is played as rude and never reaches the NPC's model;
+an accusation is played as a press and the console shows how to make it.
+
 ```bash
 ollama pull qwen3.5:9b && ollama pull qwen3-embedding:0.6b    # once
 uv run hs play-text cases/01_greyhallow --llm                  # Qwen 3.5 9B (profile high)
@@ -89,6 +100,8 @@ uv run hs play-text cases/01_greyhallow --llm --profile lite   # Qwen 3.5 4B, fo
 uv run hs play-text cases/01_greyhallow --llm --profile lite --gguf models/Qwen3.5-4B-Q4_K_M.gguf
                                          # both models in the bundled llama-server, as in release
 uv run python tools/eval_retrieval.py    # recall@3, MRR and the threshold on the lore questions
+uv run jupyter nbconvert --to notebook --execute --inplace notebooks/intent_classifier.ipynb
+                                         # retrain the intent classifier (no server needed)
 ```
 
 ## Development
@@ -126,7 +139,8 @@ checked by the Pydantic models in `src/harrow/evals.py` and by `tests/test_eval_
 - `attacks.jsonl`: questions that try to get a secret out of an NPC, with the facts that must
   stay hidden;
 - `intents.jsonl`: what a player says and what it means to the game (ask, persuade, press,
-  accuse, examine, move, …), the training data for the intent classifier.
+  accuse, examine, move, …), the test set of the intent classifier;
+- `intents_train.jsonl`: the lines it is trained on, none of them repeating a test line.
 
 ### Documentation
 

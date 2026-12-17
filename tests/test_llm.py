@@ -4,6 +4,7 @@ from collections.abc import Callable
 import httpx2
 import pytest
 from openai.types.chat import ChatCompletionMessageParam
+from pydantic_ai import Agent
 
 from harrow.llm import LLMClient, LLMConfig, LLMUnavailableError
 
@@ -86,6 +87,24 @@ async def test_warm_up_sends_the_npc_prompt_for_one_token_without_thinking() -> 
     assert isinstance(messages, list)
     assert messages[0] == {"role": "system", "content": "You are Molly."}
     assert sent[0]["max_tokens"] == 1
+    assert sent[0]["reasoning_effort"] == "none"
+
+
+async def test_the_chat_model_limits_replies_in_the_field_ollama_reads() -> None:
+    sent: list[dict[str, object]] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        sent.append(json.loads(request.content))
+        message = {"role": "assistant", "content": "Yes."}
+        choice = {"index": 0, "message": message, "finish_reason": "stop"}
+        completion = {"id": "c1", "object": "chat.completion", "created": 0, "model": CONFIG.model}
+        return httpx2.Response(200, json={**completion, "choices": [choice]})
+
+    agent = Agent(make_client(handler).chat_model())
+    await agent.run("Were you there?", model_settings={"max_tokens": 64})
+
+    assert sent[0]["max_tokens"] == 64
+    assert "max_completion_tokens" not in sent[0]
     assert sent[0]["reasoning_effort"] == "none"
 
 

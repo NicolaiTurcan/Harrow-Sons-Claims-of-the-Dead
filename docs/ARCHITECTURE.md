@@ -56,7 +56,7 @@ flowchart TB
 | `harrow.i18n` | `t(key)`: interface and case texts in the current language, English as the fallback | done (stage 1) |
 | `harrow.play_text` | Developer console: play any case to any ending, with or without the LLM, through the turn graph | done (stage 3) |
 | `harrow.prototype` | Stage-1 technical prototype: one scene, voice input, one NPC | done (stage 1) |
-| `harrow.agents` | The turn graph and its `npc_worker` subgraph, the NPC's prompt, voice and reply checks, NPC memory | done (stage 3) |
+| `harrow.agents` | The turn graph and its `npc_worker` subgraph, the NPC's prompt, voice and reply checks, NPC memory, the intent classifier for free lines | done (stage 3) |
 | `harrow.knowledge` | Lore chunks, the Chroma index with the visibility filter, the query rewrite, retrieval metrics | done (stage 3) |
 | `harrow.game`, `harrow.saves` | A game in progress over the graph: turns, questions, save slots, `--continue`, the check of old saves | done (stage 3) |
 | `telemetry`, `mcp_server` | Events and spans for each node, game-state tools | stage 3 |
@@ -166,14 +166,18 @@ fuzzer only after the golden paths pass. Any problem ends the run with exit code
 ## 4. One turn: the LangGraph graph
 
 Built in stage 3 (`harrow.agents.graph`). A turn is an engine action and, for a line or evidence
-shown, Graves's own words. Only engine code changes the game state; the model words the reply.
+shown, Graves's own words; or, in a conversation, a free line with no action, which `understand`
+turns into a line of dialogue (`harrow.agents.intent`: the intent classifier, and for a question
+one call to the chat model for its topic). Only engine code changes the game state; the model
+words the reply.
 
 ```mermaid
 flowchart LR
-    start(["action + words"]) --> dispatch
-    dispatch -->|"move, examine,<br/>take, put back"| scene["scene_worker<br/>engine only"]
-    dispatch -->|"talk, present"| npc["npc_worker<br/>subgraph"]
-    dispatch -->|accuse| accuse["accuse_pause<br/>interrupt: confirm / back"]
+    start(["action + words,<br/>or a free line"]) --> dispatch --> understand["understand<br/>free line → talk"]
+    understand -->|"move, examine,<br/>take, put back"| scene["scene_worker<br/>engine only"]
+    understand -->|"talk, present"| npc["npc_worker<br/>subgraph"]
+    understand -->|accuse| accuse["accuse_pause<br/>interrupt: confirm / back"]
+    understand -->|refused| remember
     scene --> remember["remember<br/>NPC summary when<br/>Graves leaves"]
     npc --> remember
     accuse --> remember

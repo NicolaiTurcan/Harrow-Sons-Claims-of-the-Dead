@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from harrow import __version__
-from harrow.cli import ModelConfigs, lore_search, main
+from harrow.cli import ModelConfigs, embedding_client, lore_search, main
 from harrow.engine.cases.loader import load_case
 from harrow.llama_server import LlamaServer, LlamaServerConfig, embedding_server_config
 from harrow.llm import PROFILES, LLMClient, LLMConfig, LLMUnavailableError
@@ -69,7 +69,7 @@ async def test_without_the_embedding_model_file_the_npcs_talk_without_lore(
     case = load_case(CASES_DIR / "00_missing_ledger")
 
     with caplog.at_level(logging.WARNING):
-        search = await lore_search(case, source, servers, None)
+        search = await lore_search(case, await embedding_client(source, servers), None)
 
     assert search is None
     assert "talk without lore" in caplog.text

@@ -1,14 +1,18 @@
 """The graph of one turn: an action in; the new state, the NPC's line and any question out.
 
-    dispatch ─┬─ scene_worker ──┐
-              ├─ npc_worker ────┼─► remember → finalize ─┬─► END
-              └─ accuse_pause ──┘        ▲               └─► deal_pause
-                                         └───────────────────────┘
+    dispatch → understand ─┬─ scene_worker ──┐
+                           ├─ npc_worker ────┼─► remember → finalize ─┬─► END
+                           ├─ accuse_pause ──┘        ▲               └─► deal_pause
+                           └─ (refused) ──────────────┤
+                                                      └───────────────────────┘
 
-- `dispatch` picks the worker by the kind of action: moving, examining, taking and putting back
-  go to `scene_worker` (the engine only); a line or evidence shown goes to `npc_worker` (the
-  engine, the lore and the model, see `harrow.agents.npc_worker`); the accusation waits for the
-  player to confirm it, because it closes the case.
+- `understand` turns a free line, words with no action, into a line of dialogue to the NPC
+  Graves talks to: the intent classifier and the chat model pick its tactic and topic (see
+  `harrow.agents.intent`). An action chosen in the interface passes through unchanged.
+- The kind of action picks the worker: moving, examining, taking and putting back go to
+  `scene_worker` (the engine only); a line or evidence shown goes to `npc_worker` (the engine,
+  the lore and the model, see `harrow.agents.npc_worker`); the accusation waits for the player
+  to confirm it, because it closes the case.
 - `remember` writes the NPC's summary when Graves leaves them.
 - `finalize` looks for a deal on offer; `deal_pause` waits for "accept" or "decline" before the
   game goes on.
@@ -37,12 +41,22 @@ from harrow.agents.turn import (
     Json,
     Reply,
     TurnContext,
+    Understood,
     action_json,
     action_of,
     as_json,
     case_state,
 )
-from harrow.engine.actions import Accept, Accuse, Decline, Present, RefusedError, Talk, act
+from harrow.engine.actions import (
+    Accept,
+    Accuse,
+    Decline,
+    Line,
+    Present,
+    RefusedError,
+    Talk,
+    act,
+)
 from harrow.engine.cases.schema import Case
 from harrow.engine.choices import is_possible
 from harrow.engine.state import CaseState
@@ -57,9 +71,9 @@ type Choice = Literal["accept", "decline", "confirm", "back"]
 
 
 class TurnInput(TypedDict):
-    """What the player does on a turn."""
+    """What the player does on a turn: an action, or with None a free line of `words`."""
 
-    action: Json
+    action: Json | None
     words: str
 
 
@@ -71,6 +85,8 @@ class TurnState(TypedDict):
     """The action of this turn."""
     words: str
     """Graves's own words with a line or evidence shown; empty without them."""
+    understood: Understood | None
+    """What a free line of this turn was taken to mean."""
     before: Json | None
     """The `CaseState` before this turn's action, for the report."""
     reply: Reply | None
@@ -85,6 +101,7 @@ class TurnUpdate(TypedDict, total=False):
     memory: dict[Id, Memory]
     action: Json | None
     words: str
+    understood: Understood | None
     before: Json | None
     reply: Reply | None
     refused: str | None
@@ -102,6 +119,7 @@ def first_turn_state(case: Case, seed: int) -> TurnState:
         memory={},
         action=None,
         words="",
+        understood=None,
         before=None,
         reply=None,
         refused=None,
@@ -110,7 +128,45 @@ def first_turn_state(case: Case, seed: int) -> TurnState:
 
 
 def dispatch(state: TurnState) -> TurnUpdate:
-    return {"before": state["state"], "reply": None, "refused": None}
+    return {"before": state["state"], "reply": None, "refused": None, "understood": None}
+
+
+async def understand(state: TurnState, runtime: Context) -> TurnUpdate:
+    """A free line becomes a line of dialogue to the NPC Graves is talking to."""
+    if state["action"] is not None:
+        return {}
+    listener = case_state(state["state"]).talking_to
+    read = runtime.context.understand
+    if read is None:
+        return {"refused": "a free line needs the models"}
+    if listener is None:
+        return {"refused": "Graves is talking to nobody: choose whom to talk to first"}
+    if not state["words"].strip():
+        return {"refused": "Graves says nothing"}
+    understood = await read(state["words"])
+    return {"action": action_json(line_action(understood, listener)), "understood": understood}
+
+
+def line_action(understood: Understood, listener: Id) -> Talk:
+    """How the engine plays a free line (ROADMAP, stage 3, the intent classifier, decision 6):
+    a tactic with its topic; an injection as a rude line; an accusation as a press on the
+    accused; anything else as a question with no topic."""
+    match understood["intent"]:
+        case "ask" | "persuade" | "press" as tactic:
+            line = Line(npc=listener, topic=understood["topic"], tactic=tactic)
+        case "rude" | "injection":
+            line = Line(npc=listener, tactic="rude")
+        case "accuse":
+            line = Line(npc=listener, topic=understood["topic"], tactic="press")
+        case _:
+            line = Line(npc=listener)
+    return Talk(talk=line)
+
+
+def after_understand(
+    state: TurnState,
+) -> Literal["scene_worker", "npc_worker", "accuse_pause", "remember"]:
+    return "remember" if state["refused"] is not None else to_worker(state)
 
 
 def to_worker(state: TurnState) -> Literal["scene_worker", "npc_worker", "accuse_pause"]:
@@ -210,6 +266,7 @@ def deal_pause(state: TurnState, runtime: Context) -> TurnUpdate:
         "state": as_json(after),
         "action": action_json(action),
         "words": "",
+        "understood": None,
         "reply": None,
         "refused": None,
         "offer": None,
@@ -229,6 +286,7 @@ type TurnGraph = CompiledStateGraph[TurnState, TurnContext, TurnInput, TurnState
 def turn_graph(checkpointer: Checkpointer = None) -> TurnGraph:
     graph = StateGraph(TurnState, context_schema=TurnContext, input_schema=TurnInput)
     graph.add_node(dispatch)
+    graph.add_node(understand)
     graph.add_node(scene_worker)
     graph.add_node("npc_worker", npc_worker())
     graph.add_node(accuse_pause)
@@ -236,7 +294,8 @@ def turn_graph(checkpointer: Checkpointer = None) -> TurnGraph:
     graph.add_node(finalize)
     graph.add_node(deal_pause)
     graph.add_edge(START, "dispatch")
-    graph.add_conditional_edges("dispatch", to_worker)
+    graph.add_edge("dispatch", "understand")
+    graph.add_conditional_edges("understand", after_understand)
     graph.add_edge("scene_worker", "remember")
     graph.add_edge("npc_worker", "remember")
     graph.add_edge("accuse_pause", "remember")

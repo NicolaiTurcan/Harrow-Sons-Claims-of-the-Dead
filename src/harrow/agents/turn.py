@@ -17,6 +17,7 @@ from harrow.engine.actions import Action
 from harrow.engine.cases.schema import CANONICAL_LANGUAGE, Case
 from harrow.engine.state import CaseState
 from harrow.engine.values import Id
+from harrow.evals import IntentLabel
 from harrow.knowledge.chunks import Chunk
 from harrow.knowledge.retrieval import LoreSearch, Route
 
@@ -29,11 +30,31 @@ type Speak = Callable[[NpcTurn, Sequence[Chunk]], Awaitable[Spoken]]
 ACTION = TypeAdapter[Action](Action)
 
 
+class Understood(TypedDict):
+    """What a free line of Graves means, and how that was decided."""
+
+    intent: IntentLabel
+    confidence: float
+    """The classifier's probability for its own best intent, which may differ from `intent`."""
+    topic: Id | None
+    """The topic the line is played with."""
+    suspect: Id | None
+    """For `accuse`: the NPC accused, or `suicide`."""
+    source: Literal["fast", "llm", "fallback"]
+    """The classifier alone; with the chat model; or without it, after it failed."""
+    seconds: float
+
+
+type Understand = Callable[[str], Awaitable[Understood]]
+"""The meaning of a free line in a conversation: the classifier and the model, or a stub."""
+
+
 @dataclass(frozen=True)
 class TurnContext:
     """What every run of the graph needs and nothing saves: the case and the models.
 
-    Without `speak` the NPCs do not talk: the engine still plays every turn.
+    Without `speak` the NPCs do not talk: the engine still plays every turn. Without
+    `understand` a free line, with no action, is refused.
     """
 
     case: Case
@@ -41,6 +62,7 @@ class TurnContext:
     speak: Speak | None = None
     lore: LoreSearch | None = None
     summarize: Summarize | None = None
+    understand: Understand | None = None
 
 
 class Found(TypedDict):

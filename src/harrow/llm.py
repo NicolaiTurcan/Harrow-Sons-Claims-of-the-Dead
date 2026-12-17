@@ -80,6 +80,7 @@ class LLMClient:
         # Imported here: Pydantic AI takes about a second to load, and most commands never
         # talk to a model.
         from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
+        from pydantic_ai.profiles.openai import OpenAIModelProfile
         from pydantic_ai.providers.openai import OpenAIProvider
 
         settings = OpenAIChatModelSettings(
@@ -89,7 +90,13 @@ class LLMClient:
             openai_reasoning_effort="none",  # see `stream_reply`
         )
         provider = OpenAIProvider(openai_client=self._client)
-        return OpenAIChatModel(self.config.model, provider=provider, settings=settings)
+        # Pydantic AI sends the limit as `max_completion_tokens`, which Ollama ignores: a reply,
+        # or a JSON answer the model pads with blank lines, then runs to the end of the context.
+        # Ollama and llama-server both read `max_tokens`.
+        profile = OpenAIModelProfile(openai_chat_supports_max_completion_tokens=False)
+        return OpenAIChatModel(
+            self.config.model, provider=provider, settings=settings, profile=profile
+        )
 
     async def ensure_ready(self) -> None:
         """Raise `LLMUnavailableError` unless the server is up and has the configured model."""

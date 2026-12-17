@@ -29,6 +29,9 @@ from harrow.saves import SAVES_FILE, open_saves
 from harrow.voice import VoiceConfig
 
 if TYPE_CHECKING:  # Chroma and Pydantic AI load only with --llm
+    from pydantic_ai.models import Model
+
+    from harrow.agents.intent import LineReader
     from harrow.knowledge.retrieval import LoreSearch, Rewrite
 
 MAIN_CASE = CASES_DIR / "01_greyhallow"
@@ -293,8 +296,9 @@ async def play_saved(context: TurnContext, saves: Path | str, seed: int, *, resu
 def model_context(
     context: TurnContext, models: ModelConfigs, runner: asyncio.Runner, servers: list[LlamaServer]
 ) -> TurnContext:
-    """The NPCs' voice, their lore when the embedding model is there, and their memory;
-    `LLMUnavailableError` if the chat model cannot answer. Servers started go to `servers`."""
+    """The NPCs' voice, their memory, and when the embedding model is there their lore and
+    Graves's free lines; `LLMUnavailableError` if the chat model cannot answer. Servers started
+    go to `servers`."""
     # Pydantic AI and Chroma take seconds to load, so only with --llm.
     from harrow.agents.npc_voice import NpcVoice
     from harrow.agents.summary import Summarizer
@@ -303,8 +307,16 @@ def model_context(
     client = LLMClient(runner.run(connect(models.chat, servers)))
     runner.run(client.ensure_ready())
     chat = client.chat_model()
-    lore = runner.run(lore_search(context.case, models.embedding, servers, QueryRewriter(chat)))
-    return replace(context, speak=NpcVoice(chat).reply, lore=lore, summarize=Summarizer(chat))
+    embedder = runner.run(embedding_client(models.embedding, servers))
+    lore = runner.run(lore_search(context.case, embedder, QueryRewriter(chat)))
+    reader = runner.run(line_reader(context.case, embedder, chat))
+    return replace(
+        context,
+        speak=NpcVoice(chat).reply,
+        lore=lore,
+        summarize=Summarizer(chat),
+        understand=reader,
+    )
 
 
 async def connect(source: ModelSource, servers: list[LlamaServer]) -> LLMConfig:
@@ -318,15 +330,33 @@ async def connect(source: ModelSource, servers: list[LlamaServer]) -> LLMConfig:
     return server.llm_config()
 
 
+async def embedding_client(source: ModelSource, servers: list[LlamaServer]) -> LLMClient | None:
+    """The embedding model, or None, with a warning, when it cannot start."""
+    try:
+        return LLMClient(await connect(source, servers))
+    except LLMUnavailableError as exc:
+        log.warning("The NPCs talk without lore, and free lines are not understood: %s", exc)
+        return None
+
+
 async def lore_search(
-    case: Case, source: ModelSource, servers: list[LlamaServer], rewrite: Rewrite | None
+    case: Case, embedder: LLMClient | None, rewrite: Rewrite | None
 ) -> LoreSearch | None:
-    """The lore search, or None, with a warning, when the embedding model cannot start."""
+    """The lore search, or None without the embedding model."""
     from harrow.knowledge.retrieval import open_lore_search
 
-    try:
-        config = await connect(source, servers)
-    except LLMUnavailableError as exc:
-        log.warning("The NPCs talk without lore: %s", exc)
+    return None if embedder is None else await open_lore_search(case, embedder, rewrite)
+
+
+async def line_reader(case: Case, embedder: LLMClient | None, chat: Model) -> LineReader | None:
+    """What reads Graves's free lines, or None, with a warning, when it cannot: without the
+    embedding model, or with a classifier trained on another one."""
+    from harrow.agents.intent import IntentModelError, open_line_reader
+
+    if embedder is None:
         return None
-    return await open_lore_search(case, LLMClient(config), rewrite)
+    try:
+        return await open_line_reader(case, embedder, chat)
+    except (IntentModelError, LLMUnavailableError) as exc:
+        log.warning("Free lines are not understood: %s", exc)
+        return None

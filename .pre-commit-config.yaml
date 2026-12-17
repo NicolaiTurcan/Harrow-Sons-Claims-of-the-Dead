@@ -8,6 +8,8 @@ repos:
       - id: check-merge-conflict
       - id: check-added-large-files
         args: [--maxkb=5120]
+        # The notebook's embedding cache (~6 MB) lets it run without a model server.
+        exclude: ^notebooks/cache/
       - id: detect-private-key
       - id: end-of-file-fixer
       - id: trailing-whitespace

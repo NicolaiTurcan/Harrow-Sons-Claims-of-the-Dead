@@ -20,6 +20,7 @@ from harrow.agents.turn import (
     Question,
     Reply,
     TurnContext,
+    Understood,
     action_json,
     action_of,
     case_state,
@@ -52,6 +53,8 @@ class Outcome:
     refused: str | None
     question: Question | None
     """What the game waits for the player to answer before anything else."""
+    understood: Understood | None = None
+    """What a free line was taken to mean."""
 
 
 class Game:
@@ -79,9 +82,17 @@ class Game:
 
     async def play(self, action: Action, words: str = "") -> Outcome:
         """One turn; `RefusedError` while a question waits for its answer."""
+        await self.check_no_question()
+        return await self.run(TurnInput(action=action_json(action), words=words))
+
+    async def say(self, words: str) -> Outcome:
+        """A free line to the NPC Graves talks to; the models decide what it means."""
+        await self.check_no_question()
+        return await self.run(TurnInput(action=None, words=words))
+
+    async def check_no_question(self) -> None:
         if (waiting := await self.question()) is not None:
             raise RefusedError(f"answer first: {', '.join(ANSWERS[waiting['kind']])}")
-        return await self.run(TurnInput(action=action_json(action), words=words))
 
     async def answer(self, choice: Choice) -> Outcome:
         """Answer the question the game waits on; `RefusedError` if this is not an answer."""
@@ -105,6 +116,7 @@ class Game:
             reply=turn["reply"],
             refused=turn["refused"],
             question=question(snapshot),
+            understood=turn.get("understood"),
         )
 
     async def settle(self) -> None:

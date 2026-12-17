@@ -19,8 +19,10 @@ A topic marked `*` has a fact that the NPC would tell now. A deal on offer waits
 
 With `--llm` the NPCs speak through the model: after a line of dialogue or a piece of evidence
 shown, the console asks for Graves's own words and prints the NPC's checked reply, then what the
-lore search did for the line. Without it the console needs no model at all. `--continue` goes on
-with the game played last.
+lore search did for the line. In a conversation anything typed that is not a number, a command or
+an action is Graves's free line: the intent classifier and the model decide its tactic and topic,
+and the console prints what they decided. Without `--llm` the console needs no model at all.
+`--continue` goes on with the game played last.
 """
 
 from dataclasses import dataclass, field
@@ -32,8 +34,9 @@ from pydantic import TypeAdapter, ValidationError
 
 from harrow.agents.graph import Choice
 from harrow.agents.npc_prompt import HERO, npc_name
-from harrow.agents.turn import LoreReport, Question, Reply
+from harrow.agents.turn import LoreReport, Question, Reply, Understood
 from harrow.engine.actions import (
+    ACTION_KINDS,
     Accuse,
     Action,
     Examine,
@@ -46,7 +49,7 @@ from harrow.engine.actions import (
 )
 from harrow.engine.cases.schema import Case
 from harrow.engine.choices import choices, is_possible
-from harrow.engine.conditions import holds
+from harrow.engine.conditions import SUICIDE, holds
 from harrow.engine.playthroughs import Playthrough, action_yaml, playthrough_yaml
 from harrow.engine.state import CaseState, Presentation
 from harrow.engine.values import clock_from_minutes
@@ -56,6 +59,7 @@ from harrow.i18n import t, use_case
 ACTION = TypeAdapter[Action](Action)
 TACTICS: tuple[Tactic, ...] = get_args(Tactic.__value__)
 QUIT = {"quit", "q", "exit"}
+KINDS = frozenset(ACTION_KINDS.split(", "))
 
 
 class InputError(Exception):
@@ -109,6 +113,8 @@ class Console:
                 return await self.keep(command)
             if waiting is not None:
                 return await self.answer(command)
+            if self.is_free_line(command):
+                return await self.say_line(command)
             return await self.play(parse(command, menu))
         except (InputError, RefusedError, SaveError) as exc:
             self.say(f"! {exc}")
@@ -125,6 +131,28 @@ class Console:
         if not isinstance(action, Accuse):
             self.record(action)
         self.tell(outcome)
+        return True
+
+    def is_free_line(self, command: str) -> bool:
+        """Words for the NPC Graves talks to, when the models can read them: not a number from
+        the menu and not an action such as `move: pantry`. With nobody to talk to, the turn
+        graph refuses them and says so."""
+        if self.games.context.understand is None:
+            return False
+        first = command.split(maxsplit=1)[0]
+        return not first.isdigit() and command.partition(":")[0].strip() not in KINDS
+
+    async def say_line(self, words: str) -> bool:
+        outcome = await self.game.say(words)
+        if outcome.understood is not None:
+            self.say(understood_line(outcome.understood))
+        if outcome.refused is not None:
+            raise RefusedError(outcome.refused)
+        if outcome.action is not None:
+            self.record(outcome.action)
+        self.tell(outcome)
+        if outcome.understood is not None and outcome.understood["suspect"] is not None:
+            self.say(accusation_hint(self.case, outcome.understood["suspect"]))
         return True
 
     def speaks(self, action: Action) -> bool:
@@ -222,6 +250,27 @@ def reply_lines(case: Case, reply: Reply) -> list[str]:
     if reply["lore"] is not None:
         lines.append(f"  [{lore_report(reply['lore'])}]")
     return lines
+
+
+def understood_line(understood: Understood) -> str:
+    """Such as `[understood: press, topic the_night; llm, classifier 0.62, 840 ms]`."""
+    topic = understood["topic"] or "none"
+    milliseconds = understood["seconds"] * 1000
+    how = (
+        f"{understood['source']}, classifier {understood['confidence']:.2f}, {milliseconds:.0f} ms"
+    )
+    return f"[understood: {understood['intent']}, topic {topic}; {how}]"
+
+
+def accusation_hint(case: Case, suspect: str) -> str:
+    """What to type to make the accusation the line spoke of; it is never made for the player."""
+    if suspect == SUICIDE:
+        return "To close the case as a suicide: accuse: {suspect: suicide}"
+    name = npc_name(case, suspect)
+    return (
+        f"To accuse {name}: accuse: {{suspect: {suspect}, motive: <evidence>, "
+        "means: <evidence>, opportunity: <evidence>}"
+    )
 
 
 def question_line(case: Case, waiting: Question) -> str:

@@ -107,6 +107,21 @@ it the game opens in the web browser.
 
 Not used: Nuitka. It is AGPL-3.0, which is unclear for a commercial game.
 
+## Notebooks (development only, not shipped)
+
+`notebooks/intent_classifier.ipynb` trains the intent classifier; the game ships only the
+exported weights (`classifiers/intent.json`) and runs them with numpy.
+
+| Package | License |
+|---|---|
+| scikit-learn, scipy, joblib, threadpoolctl, cloudpickle | BSD-3-Clause |
+| matplotlib (Matplotlib License, PSF-based), contourpy, cycler, kiwisolver (BSD-3-Clause), fonttools, pyparsing (MIT), pillow (MIT-CMU) | permissive |
+| ipykernel, ipython, ipython-pygments-lexers, jupyter-client, jupyter-core, jupyterlab-pygments, nbclient, nbconvert, nbformat, matplotlib-inline, traitlets, comm, mistune, pandocfilters, fastjsonschema, nest-asyncio2, psutil, pyzmq (bundles libzmq, MPL-2.0, unmodified), prompt-toolkit | BSD-3-Clause |
+| tornado | Apache-2.0 |
+| asttokens | Apache-2.0 |
+| beautifulsoup4, soupsieve, debugpy, executing, jedi, parso, pure-eval, stack-data, narwhals, turbohtml, wcwidth | MIT |
+| defusedxml | PSF-2.0 |
+
 ## Fonts
 
 To choose; SIL Open Font License only, with German umlauts and ß.

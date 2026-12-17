@@ -771,7 +771,8 @@ Technology: pandas → Plotly inside NiceGUI (`ui.plotly`).
   `move` (target: a scene), `system` (target: `notebook`, `bag`, `save` or `menu`). There is no
   `present`: presenting is a button (stage 2, decision 16); evidence a line asks about is its
   `target`. `ask`, `persuade` and `press` carry the topic of the line as `target` when it has
-  one, so the same data trains topic finding for stage 3.
+  one, so the same data measures topic finding for stage 3. (17 Dec: nearest-embedding topic
+  finding was not precise enough; topics come from the LLM, see stage 3.)
 - A stratified split; baselines: the majority class and TF-IDF + LogReg.
 - Main model: multilingual embeddings + LogisticRegression (one model for every language). [S]
   A comparison with LightGBM.
@@ -1277,7 +1278,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` (started early, 14 Dec) | ✅ 15 Dec, approved by the author: `harrow.agents` (prompt builder, 5 reply checks, Pydantic AI voice with retries and a fixed-line fallback), `--profile high\|lite`, `play-text --llm` |
 | [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ✅ 15 Dec, approved by the author: `harrow.knowledge` (107 chunks, Qwen3-Embedding 0.6B, Chroma in memory with a disk cache, direct / retrieve / iterative, threshold 0.50), lore in the NPC prompt, `play-text --llm` with Ollama or two `llama-server`s (`--gguf`), `retrieval.jsonl` (49 questions): recall@3 0.90, MRR 0.82, no leaks |
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ✅ 15 Dec, approved by the author: `harrow.agents.graph` (dispatch → scene / npc worker or accusation pause → remember → finalize → deal pause), the `npc_worker` subgraph with the lore search as nodes, NPC memory with a model summary, `harrow.saves` (SQLite checkpoints, 3 slots per case, `--continue`, old saves checked), `play-text` always through the graph; all 12 golden paths give the same state as `act()` |
-| [M] | Intent classifier (notebook, baselines, threshold) and a fast path | 🔶 started 17 Dec; decisions below |
+| [M] | Intent classifier (notebook, baselines, threshold) and a fast path | 🔶 started 17 Dec; dataset, notebook, `harrow.agents.intent` and free lines in `play-text` done (test macro-F1 0.905, fast path 86% of lines at 96.5%); topics come from the LLM; left: latency and LLM-topic measurements, decisions below |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ⬜ |
 | [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
 
@@ -1510,10 +1511,18 @@ it), MCP, the ledger, `secret_guard` / `audit_hook`, the save menu and the accus
    free line in a conversation: the tactic (`ask`, `persuade`, `press`, `rude`), `injection`,
    `accuse` or `hint`, and the topic of the line. `move`, `examine` and `system` in a
    conversation count as a line with no topic. Moving and examining stay clicks (stage 4).
-2. **The topic: hybrid.** Each case topic gets 3–5 example phrases in `case.yaml`; NPCs and
-   evidence are found by their names and descriptions from the case texts. The nearest topic by
-   embedding is taken when it is clear enough; otherwise one LLM call returns both the intent
-   and the topic from the list, or no topic. A new case needs no retraining.
+2. **The topic: from the LLM** (changed 17 Dec after the notebook). Each case topic has 3–5
+   example phrases in `case.yaml`; NPCs and evidence have their names and descriptions from the
+   case texts. The nearest topic by embedding was planned as a fast path, but it is right for
+   only ~70% of the lines that have a topic, and no threshold reaches precision 0.95 (lines
+   with no topic or two topics lie as near as right ones). So for `ask`, `persuade`, `press`
+   and `accuse` one LLM call returns both the intent and the topic (for `accuse`, the suspect)
+   from the list, or no topic. `rude`, `injection`, `hint`, `move`, `examine` and `system` above
+   the threshold need no LLM call. The exported `topic_threshold` of 1.0 keeps the embedding
+   fast path for topics off. A new case needs no retraining. The call is not told whom the line
+   is said to (decided 17 Dec after a live check): told, the model took the listener for the
+   topic of most lines (test lines with a topic: 45% right with the listener named, 70%
+   without).
 3. **Data:** about 800 new lines, about 80 per intent, written by Claude: both cases, about 30%
    German, varied style (short, typos, voice-recognition style). The existing 200 lines become
    the test set and are never trained on. The author spot-checks about 50 lines.
@@ -1534,8 +1543,11 @@ it), MCP, the ledger, `secret_guard` / `audit_hook`, the save menu and the accus
    fast path or LLM, time. Topic numbers from the menu work as before. Golden paths and the
    fuzzer stay on explicit actions.
 8. If the fallback LLM call fails or times out, the line is `ask` with no topic: the NPC answers
-   but reveals no new fact. The line's embedding is reused as the lore search query (~150 ms
-   saved).
+   but reveals no new fact. The line is embedded alone for the classifier: the lore search query
+   (with its instruction naming the NPC) classifies ~10 points of macro-F1 worse (0.78 against
+   0.875 in cross-validation). The lore query is built only after the topic is known, so the
+   line is embedded twice, in two requests (~0.2 s each; changed 17 Dec, the reuse of one
+   embedding was planned first).
 
 Out of scope for this task: the latency A/B test (stage 4 [S]), telemetry (next task), hints,
 voice commands outside a conversation; the LightGBM comparison ([S]) only if time allows.
@@ -1544,16 +1556,17 @@ voice commands outside a conversation; the LightGBM comparison ([S]) only if tim
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | Dataset ≥ 1000 lines, ≥ 80 per intent, both cases, ≥ 30% German; the 200 original lines are the test set only; the schema test passes and every `target` exists in its case | ⬜ |
-| 2 | The notebook runs top to bottom without a model server (embeddings cached in a file): three models, macro-F1, confusion matrix, error analysis | ⬜ |
-| 3 | On the test set the main model beats TF-IDF on macro-F1; aim ≥ 0.85, reported as it is | ⬜ |
-| 4 | Fast path: precision ≥ 0.95 on the validation split; precision and the share of lines that skip the LLM reported on the test set | ⬜ |
-| 5 | Topic finding: top-1 accuracy on test lines with a `target`; precision ≥ 0.95 above the threshold on the validation split | ⬜ |
-| 6 | `play-text --llm`: a free line in a conversation gives the right action for each intent (decision 6) | ⬜ |
-| 7 | Fallback tested with stubs: below the threshold one LLM call; a failure or timeout gives `ask` with no topic | ⬜ |
-| 8 | A model JSON whose embedding model name or size differs from the running one gives a clear error | ⬜ |
+| 1 | Dataset ≥ 1000 lines, ≥ 80 per intent, both cases, ≥ 30% German; the 200 original lines are the test set only; the schema test passes and every `target` exists in its case | ✅ 1032 lines (832 new), 83–85 per intent, 30% German, both cases; no training line repeats a test line |
+| 2 | The notebook runs top to bottom without a model server (embeddings cached in a file): three models, macro-F1, confusion matrix, error analysis | ✅ cache `notebooks/cache/intent_embeddings.npz` (6.2 MB) |
+| 3 | On the test set the main model beats TF-IDF on macro-F1; aim ≥ 0.85, reported as it is | ✅ 0.905 against 0.869 (majority class 0.018); English 0.928, German 0.847 |
+| 4 | Fast path: precision ≥ 0.95 on the validation split; precision and the share of lines that skip the LLM reported on the test set | ✅ threshold 0.736 from 5-fold cross-validation (73% of lines, 95.1% right); test: 86% of lines, 96.5% right |
+| 5 | Topic finding: top-1 accuracy on test lines with a `target`; precision ≥ 0.95 above the threshold on the validation split | ✅ measured: top-1 75.8% on test (67.7% on training lines), suspects 80.0%; no threshold reaches 0.95, so topics come from the LLM (decision 2) |
+| 6 | `play-text --llm`: a free line in a conversation gives the right action for each intent (decision 6) | ✅ tested through the graph with a stub for every kind of action; live check on Greyhallow with Ollama (9B) |
+| 7 | Fallback tested with stubs: below the threshold one LLM call; a failure or timeout gives `ask` with no topic | ✅ also without the embedding model (the LLM reads the line); a sure intent that needs a topic keeps its intent with no topic |
+| 8 | A model JSON whose embedding model name or size differs from the running one gives a clear error | ✅ `IntentModelError`; the console warns and plays on with menu choices |
 | 9 | Median classification on the fast path < 250 ms, measured once and recorded | ⬜ |
 | 10 | ruff, pyright and pytest green; all 12 golden paths unchanged; ROADMAP updated | ⬜ |
+| 11 | The LLM's topic: top-1 on the test lines with a `target`, measured once with the real model and recorded | ⬜ |
 
 #### Risks: the intent classifier
 
@@ -1561,16 +1574,29 @@ voice commands outside a conversation; the LightGBM comparison ([S]) only if tim
   optimistic; the author's spot-check and the playtest lines (stage 6) are the honest check, and
   the report says so.
 - `ask`, `persuade` and `press` overlap; most errors are expected there.
-- Fewer German lines; German accuracy may be lower.
+- Fewer German lines; German accuracy is lower (0.85 against 0.93). One German injection went
+  through the fast path as `persuade`: it reveals nothing (locked facts never reach the prompt)
+  but goes unpunished; more German injection lines are the fix.
+- Every question (`ask`, `persuade`, `press`, `accuse`) now costs one LLM call before the
+  reply: 0.85 s median alone, but 2–3 s in the game with Ollama (17 Dec), likely because the
+  NPC's long prompt and this short one push each other out of the model's prompt cache. With
+  the bundled `llama-server` a separate slot for this call may fix it; to measure in stage 4.
+- Found on the way (17 Dec): Pydantic AI sent the reply limit as `max_completion_tokens`, which
+  Ollama ignores, so a reply or a JSON answer could run on to the end of the context (seen:
+  891 tokens for a limit of 10, timeouts of 10 s). Fixed in `LLMClient.chat_model()` for every
+  call (NPC voice, query rewrite, summary, this one), with a test.
 
 #### Steps: the intent classifier
 
-1. ⬜ Dataset: ~800 lines; example phrases for the topics in `case.yaml` of both cases; schema
+1. ✅ Dataset: 832 lines; example phrases for the topics in `case.yaml` of both cases; schema
    and tests.
-2. ⬜ Notebook: embedding cache, baselines, LogReg, thresholds, topic finding, JSON export.
-3. ⬜ `harrow.agents.intent`: classifier, topic finder, LLM fallback; a graph node before
-   `npc_worker`.
-4. ⬜ Free text in `play-text`.
+2. ✅ Notebook: embedding cache, baselines, LogReg, thresholds, topic finding, JSON export to
+   `classifiers/intent.json`; `harrow.agents.intent` holds the model schema and the topic texts.
+3. ✅ `harrow.agents.intent`: `LineReader` (classifier, `TopicPicker` with a JSON schema of the
+   case's topics, fallback), `open_line_reader` checks the embedding model; the graph node
+   `understand` between `dispatch` and the workers; `Game.say`.
+4. ✅ Free text in `play-text`: the `[understood: ...]` line, the accusation hint, "talking to
+   nobody".
 5. ⬜ Tests, latency measurement, ROADMAP.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
