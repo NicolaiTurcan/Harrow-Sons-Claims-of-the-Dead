@@ -1651,8 +1651,8 @@ comes now), comparing sessions, the A/B test.
 | 3 | The events of a turn come from a pure function with a test for each kind; a pause and its resume write no event twice | ✅ the answer to a deal shares the turn that offered it; an accusation held back writes nothing |
 | 4 | No span holds prompt text or a locked fact (tested) | ✅ also checked on a live game |
 | 5 | `--no-telemetry`, tests and `validate-case` create no file; a failing write (read-only file) does not break the turn | ✅ tests point the file into their temporary folder; the failing write is tested with a closed file |
-| 6 | `hs telemetry` prints p50/p95 of the turn and of each node, the time to the NPC's line p50, tokens per second, the intents, the share of the fast path, the RAG routes and the guard triggers | ⬜ |
-| 7 | `hs telemetry export` writes valid JSONL, one line per span or event | ⬜ |
+| 6 | `hs telemetry` prints p50/p95 of the turn and of each node, the time to the NPC's line p50, tokens per second, the intents, the share of the fast path, the RAG routes and the guard triggers | ✅ also the validator's retries and fixed lines; `--thread` for one playthrough; read-only, so a game can record meanwhile |
+| 7 | `hs telemetry export` writes valid JSONL, one line per span or event | ✅ also `sessions.jsonl`, so the models of each game travel with it; JSON columns written as objects |
 | 8 | A live game of Greyhallow with Ollama is recorded; the first p50 of the time to the NPC's line and the turn p95 for the 9B go to this roadmap | ⬜ |
 | 9 | Recording costs less than 5 ms per turn | ⬜ |
 | 10 | ruff, pyright and pytest green; all 12 golden paths unchanged | ⬜ |
@@ -1685,7 +1685,15 @@ comes now), comparing sessions, the A/B test.
    intent reader, the query rewriter and the summaries get spans too. A short live game with the
    9B: a move 17 ms, a line with a reply 6.8 s, a free line with the LLM's topic 23.6 s (16.4 s of
    it the reply, video memory again), an injection 0.36 s.
-4. ⬜ `hs telemetry` and `hs telemetry export`.
+4. ✅ `harrow.telemetry.report`: `hs telemetry` prints p50/p95 of the turn, of the time to the
+   NPC's line (the turn span of a turn whose trace holds `generate_reply`) and of each node; the
+   model requests by kind and model with tokens and the median output tokens per second (the
+   reading of the prompt included); the intents and what read them, with the fast path's share;
+   the lore routes, the guard triggers, the validator's retries and fixed lines. `--thread`
+   narrows it to one playthrough, so 9B and 4B games are not mixed. `hs telemetry export
+   <folder>` writes `sessions.jsonl`, `events.jsonl` and `spans.jsonl`. The file is opened
+   read-only. On the short live game with the 9B: turn p50 3.6 s, p95 21.1 s; the NPC's line
+   p50 15.2 s; chat 4.8 output tokens a second.
 5. ⬜ Tests, a live game, README, ARCHITECTURE, CREDITS, ROADMAP.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art

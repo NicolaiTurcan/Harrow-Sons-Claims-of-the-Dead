@@ -8,6 +8,7 @@ import random
 import sqlite3
 import sys
 from collections.abc import Sequence
+from contextlib import closing
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -28,6 +29,7 @@ from harrow.paths import CASES_DIR, MODELS_DIR, is_packaged
 from harrow.play_text import play_text
 from harrow.saves import SAVES_FILE, open_saves
 from harrow.telemetry.events import Telemetry
+from harrow.telemetry.report import export_jsonl, open_for_reading, summarize, summary_lines
 from harrow.telemetry.store import TELEMETRY_FILE, SqliteSpanExporter, open_telemetry
 from harrow.telemetry.tracing import instrumented, tracer_provider
 from harrow.voice import VoiceConfig
@@ -113,7 +115,27 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="embedding model file for the lore, used with --gguf; default from --profile",
     )
+
+    telemetry = commands.add_parser(
+        "telemetry",
+        help="summary of the recorded games: latency, model requests, intents, lore, guards",
+    )
+    add_telemetry_file_argument(telemetry, TELEMETRY_FILE)
+    telemetry.add_argument("--thread", help="only this playthrough, such as greyhallow-1")
+    actions = telemetry.add_subparsers(dest="telemetry_action")
+    export = actions.add_parser(
+        "export", help="write sessions.jsonl, events.jsonl and spans.jsonl into a folder"
+    )
+    export.add_argument("folder", type=Path, help="where to write the files")
+    # SUPPRESS keeps a --file given before `export` when none comes after it.
+    add_telemetry_file_argument(export, argparse.SUPPRESS)
     return parser
+
+
+def add_telemetry_file_argument(parser: argparse.ArgumentParser, default: object) -> None:
+    parser.add_argument(
+        "--file", type=Path, default=default, help="the telemetry file; default in your data folder"
+    )
 
 
 def add_model_arguments(parser: argparse.ArgumentParser) -> None:
@@ -182,7 +204,33 @@ def main(argv: Sequence[str] | None = None) -> int:
             saves=args.saves,
             telemetry=None if args.no_telemetry else args.telemetry,
         )
+    if args.command == "telemetry":
+        export = args.folder if args.telemetry_action == "export" else None
+        return show_telemetry(args.file, args.thread, export=export)
     parser.print_help()
+    return 0
+
+
+def show_telemetry(file: Path, thread: str | None, *, export: Path | None = None) -> int:
+    """Print the summary of the telemetry in `file`, or with `export` write it into that folder
+    as JSON lines."""
+    try:
+        connection = open_for_reading(file)
+    except FileNotFoundError:
+        print(
+            f"No telemetry in {file} yet: play a game with `hs play-text` first.", file=sys.stderr
+        )
+        return 1
+    except sqlite3.Error as exc:
+        print(f"{file} is not a telemetry file: {exc}", file=sys.stderr)
+        return 1
+    with closing(connection):
+        if export is None:
+            print("\n".join(summary_lines(summarize(connection, thread))))
+            return 0
+        written = export_jsonl(connection, export)
+    lines = ", ".join(f"{table}.jsonl {count}" for table, count in written.items())
+    print(f"{export}: {lines} lines")
     return 0
 
 
