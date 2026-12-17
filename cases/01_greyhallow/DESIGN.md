@@ -10,6 +10,9 @@ files (`case.yaml`, `scenes/`, `npcs/`, `evidence.yaml`, `endings.yaml`, `i18n/e
 from this design on 11 December. Only the study has its picture; the other scenes have plain
 placeholder pictures and polygons until the art is made in stage 4.
 
+The backstory, told as a story, is at the end of section 4. The plot as two graphs, from the
+evidence to the five endings, is at the end of section 11.
+
 ## 1. The case in one paragraph
 
 Sir Edmund Vael, tin-mine owner, is found dead on the morning of 15 November 1891 in his study at
@@ -69,6 +72,98 @@ The introduction the player reads is `intro` in `i18n/en/strings.yaml`.
 Penhallow has treated Vael's insomnia and gout with laudanum for years, in doses that have grown
 alarming. He also signed the death certificates after Wheal Grace and knows William Treloar was
 among the dead. He never connected that with anything.
+
+### The backstory as a story
+
+The table above, told as one story for a reader who wants to know how the night came about.
+
+**The mine.** Edmund Vael went underground at twelve, the son of a mine captain in Redruth, and
+never forgot it. By the 1870s he owned four tin mines in West Cornwall, the largest of them Wheal
+Grace near St Just, whose levels ran out under the sea cliffs. His engineer and, from 1874, his
+partner was Julian Croft, a clever Camborne man who designed the mine's pumping engine. In 1878
+Croft went down to the forty-fathom level of Wheal Grace and reported in writing that its timber
+was rotten and the ground above it unsafe. Re-timbering would have cost a season's profit. Vael
+refused. He had come up from underground himself, and he believed that miners knew the risks they
+took.
+
+On the morning of 11 March 1879 the forty-fathom level came down on the morning core. Twenty-three
+men and boys died. Before the inquest Vael had Croft's reports taken from the mine office and
+burned. The coroner's jury heard the mine captain and the company, and returned "accidental
+death": a fall of ground nobody could have foreseen. Croft knew better. He kept his own copies,
+said nothing, and stayed on as Vael's partner, and his silence made him rich for nine more years.
+Vael paid for the funerals, gave each family a sum of money and put up a granite memorial in St
+Just churchyard. People in the mining parishes called it God's will.
+
+**The mother.** One of the twenty-three was William Treloar, nineteen. His mother Agnes was a
+miner's daughter from St Just and a miner's widow: her husband John was killed by a fall of ground
+near Pendeen in 1866. She had gone into service to keep the boy. From 1861 she was cook at
+Wrenfield House, an island house that Vael bought in 1872, and two years later she became his
+housekeeper. William grew up with his grandmother in St Just and went underground at Wheal Grace
+at thirteen, as boys did. Agnes buried him in 1879, took Sir Edmund's money for the funeral,
+because the master was paying for all of them, and went back to work. She was chapel, and
+believed it was God's will. She kept a memorial card with her son's name in a tin box in her room.
+If Sir Edmund ever remembered that one of the twenty-three was his housekeeper's son, he never
+said so. Dr Penhallow, who signed the death certificates, knew it and never thought of it again.
+
+**The house.** Vael's first wife Eleanor died of a fever in 1875 and left him a son of eleven,
+Thomas: clever, lonely, and later idle. In 1884 Vael married Constance Ashby, thirty-one, the
+penniless daughter of a Truro doctor, who had worked hard at becoming a lady and became one. In
+1885 he was knighted for services to Cornish industry. Then the price of tin fell. Wheal Grace
+closed in 1886. In 1888 Sir Edmund dissolved the partnership, keeping the money and leaving Croft
+with almost nothing, and Croft was too deep in the old silence to complain of it. That same year
+Lady Vael, bored and lonely in a house of old men, had a short affair in Falmouth with a young
+painter, Lucien Marsh, and was foolish enough to write to him. In 1890 Sir Edmund paid Thomas's
+gambling debts for the last time and cut him out of his will: everything would go to Constance.
+
+**The squeeze.** By 1891 Croft was ruined and bitter, and he still held the one thing that could
+ruin Sir Edmund: his copies of the reports. He also found a second weapon. In October he bought
+Lady Vael's letters from the painter and began to blackmail her. She paid him with her jewels,
+which she sold one by one in Plymouth, and she wore paste copies to dinner. Sir Edmund felt the
+pressure too, though not where it really lay. On 7 November he insured his life with Harrow &
+Sons for twenty thousand pounds in his wife's favour, "in case Croft finishes me". He meant ruin,
+not murder. The company does not pay if the insured man kills himself, and a policy that large
+always brings an investigator from London. Harrow sent Graves.
+
+**The birthday.** Sir Edmund turned sixty on 14 November. Thomas came down from London, owing a
+Holborn moneylender £600 by the 20th. Dr Penhallow came to dine and stayed the night for the tide.
+He was the doctor who had dosed Sir Edmund's gout and sleeplessness with laudanum for years, in
+amounts that had begun to frighten him. Croft came on the afternoon tide, uninvited, to press for
+money from whichever Vael would pay. The cook and the groom had their half-day and left on the
+same tide, so Mrs Treloar and the maid Molly Pascoe ran the house alone. At dinner Sir Edmund
+refused Thomas money in front of everyone, and Thomas left the table.
+
+**The night.** At nine Croft and Sir Edmund quarrelled in the study. Sir Edmund threatened to have
+the law on him; Croft threatened to publish the reports. Sir Edmund laughed at him: the men knew
+the risks, the reports went into the fire twelve years ago, and he would see Croft hanged first.
+Molly, carrying hot water along the corridor, caught only "reports" and "hanged". Agnes stood at
+the study door with the coal scuttle and heard every word. For twelve years she had believed her
+son died by an act of God. In one minute she learned that he died for the price of some timber.
+Molly saw her face, white as chalk; Agnes told her to mind her business.
+
+Agnes did not hesitate, and she has never regretted it. At ten, turning down the doctor's bed,
+she took a spare vial of laudanum from his bag. At half past ten she brought the master his brandy,
+as she had every night for years, with the vial emptied into it. Sir Edmund drank it at one
+swallow, as miners drink, locked his door, sat down to write Croft a threatening letter, and fell
+asleep in his chair after one line. He died around half past twelve.
+
+At two Agnes came back in her grey shawl with a beeswax candle. She opened the study with the key
+on her chatelaine, a duplicate she had kept since the old owner's time, and put the empty vial
+beside the glass, so that it looked as if Sir Edmund had taken it himself. Bending to the lock as
+she left, she let a drop of wax fall on the floor. At the far end of the guest corridor Thomas,
+soaked to the knees after failing to cross the drowned causeway and to launch the boat, saw a
+figure in a grey shawl with a candle at the study door, and took it for a servant.
+
+**The morning.** At half past seven Molly knocked with the tea and got no answer. She looked through
+the keyhole, which was clear, and saw the lamp still burning and the master in his chair. When
+Croft and Thomas broke the door in, Agnes went in first, straight to the master, and while the men
+stood in the doorway she took the key from his watch-chain and turned it in the lock from the
+inside. The room was locked from within. A sleepless, gouty, hunted man was dead beside an empty
+vial and a letter that read like a farewell. Dr Penhallow called it an overdose, possibly deliberate,
+and he said nothing about the vial missing from his bag. Everyone in the house had a reason to
+lie about the night, and only one of them had killed him.
+
+Then the gale came in, the sea closed the causeway for a day and a half, and at half past nine,
+on the last of the low tide, the man from Harrow & Sons walked across.
 
 ## 5. Timeline of the night, 14–15 November 1891
 
@@ -363,6 +458,179 @@ fills motive, means and opportunity, or names suicide with no slots. Endings are
 | 3 | `mercy` | accused suicide, flags `agnes_motive` and `duplicate_key` | Graves writes "suicide" knowing it is false. The company pays nothing, Lady Vael is ruined, Agnes goes on keeping house. Harrow reads the report twice and says nothing |
 | 4 | `wrong_man` | accused `constance`, `thomas`, `croft`, `penhallow` or `molly` | The constable takes the person Graves named. The epilogue shows Agnes alone in the kitchen, folding a grey shawl |
 | 5 | `storm_passes` | always (time ran out, a weak case against Agnes, or suicide without knowing the truth) | The constable arrives with the evening tide and accepts the doctor's word: suicide. The company pays nothing. Graves leaves Greyhallow knowing he has missed something |
+
+### The plot as a graph
+
+Drawn from the case files on 17 December; when a condition in `npcs/`, `scenes/` or
+`endings.yaml` changes, change it here too. The first graph shows where each piece of the
+accusation comes from, the second how the five threads of the night lead to Agnes. Boxes with a
+thick border prove a part of the accusation; rounded boxes are facts an NPC tells; circles are
+the NPCs, with the trust or pressure a fact needs on the arrow.
+
+```mermaid
+flowchart LR
+    subgraph motive["Motive"]
+        card["memorial_card<br/>housekeeper's room"]
+    end
+    subgraph means["Means: one of"]
+        glass["brandy_glass<br/>study"]
+        vial["laudanum_vial<br/>study"]
+        log["apothecary_log<br/>doctor's room"]
+    end
+    subgraph opportunity["Opportunity: one of"]
+        key["chatelaine_key<br/>housekeeper's room"]
+        testimony["thomas_testimony_shawl<br/>Thomas's fact t_figure"]
+        keyhole["molly_keyhole<br/>Molly's fact m_keyhole"]
+    end
+
+    full{"accuse Agnes<br/>with all three"}
+    deal{"deal croft_silence<br/>accepted?"}
+    suicide["accuse: suicide"]
+    knows{"flags agnes_motive<br/>and duplicate_key?"}
+    other["accuse Constance, Thomas,<br/>Croft, Penhallow or Molly"]
+    weak["accuse Agnes on a weak case,<br/>or the tide comes in first"]
+
+    exposure(["1 exposure"])
+    justice(["2 justice"])
+    mercy(["3 mercy"])
+    wrong_man(["4 wrong_man"])
+    storm(["5 storm_passes"])
+
+    card --> full
+    glass --> full
+    vial --> full
+    log --> full
+    key --> full
+    testimony --> full
+    keyhole --> full
+    full --> deal
+    deal -->|yes| exposure
+    deal -->|no| justice
+    suicide --> knows
+    knows -->|yes| mercy
+    knows -->|no| storm
+    other --> wrong_man
+    weak --> storm
+
+    classDef proof stroke-width:3px
+    class card,glass,vial,log,key,testimony,keyhole proof
+```
+
+`agnes_motive` is set by taking the memorial card or by Agnes's fact `a_william`;
+`duplicate_key` by taking the chatelaine key. So Mercy needs only the two finds in Agnes's room;
+the card shows once Graves has heard of Wheal Grace or of William, or once Agnes trusts him.
+
+```mermaid
+flowchart TB
+    subgraph poison["The poison: Penhallow"]
+        P(("Penhallow"))
+        glass["brandy_glass<br/>study"]
+        vial["laudanum_vial<br/>study"]
+        log["apothecary_log<br/>doctor's room"]
+        p_brandy("p_brandy: laudanum<br/>in the brandy")
+        p_vial("p_vial: a spare vial<br/>from his bag")
+        p_missing("p_missing: one vial<br/>gone at breakfast")
+        p_bag("p_bag: the housekeeper<br/>was in his room at ten")
+        p_wheal("p_wheal_grace: her son William<br/>died in Wheal Grace")
+        glass -->|shown to Penhallow| p_brandy
+        vial -->|shown to Penhallow| p_vial
+        p_vial -->|pressure 40| p_missing
+        log -->|shown to Penhallow| p_missing
+        P -->|trust 50| p_bag
+        P -->|trust 60| p_wheal
+    end
+
+    subgraph son["The son who ran: Thomas"]
+        T(("Thomas"))
+        boots["muddy_boots<br/>guest corridor"]
+        t_out("t_went_out: out at half past one,<br/>back soaked at two")
+        iou["thomas_iou<br/>boathouse: a debt of 600 pounds"]
+        testimony["thomas_testimony_shawl<br/>a grey shawl and a candle<br/>at the study door at two"]
+        boots -->|shown to Thomas| t_out
+        T -->|pressure 50| t_out
+        t_out -->|opens the boathouse| iou
+        t_out -->|then trust 40 or pressure 60| testimony
+    end
+
+    subgraph wife["The wife who lied: Constance"]
+        C(("Constance"))
+        necklace["paste_necklace<br/>boudoir"]
+        letters["blackmail_letters<br/>boudoir"]
+        c_jewels("c_jewels: she sold<br/>the real stones")
+        c_blackmail("c_blackmail: Croft blackmails her;<br/>she paid him at half past nine")
+        c_key("c_safe_key: the key<br/>to the study safe")
+        will["vael_will<br/>study safe: Thomas gets nothing"]
+        necklace -->|shown to Constance| c_jewels
+        letters -->|shown to Constance| c_blackmail
+        C -->|trust 50| c_key
+        c_key -->|opens the safe| will
+    end
+
+    subgraph partner["The partner with a grudge: Croft"]
+        CR(("Croft"))
+        fragment["letter_fragment<br/>study"]
+        cr_quarrel("cr_quarrel_true: he threatened<br/>to publish certain reports")
+        cr_wheal("cr_wheal_grace: Vael ignored<br/>the warnings in 1878")
+        cr_blackmail("cr_blackmail: he admits<br/>the blackmail")
+        deal{"deal croft_silence"}
+        reports["croft_reports_1879"]
+        fragment -->|shown to Croft| cr_quarrel
+        CR -->|pressure 50| cr_quarrel
+        cr_quarrel --> cr_wheal
+        CR -->|trust 50| cr_wheal
+        letters -->|shown to Croft| cr_blackmail
+        cr_wheal --> deal
+        cr_blackmail --> deal
+        deal -->|accept| reports
+        cr_blackmail -->|pressure 70| reports
+    end
+
+    p_wheal -.->|also opens| deal
+
+    subgraph house["The housekeeper: Agnes"]
+        A(("Agnes"))
+        M(("Molly"))
+        lock["examine the door lock<br/>study"]
+        wax["wax_drop<br/>study: a candle in the night"]
+        keyhole["molly_keyhole<br/>no key in the lock at half past seven"]
+        m_first("m_first_in: Agnes went in first,<br/>straight to the master")
+        m_there("m_agnes_there: Agnes was at the door<br/>during the quarrel")
+        a_quarrel("a_quarrel: she heard<br/>the men knew the risks")
+        key["chatelaine_key<br/>housekeeper's room"]
+        a_key("a_key: she kept<br/>an old key")
+        shawl["grey_shawl<br/>housekeeper's room"]
+        m_shawl("m_shawl: the grey shawl<br/>is Agnes's")
+        card["memorial_card<br/>housekeeper's room"]
+        a_william("a_william: my William<br/>never came up")
+        lock --> wax
+        lock -->|then ask Molly| keyhole
+        M -->|trust 50| keyhole
+        keyhole --> m_first
+        M -->|trust 65| m_there
+        m_there --> a_quarrel
+        A -->|pressure 60| a_quarrel
+        key -->|shown to Agnes| a_key
+        shawl -->|shown to Molly| m_shawl
+        card -->|shown to Agnes| a_william
+        A -->|trust 60| a_william
+    end
+
+    cr_wheal -->|the card appears| card
+    p_wheal -->|the card appears| card
+    A -->|trust 60: the card appears| card
+    card -->|shown to Croft| cr_wheal
+    testimony -->|shown to Agnes: pressure +20| A
+    reports -->|shown to Agnes: pressure +20| A
+    keyhole -->|shown to Agnes: pressure +15| A
+
+    classDef proof stroke-width:3px
+    class card,glass,vial,log,key,testimony,keyhole proof
+```
+
+Every thread but Agnes's own ends in a fact that points at her: the housekeeper in the doctor's
+room at ten (Penhallow), the grey shawl at the study door at two (Thomas), the reports that explain
+her motive (Croft). Constance's thread clears her, and Croft's buys the reports at the price of
+her secret, which is the choice between Justice and Exposure.
 
 ## 12. Golden paths
 
