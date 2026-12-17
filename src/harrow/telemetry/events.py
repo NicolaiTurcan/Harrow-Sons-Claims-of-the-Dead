@@ -15,6 +15,7 @@ from pydantic import JsonValue
 from harrow.agents.turn import action_json
 from harrow.engine.actions import Accept, Accuse, Decline, Examine, Present, Talk
 from harrow.engine.cases.schema import Case
+from harrow.engine.notebook import broken_now
 from harrow.engine.state import CaseState
 from harrow.telemetry.store import Event, Session, TelemetryStore
 
@@ -120,7 +121,8 @@ def dialogue_events(outcome: Outcome, said: Talk | Present) -> list[Event]:
 
 
 def change_events(case: Case, outcome: Outcome) -> list[Event]:
-    """What changed in the state, whatever the action: a scene, the notebook, the end."""
+    """What changed in the state, whatever the action: a scene, the notebook, a lie caught, the
+    end."""
     before, after = outcome.before, outcome.after
     events: list[Event] = []
     if after.scene != before.scene:
@@ -135,6 +137,10 @@ def change_events(case: Case, outcome: Outcome) -> list[Event]:
         Event(kind="evidence_returned", data={"evidence": returned})
         for returned in sorted(before.notebook - after.notebook)
     ]
+    events += [
+        Event(kind="lie_broken", data={"npc": lie.npc, "fact": lie.fact})
+        for lie in broken_now(case, before, after)
+    ]
     if case.is_over(after) and not case.is_over(before):
         events.append(Event(kind="ending", data=ending_data(case, after)))
     return events
@@ -147,6 +153,7 @@ def ending_data(case: Case, state: CaseState) -> Data:
         "clock": state.clock,
         "evidence": len(state.collected),
         "facts": len(state.revealed),
+        "lies_broken": len(state.broken),
     }
 
 

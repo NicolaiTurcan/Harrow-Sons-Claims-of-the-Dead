@@ -50,6 +50,7 @@ from harrow.engine.actions import (
 from harrow.engine.cases.schema import Case
 from harrow.engine.choices import choices, is_possible
 from harrow.engine.conditions import SUICIDE, holds
+from harrow.engine.notebook import broken_now
 from harrow.engine.playthroughs import Playthrough, action_yaml, playthrough_yaml
 from harrow.engine.state import CaseState, Presentation
 from harrow.engine.values import clock_from_minutes
@@ -357,6 +358,7 @@ def status(case: Case, state: CaseState) -> list[str]:
     lines.append("pressure: " + ", ".join(f"{npc} {v}" for npc, v in state.pressure.items()))
     lines.append("flags:    " + ", ".join(sorted(state.flags)))
     lines.append("notebook: " + ", ".join(sorted(state.notebook)))
+    lines.append("broken:   " + ", ".join(sorted(state.broken)))
     lines += [
         f"{npc} refuses to talk until {clock_from_minutes(until)}"
         for npc, until in state.refusing.items()
@@ -394,6 +396,7 @@ def report(case: Case, before: CaseState, after: CaseState, action: Action) -> l
         case _:
             pass
     lines += told(case, before, after)
+    lines += [f"Graves: {text(f'{lie.key}.broken')}" for lie in broken_now(case, before, after)]
     lines += changes(before, after)
     lines += offers(case, before, after)
     return lines
@@ -420,6 +423,7 @@ def changes(before: CaseState, after: CaseState) -> list[str]:
     lines += [f"flag + {flag}" for flag in sorted(after.flags - before.flags)]
     lines += [f"notebook + {item}" for item in sorted(after.notebook - before.notebook)]
     lines += [f"notebook - {item}" for item in sorted(before.notebook - after.notebook)]
+    lines += [f"broken + {fact}" for fact in sorted(after.broken - before.broken)]
     return lines
 
 

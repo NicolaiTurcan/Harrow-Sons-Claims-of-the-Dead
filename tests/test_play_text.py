@@ -88,6 +88,18 @@ def test_the_console_plays_a_case_to_its_ending(manor: Case) -> None:
     assert "ENDING justice: Justice" in out
 
 
+def test_a_caught_lie_shows_graves_thought_on_it(manor: Case) -> None:
+    lines = [*JUSTICE[:5], "talk: {npc: widow, topic: the_night}", *JUSTICE[5:]]
+
+    state, out = console(manor, lines)
+
+    assert manor.ending(state).id == "justice"
+    assert "widow tells slept_lie" in out
+    assert "Graves: Yet the butler saw her leave the library at midnight" in out
+    assert "broken + slept_lie" in out
+    assert "broken:   slept_lie" in out
+
+
 def test_a_number_picks_from_the_menu_and_a_line_takes_a_tactic(manor: Case) -> None:
     first = manor.first_state()
     ask = number_of(manor, first, Talk(talk=Line(npc="hobbs", topic="the_night")))

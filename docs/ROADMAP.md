@@ -1737,7 +1737,8 @@ culprit (three of the five liars in Greyhallow are innocent).
 7. **Output now:** in `play-text`, `Graves: <thought>` under the NPC's line, `broken + <fact>`
    among the changes and a `broken:` line in the status; the telemetry event `lie_broken`
    {npc, fact}; a public function that returns the notebook's testimony with the broken mark and
-   the thought, for the notebook screen of stage 4.
+   the thought, for the notebook screen of stage 4, by NPC in the case's order (the order told
+   is not kept; changed 17 Dec).
 
 Out of scope for this task: the notebook screen itself (stage 4), the NPC knowing it is caught
 and nervous tells in the voice, open questions and the inner voice, pressure for a broken lie,
@@ -1753,8 +1754,8 @@ German texts.
 | 4 | A save without `broken` loads, with nothing broken | ✅ |
 | 5 | `validate-case` reports a `broken_by` with unknown evidence or flag, a flag nobody sets, a lie without its thought, and a lie that no golden path tells and then breaks | ✅ tested on copies of `manor`: never told, and told but never broken |
 | 6 | `validate-case` passes on both cases: 7 lies, each told and broken in a golden path | ✅ Greyhallow's `justice` catches Thomas and Agnes twice, `exposure` Croft and Lady Vael; Case 0's `solved` catches both of Gowan's lies |
-| 7 | `play-text` shows the thought and `broken + …`; telemetry records `lie_broken` | ⬜ |
-| 8 | The notebook function returns the testimony in the order told, with the broken mark and the thought | ⬜ |
+| 7 | `play-text` shows the thought and `broken + …`; telemetry records `lie_broken` | ✅ also a `broken:` line in the status, and `lies_broken` in the `ending` event |
+| 8 | The notebook function returns the testimony by NPC in the case's order and each NPC's file order (changed 17 Dec: the state keeps told facts as a set, so the order told is not known), with the broken mark and the key of the thought | ✅ `harrow.engine.notebook.statements` |
 | 9 | ruff, pyright and pytest green | ⬜ |
 
 #### Risks: contradictions in the notebook
@@ -1779,7 +1780,10 @@ German texts.
    the last blackmail note names the conservatory at half past nine; Lady Vael's lie became
    "straight to bed after dinner, before nine", since her truth also has her in bed at ten;
    7 thoughts, read by the author; both `DESIGN.md` files; the golden paths above.
-4. ⬜ Output: `play-text`, the telemetry event, the notebook function.
+4. ✅ Output: `harrow.engine.notebook` (`statements` for the notebook screen, `broken_now` for
+   the lies caught on a turn); `play-text` prints `Graves: <thought>` under the line, `broken +
+   <fact>` and a `broken:` status line; telemetry records `lie_broken` {npc, fact} and
+   `lies_broken` in `ending`. Checked on the tutorial's `solved` path.
 5. ⬜ README and ARCHITECTURE where they describe the notebook.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art

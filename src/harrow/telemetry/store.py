@@ -92,6 +92,7 @@ type EventKind = Literal[
     "examine",
     "evidence_found",
     "evidence_returned",
+    "lie_broken",
     "dialogue_turn",
     "intent",
     "guard_trigger",

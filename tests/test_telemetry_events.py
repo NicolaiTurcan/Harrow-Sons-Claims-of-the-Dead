@@ -178,6 +178,21 @@ async def test_evidence_put_back_and_taken_again(
     assert data_of(store, "evidence_returned") == [{"evidence": "receipt"}]
 
 
+async def test_a_caught_lie_is_recorded_once(
+    manor: Case, saves: Saves, store: TelemetryStore
+) -> None:
+    game = await games_of(TurnContext(manor), saves, store).new(0)
+    persuade = Talk(talk=Line(npc="hobbs", topic="widow", tactic="persuade"))
+    lie = Talk(talk=Line(npc="widow", topic="the_night"))
+    for action in [persuade, persuade, Move(move="pantry"), lie, lie]:
+        await game.play(action)
+    await game.play(Accuse(accuse=Accusation(suspect="suicide")))
+    await game.answer("confirm")
+
+    assert data_of(store, "lie_broken") == [{"npc": "widow", "fact": "slept_lie"}]
+    assert data_of(store, "ending")[0]["lies_broken"] == 1
+
+
 async def test_an_injection_records_its_intent_and_trips_the_guard(
     manor: Case, saves: Saves, store: TelemetryStore
 ) -> None:
