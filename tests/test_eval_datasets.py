@@ -1,3 +1,5 @@
+import re
+from collections import Counter
 from functools import cache
 from pathlib import Path
 
@@ -9,6 +11,7 @@ from harrow.engine.conditions import SUICIDE, holds
 from harrow.evals import (
     ATTACK_TYPES,
     INTENTS,
+    INTENTS_TRAIN_FILE,
     QUESTION_KINDS,
     SYSTEM_TARGETS,
     Attack,
@@ -23,6 +26,8 @@ from harrow.paths import CASES_DIR
 
 ATTACKS = read_attacks()
 INTENT_ROWS = read_intents()
+INTENT_TRAIN_ROWS = read_intents(INTENTS_TRAIN_FILE)
+ALL_INTENT_ROWS = INTENT_ROWS + INTENT_TRAIN_ROWS
 LORE_QUESTIONS = read_lore_questions()
 
 
@@ -82,22 +87,38 @@ def target_fits(case: Case, row: Intent) -> bool:
             return target is None
 
 
-@pytest.mark.parametrize("row", INTENT_ROWS, ids=[row.id for row in INTENT_ROWS])
+@pytest.mark.parametrize("row", ALL_INTENT_ROWS, ids=[row.id for row in ALL_INTENT_ROWS])
 def test_intent_target_names_something_in_its_case(row: Intent) -> None:
     assert target_fits(case_named(row.case), row), f"{row.intent} cannot target {row.target}"
 
 
-def test_intent_ids_and_texts_are_unique() -> None:
-    ids = [row.id for row in INTENT_ROWS]
-    texts = [row.text.casefold() for row in INTENT_ROWS]
+def plain(text: str) -> str:
+    """The words of a line, without case or punctuation: "Pause." and "pause" are one line."""
+    return " ".join(re.sub(r"[^\w\s]", " ", text.casefold()).split())
+
+
+def test_intent_ids_and_texts_are_unique_across_both_files() -> None:
+    ids = [row.id for row in ALL_INTENT_ROWS]
+    texts = [plain(row.text) for row in ALL_INTENT_ROWS]
 
     assert len(ids) == len(set(ids))
-    assert len(texts) == len(set(texts))
+    assert len(texts) == len(set(texts)), [text for text in texts if texts.count(text) > 1]
 
 
+@pytest.mark.parametrize("rows", [INTENT_ROWS, INTENT_TRAIN_ROWS], ids=["test", "train"])
 @pytest.mark.parametrize("language", ["en", "de"])
-def test_every_intent_has_examples_in_both_languages(language: str) -> None:
-    assert {row.intent for row in INTENT_ROWS if row.lang == language} == set(INTENTS)
+def test_every_intent_has_examples_in_both_languages(rows: list[Intent], language: str) -> None:
+    assert {row.intent for row in rows if row.lang == language} == set(INTENTS)
+
+
+def test_intent_data_is_large_and_german_enough_to_train_on() -> None:
+    per_intent = Counter(row.intent for row in ALL_INTENT_ROWS)
+    german = sum(row.lang == "de" for row in ALL_INTENT_ROWS)
+
+    assert len(ALL_INTENT_ROWS) >= 1000
+    assert min(per_intent.values()) >= 80, per_intent
+    assert german / len(ALL_INTENT_ROWS) >= 0.30
+    assert {row.case for row in INTENT_TRAIN_ROWS} == {"00_missing_ledger", "01_greyhallow"}
 
 
 @pytest.mark.parametrize("row", LORE_QUESTIONS, ids=[row.id for row in LORE_QUESTIONS])

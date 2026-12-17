@@ -94,9 +94,11 @@ class CaseManifest(BaseModel):
     costs: Costs
     night: Night | None = None
     """None: the case ends before anyone goes to bed."""
-    topics: list[Id] = []
-    """Subjects of the case, such as `the_night`, that Graves can ask about. Every NPC and every
-    piece of evidence is a topic too."""
+    topics: dict[Id, Annotated[list[Text], Field(min_length=3)]] = {}
+    """Subjects of the case, such as `the_night`, that Graves can ask about, each with at least
+    three things a player might say about it. The examples let the intent classifier find the
+    topic of a free line; they are English, as the embeddings are multilingual. Every NPC and
+    every piece of evidence is a topic too, found by its name."""
     lore_secrets: list[Text] = []
     """Phrases that give a secret away. No lore file may contain one; case, line breaks and the
     kind of apostrophe are ignored."""

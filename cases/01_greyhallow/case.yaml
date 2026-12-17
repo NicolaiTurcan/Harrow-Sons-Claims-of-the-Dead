@@ -10,18 +10,59 @@ clock: {start: "09:30", end: "day 2, 21:30"}
 costs: {move: 15, examine: 5, conversation: 15}
 # At 23:00 Graves goes to bed and wakes at 07:00 the next day.
 night: {bedtime: "23:00", wake: "07:00"}
-# Subjects to ask about besides the NPCs and the evidence.
+# Subjects to ask about besides the NPCs and the evidence, each with things a player might say
+# about it: the intent classifier finds the topic of a free line by them. English only.
 topics:
-  - sir_edmund
-  - the_night
-  - the_quarrel
-  - the_morning
-  - the_death
-  - the_policy
-  - the_will
-  - the_study_key
-  - wheal_grace
-  - money
+  sir_edmund:
+    - What was the master like?
+    - Tell me about Sir Edmund's character.
+    - How did he treat the people around him?
+    - Was the old man in good spirits lately?
+  the_night:
+    - What happened after dinner?
+    - Where was everyone between ten and two?
+    - Did anyone move about the house after midnight?
+    - Tell me about the evening of his birthday.
+  the_quarrel:
+    - What was the row about?
+    - Who argued with him that evening?
+    - I heard there were angry words in the study.
+    - What were the two men shouting about?
+  the_morning:
+    - How was the body discovered?
+    - Who broke down the study door?
+    - Tell me what happened at breakfast time.
+    - What did you see when the door was forced?
+  the_death:
+    - What killed him?
+    - Was it the laudanum that did it?
+    - What did the doctor say was the cause of death?
+    - How long had he been dead when he was found?
+  the_policy:
+    - Tell me about his life insurance.
+    - Why did he insure himself so recently?
+    - Who knew about the policy with Harrow and Sons?
+    - How much was his life insured for?
+  the_will:
+    - Who gets his money now?
+    - What does the will say?
+    - Who is his heir?
+    - Did he leave anything to his son?
+  the_study_key:
+    - How was the study locked?
+    - Is there a spare key to the study?
+    - Who could lock the study door from inside?
+    - Where are the keys kept?
+  wheal_grace:
+    - Tell me about the mine disaster.
+    - What happened to the miners in 1879?
+    - Was the collapse really an accident?
+    - Did Sir Edmund own the mine that fell in?
+  money:
+    - Were there debts in the family?
+    - Who was short of money?
+    - Did anyone owe money to moneylenders?
+    - How did the family stand for money?
 # Phrases that give the solution away. The loader rejects any lore file that contains one.
 lore_secrets:
   - William Treloar

@@ -1277,7 +1277,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | [M] | LLM client with profiles, prompts, `NPCReply` with a validator and `ModelRetry` (started early, 14 Dec) | ✅ 15 Dec, approved by the author: `harrow.agents` (prompt builder, 5 reply checks, Pydantic AI voice with retries and a fixed-line fallback), `--profile high\|lite`, `play-text --llm` |
 | [M] | Lore indexing, multilingual RAG with a visibility filter, critique and retry, adaptive routing | ✅ 15 Dec, approved by the author: `harrow.knowledge` (107 chunks, Qwen3-Embedding 0.6B, Chroma in memory with a disk cache, direct / retrieve / iterative, threshold 0.50), lore in the NPC prompt, `play-text --llm` with Ollama or two `llama-server`s (`--gguf`), `retrieval.jsonl` (49 questions): recall@3 0.90, MRR 0.82, no leaks |
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ✅ 15 Dec, approved by the author: `harrow.agents.graph` (dispatch → scene / npc worker or accusation pause → remember → finalize → deal pause), the `npc_worker` subgraph with the lore search as nodes, NPC memory with a model summary, `harrow.saves` (SQLite checkpoints, 3 slots per case, `--continue`, old saves checked), `play-text` always through the graph; all 12 golden paths give the same state as `act()` |
-| [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ⬜ |
+| [M] | Intent classifier (notebook, baselines, threshold) and a fast path | 🔶 started 17 Dec; decisions below |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ⬜ |
 | [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
 
@@ -1503,6 +1503,75 @@ it), MCP, the ledger, `secret_guard` / `audit_hook`, the save menu and the accus
 7. ✅ Memory: the summary on leaving an NPC, the prompt.
 8. ✅ `play-text` through the graph: slot commands and pause questions.
 9. ✅ Live check; README, CREDITS, ROADMAP.
+
+#### Decisions: the intent classifier (grill-me, 17 Dec)
+
+1. **What it decides:** the model is trained on all 10 intents (13.3). In the game it reads a
+   free line in a conversation: the tactic (`ask`, `persuade`, `press`, `rude`), `injection`,
+   `accuse` or `hint`, and the topic of the line. `move`, `examine` and `system` in a
+   conversation count as a line with no topic. Moving and examining stay clicks (stage 4).
+2. **The topic: hybrid.** Each case topic gets 3–5 example phrases in `case.yaml`; NPCs and
+   evidence are found by their names and descriptions from the case texts. The nearest topic by
+   embedding is taken when it is clear enough; otherwise one LLM call returns both the intent
+   and the topic from the list, or no topic. A new case needs no retraining.
+3. **Data:** about 800 new lines, about 80 per intent, written by Claude: both cases, about 30%
+   German, varied style (short, typos, voice-recognition style). The existing 200 lines become
+   the test set and are never trained on. The author spot-checks about 50 lines.
+4. **Model:** Qwen3-Embedding 0.6B (already running for RAG) + LogisticRegression; baselines:
+   the majority class and TF-IDF + LogReg. Notebook `notebooks/intent_classifier.ipynb`:
+   macro-F1, confusion matrix, error analysis. The fast-path threshold is tuned on the
+   validation split for precision ≥ 0.95; the test split is used once.
+5. **In the game:** the notebook exports the weights, classes, thresholds and the name and size
+   of the embedding model to JSON, checked by Pydantic; the game computes softmax(Wx + b) with
+   numpy. scikit-learn and Jupyter are dev dependencies only.
+6. **Actions by intent in a conversation:** `injection` → the fixed line and `rude` (stage 2,
+   decision 6); `accuse` → played as `press` on that NPC, and the game offers to make the
+   accusation with them as the suspect (`play-text`: a hint with the command; stage 4: the
+   accusation screen with the suspect filled in); `hint` → a line with no topic until hints
+   exist.
+7. **`play-text --llm`:** in a conversation, any input that is not a number or a command is
+   Graves's line. The console prints what the classifier decided: intent, confidence, topic,
+   fast path or LLM, time. Topic numbers from the menu work as before. Golden paths and the
+   fuzzer stay on explicit actions.
+8. If the fallback LLM call fails or times out, the line is `ask` with no topic: the NPC answers
+   but reveals no new fact. The line's embedding is reused as the lore search query (~150 ms
+   saved).
+
+Out of scope for this task: the latency A/B test (stage 4 [S]), telemetry (next task), hints,
+voice commands outside a conversation; the LightGBM comparison ([S]) only if time allows.
+
+#### Acceptance criteria: the intent classifier
+
+| # | Criterion | Status |
+|---|---|---|
+| 1 | Dataset ≥ 1000 lines, ≥ 80 per intent, both cases, ≥ 30% German; the 200 original lines are the test set only; the schema test passes and every `target` exists in its case | ⬜ |
+| 2 | The notebook runs top to bottom without a model server (embeddings cached in a file): three models, macro-F1, confusion matrix, error analysis | ⬜ |
+| 3 | On the test set the main model beats TF-IDF on macro-F1; aim ≥ 0.85, reported as it is | ⬜ |
+| 4 | Fast path: precision ≥ 0.95 on the validation split; precision and the share of lines that skip the LLM reported on the test set | ⬜ |
+| 5 | Topic finding: top-1 accuracy on test lines with a `target`; precision ≥ 0.95 above the threshold on the validation split | ⬜ |
+| 6 | `play-text --llm`: a free line in a conversation gives the right action for each intent (decision 6) | ⬜ |
+| 7 | Fallback tested with stubs: below the threshold one LLM call; a failure or timeout gives `ask` with no topic | ⬜ |
+| 8 | A model JSON whose embedding model name or size differs from the running one gives a clear error | ⬜ |
+| 9 | Median classification on the fast path < 250 ms, measured once and recorded | ⬜ |
+| 10 | ruff, pyright and pytest green; all 12 golden paths unchanged; ROADMAP updated | ⬜ |
+
+#### Risks: the intent classifier
+
+- Training and test lines are written by the same author (Claude), so the metrics are likely
+  optimistic; the author's spot-check and the playtest lines (stage 6) are the honest check, and
+  the report says so.
+- `ask`, `persuade` and `press` overlap; most errors are expected there.
+- Fewer German lines; German accuracy may be lower.
+
+#### Steps: the intent classifier
+
+1. ⬜ Dataset: ~800 lines; example phrases for the topics in `case.yaml` of both cases; schema
+   and tests.
+2. ⬜ Notebook: embedding cache, baselines, LogReg, thresholds, topic finding, JSON export.
+3. ⬜ `harrow.agents.intent`: classifier, topic finder, LLM fallback; a graph node before
+   `npc_worker`.
+4. ⬜ Free text in `play-text`.
+5. ⬜ Tests, latency measurement, ROADMAP.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 

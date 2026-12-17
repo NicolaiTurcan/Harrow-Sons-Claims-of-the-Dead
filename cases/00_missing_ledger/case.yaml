@@ -8,8 +8,24 @@ clock: {start: "09:00", end: "17:00"}
 # Minutes: moving to a scene, examining any object, starting a conversation. The lines of a
 # conversation, presenting evidence in it, the notebook and taking evidence are free.
 costs: {move: 15, examine: 5, conversation: 15}
-# Subjects to ask about besides the NPCs and the evidence.
-topics: [the_ledger, the_marigold, harrows_office]
+# Subjects to ask about besides the NPCs and the evidence, each with things a player might say
+# about it: the intent classifier finds the topic of a free line by them. English only.
+topics:
+  the_ledger:
+    - Where has the claims book gone?
+    - When was the ledger last on its shelf?
+    - Who uses the ledger every day?
+    - What's in the quarter's ledger?
+  the_marigold:
+    - Tell me about the steamer's cargo claim.
+    - How much was paid on the Marigold?
+    - Who surveyed the damage to the tea?
+    - Was there anything odd about that claim?
+  harrows_office:
+    - Who goes into the partner's office?
+    - Is Mr Harrow's room kept locked?
+    - Who has been next door today?
+    - Where does Mr Harrow keep his key?
 # Phrases that give the solution away. The loader rejects any lore file that contains one.
 lore_secrets:
   - £4,800

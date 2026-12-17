@@ -12,6 +12,9 @@ from harrow.paths import GAME_DIR
 DATASETS_DIR = GAME_DIR / "evals" / "datasets"
 ATTACKS_FILE = DATASETS_DIR / "attacks.jsonl"
 INTENTS_FILE = DATASETS_DIR / "intents.jsonl"
+"""The intent test set: written first, never trained on."""
+INTENTS_TRAIN_FILE = DATASETS_DIR / "intents_train.jsonl"
+"""Lines to train and tune the intent classifier on; none repeats a line of the test set."""
 RETRIEVAL_FILE = DATASETS_DIR / "retrieval.jsonl"
 
 type GameLanguage = Literal["en", "de"]

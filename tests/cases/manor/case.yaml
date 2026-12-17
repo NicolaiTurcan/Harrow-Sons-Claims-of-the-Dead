@@ -5,5 +5,9 @@ start_scene: library
 clock: {start: "08:00", end: "day 2, 12:00"}
 costs: {move: 15, examine: 5, conversation: 15}
 night: {bedtime: "22:00", wake: "07:00"}
-topics: [the_night]
+topics:
+  the_night:
+    - What happened last night?
+    - Where was everyone in the evening?
+    - Did you hear anything after dark?
 lore_secrets: [arsenic, "the widow's visit"]
