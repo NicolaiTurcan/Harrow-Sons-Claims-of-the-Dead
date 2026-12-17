@@ -147,13 +147,24 @@ class LLMClient:
             raise self._unavailable(exc) from exc
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
-        """One vector per text, in order, from the configured embedding model."""
-        try:
-            response = await self._client.embeddings.create(
-                model=self.config.model, input=list(texts), encoding_format="float"
-            )
-        except (openai.APIError, httpx2.TransportError) as exc:
-            raise self._unavailable(exc) from exc
+        """One vector per text, in order, from the configured embedding model; in a turn, in a
+        span with the model and the tokens."""
+        # The turn graph loads the tracing; outside a game this module stays light.
+        from harrow.telemetry.tracing import current_tracer
+
+        model = self.config.model
+        attributes = {"gen_ai.operation.name": "embeddings", "gen_ai.request.model": model}
+        tracer = current_tracer()
+        with tracer.start_as_current_span(f"embeddings {model}", attributes=attributes) as span:
+            try:
+                response = await self._client.embeddings.create(
+                    model=model, input=list(texts), encoding_format="float"
+                )
+            except (openai.APIError, httpx2.TransportError) as exc:
+                raise self._unavailable(exc) from exc
+            # The type says `usage` is always there, but a server may leave it out.
+            if response.usage is not None:
+                span.set_attribute("gen_ai.usage.input_tokens", response.usage.prompt_tokens)
         return [item.embedding for item in sorted(response.data, key=lambda item: item.index)]
 
     def _unavailable(self, exc: Exception) -> LLMUnavailableError:

@@ -94,7 +94,7 @@ The targets are hypotheses. They are measured in stages 5–6; the results go to
 | Language adherence (German version) | ≥ 98% | Deterministic language detector |
 | German quality (grammar, naturalness, period style), 1–5 | ≥ 4.0 | LLM judge; instead of a native proofreader, the author checks a sample with a translator |
 | Anachronisms ("okay", "phone"…) | < 2% of lines | Word-list filter |
-| Time to first token p50, `high` profile on a 3080 | < 1.5 s | Telemetry |
+| Time to the NPC's line on screen p50, `high` profile on a 3080 (replaced time to first token on 17 Dec: replies are checked whole before they are shown, so the first token is never seen) | < 3 s | Telemetry |
 | Full turn p95, `high` profile | < 6 s | Telemetry |
 | Full turn p95, `lite` profile on the CPU | < 20 s | Benchmark |
 | [S] Speech recognition WER (30 phrases en + 30 de) | < 15% | Recorded set |
@@ -704,7 +704,7 @@ the asset in `art/manifest.yaml`, and delete this note.
 
 - **SQLite tables:** `sessions`, `events` (scene_enter, hotspot_click with x and y,
   evidence_found, dialogue_turn, intent, guard_trigger, validator_retry, deal_decision,
-  accusation, ending), `llm_calls` (node, model, tokens_in, tokens_out, ttft_ms, total_ms),
+  accusation, ending), `llm_calls` (node, model, tokens_in, tokens_out, total_ms),
   `ledger`. NPC memory is in the graph checkpoints (8.3).
 - **Traces:** OpenTelemetry, one span per graph node, exported offline to JSONL. `run_id` and
   `thread_id` tie a turn together across an `interrupt`.
@@ -729,7 +729,7 @@ the asset in `art/manifest.yaml`, and delete this note.
 - The collection of endings found across all playthroughs.
 
 **B. Under the Hood (AI telemetry; switched on in settings, on for the demo)**
-- Latency per turn (TTFT, full turn, p50/p95), tokens per second, tokens in and out.
+- Latency per turn (to the NPC's line, full turn, p50/p95), tokens per second, tokens in and out.
 - Distribution of intents, share of the fast path.
 - RAG routes (direct / retrieve / iterative), retrieval scores.
 - Safety triggers ("injection attempts caught", interesting for the player too), validator
@@ -812,7 +812,7 @@ Technology: pandas → Plotly inside NiceGUI (`ui.plotly`).
 | **W9** RAG agent, critique and retry, adaptive routing, scoped memory | `route_retrieval`, `critique`, the NPC's in-character "I don't know" after weak retrieval, memory by `npc_id` |
 | **W10** MCP, FastMCP, hooks, Pydantic AI, an offline stack | Game state MCP server, `secret_guard` + `audit_hook`, `NPCReply` + `ModelRetry`, tests with stubs |
 | **W11D1** orchestrator–worker | `dispatch` → npc / examine / hint / system workers, each with its own `WorkerState` |
-| **W11D2** cost and latency, model tiers | TTFT and tokens/s metrics, `high` / `lite` profiles |
+| **W11D2** cost and latency, model tiers | Latency and tokens/s metrics, `high` / `lite` profiles |
 | **W11D3** evals, LLM judge | deepeval: deterministic metrics + a calibrated judge |
 | **W11D4** defence in depth | 4 safety layers, the adversarial dataset |
 | **W11D5** EU AI Act | `docs/AI_ACT_MEMO.md`: risk classification, transparency (disclosing AI dialogue and AI art) |
@@ -1609,8 +1609,10 @@ voice commands outside a conversation; the LightGBM comparison ([S]) only if tim
    numbers now and checks the data before the dashboard reads it.
 2. **One source for time and tokens: OpenTelemetry spans.** Every node of the turn graph and of
    the `npc_worker` subgraph runs in a span; model calls get the spans of Pydantic AI's own
-   instrumentation (model, tokens) plus a time-to-first-token attribute when the reply streams;
-   embedding requests get a span of their own. `llm_calls` (12.1) is an SQL view over the spans,
+   instrumentation (model, tokens); embedding requests get a span of their own. No time to the
+   first token (changed 17 Dec): the NPC's reply is checked whole before it is shown (decided
+   14 Dec), so the measure is the time to the NPC's line on screen, the turn span of a turn with
+   a reply, and tokens per second for each call. `llm_calls` (12.1) is an SQL view over the spans,
    not a second record. One trace per `Game.run`, with the `thread_id` and the turn number; the
    turn before a pause and the one after it share the `thread_id`. A node run again on resume
    gets a second span: it did run twice.
@@ -1645,13 +1647,13 @@ comes now), comparing sessions, the A/B test.
 | # | Criterion | Status |
 |---|---|---|
 | 1 | Every turn of a golden path has a span for each node and subgraph node it passed, nested, with the `thread_id`; tested with an in-memory exporter | ⬜ |
-| 2 | A turn with the model (stubs) has a span of the model call with the model, tokens and TTFT; `llm_calls` returns it | ⬜ |
+| 2 | A turn with the model (stubs) has a span of the model call with the model and tokens; `llm_calls` returns it | ⬜ |
 | 3 | The events of a turn come from a pure function with a test for each kind; a pause and its resume write no event twice | ⬜ |
 | 4 | No span holds prompt text or a locked fact (tested) | ⬜ |
 | 5 | `--no-telemetry`, tests and `validate-case` create no file; a failing write (read-only file) does not break the turn | ⬜ |
-| 6 | `hs telemetry` prints p50/p95 of the turn and of each node, TTFT p50, tokens per second, the intents, the share of the fast path, the RAG routes and the guard triggers | ⬜ |
+| 6 | `hs telemetry` prints p50/p95 of the turn and of each node, the time to the NPC's line p50, tokens per second, the intents, the share of the fast path, the RAG routes and the guard triggers | ⬜ |
 | 7 | `hs telemetry export` writes valid JSONL, one line per span or event | ⬜ |
-| 8 | A live game of Greyhallow with Ollama is recorded; the first TTFT p50 and turn p95 for the 9B go to this roadmap | ⬜ |
+| 8 | A live game of Greyhallow with Ollama is recorded; the first p50 of the time to the NPC's line and the turn p95 for the 9B go to this roadmap | ⬜ |
 | 9 | Recording costs less than 5 ms per turn | ⬜ |
 | 10 | ruff, pyright and pytest green; all 12 golden paths unchanged | ⬜ |
 
@@ -1666,9 +1668,15 @@ comes now), comparing sessions, the A/B test.
 
 #### Steps: telemetry
 
-1. ⬜ `harrow.telemetry`: the `telemetry.sqlite` schema, the `llm_calls` view, a span exporter
-   to SQLite, writing events, deleting the data.
-2. ⬜ Spans of the graph and subgraph nodes, Pydantic AI instrumentation, TTFT, embedding spans.
+1. ✅ `harrow.telemetry.store`: the `telemetry.sqlite` schema (`sessions`, `events`, `spans`),
+   the `llm_calls` view, a span exporter to SQLite, writing events, deleting the data; a failed
+   write warns once and is dropped. `opentelemetry-sdk` is a direct dependency.
+2. ✅ `harrow.telemetry.tracing`: a `turn` span for each run of the graph, a span for each of the
+   13 graph and subgraph nodes (`traced`; a pause is marked `harrow.paused`, not an error), the
+   playthrough and the node on every span; Pydantic AI's instrumentation without content (node →
+   `invoke_agent` → `chat` with model and tokens); an `embeddings` span in a turn. `llm_calls`
+   holds only requests (`chat`, `embeddings`), so no token is counted twice. Found on the way: a
+   server may leave out `usage` in an embedding answer; handled.
 3. ⬜ Events from the `Outcome`, wired into `Games` and `play-text`; `--no-telemetry`.
 4. ⬜ `hs telemetry` and `hs telemetry export`.
 5. ⬜ Tests, a live game, README, ARCHITECTURE, CREDITS, ROADMAP.

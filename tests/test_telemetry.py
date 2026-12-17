@@ -11,7 +11,6 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from harrow.telemetry.store import (
     NODE_ATTRIBUTE,
     THREAD_ATTRIBUTE,
-    TTFT_ATTRIBUTE,
     Event,
     Session,
     SqliteSpanExporter,
@@ -55,7 +54,6 @@ def record_a_model_call(store: TelemetryStore) -> None:
             "gen_ai.request.model": "qwen3.5:9b",
             "gen_ai.usage.input_tokens": 1800,
             "gen_ai.usage.output_tokens": 60,
-            TTFT_ATTRIBUTE: 420.0,
         }
         with tracer.start_as_current_span("chat qwen3.5:9b", attributes=attributes):
             pass
@@ -73,19 +71,18 @@ def test_spans_keep_their_parent_and_playthrough(store: TelemetryStore) -> None:
     assert {node[2], call[2]} == {SESSION.thread_id}
 
 
-def test_llm_calls_lists_each_model_call_with_its_node_tokens_and_times(
+def test_llm_calls_lists_each_model_call_with_its_node_tokens_and_time(
     store: TelemetryStore,
 ) -> None:
     record_a_model_call(store)
     [call] = rows(
         store,
-        "SELECT node, operation, model, tokens_in, tokens_out, ttft_ms, total_ms, thread_id "
-        "FROM llm_calls",
+        "SELECT node, operation, model, tokens_in, tokens_out, total_ms, thread_id FROM llm_calls",
     )
-    assert call[:6] == ("generate_reply", "chat", "qwen3.5:9b", 1800, 60, 420.0)
-    assert isinstance(call[6], float)
-    assert call[6] >= 0
-    assert call[7] == SESSION.thread_id
+    assert call[:5] == ("generate_reply", "chat", "qwen3.5:9b", 1800, 60)
+    assert isinstance(call[5], float)
+    assert call[5] >= 0
+    assert call[6] == SESSION.thread_id
 
 
 def test_events_are_written_with_their_session_turn_and_data(store: TelemetryStore) -> None:

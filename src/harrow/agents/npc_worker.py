@@ -36,6 +36,7 @@ from harrow.engine.values import Id
 from harrow.knowledge.index import Hit
 from harrow.knowledge.retrieval import LoreSearch, Route, is_small_talk, query_for
 from harrow.llm import LLMUnavailableError
+from harrow.telemetry.tracing import traced, traced_async
 
 log = logging.getLogger(__name__)
 
@@ -232,12 +233,12 @@ def npc_turn(state: WorkerState, context: TurnContext) -> NpcTurn:
 
 def npc_worker() -> CompiledStateGraph[WorkerState, TurnContext]:
     graph = StateGraph(WorkerState, context_schema=TurnContext)
-    graph.add_node(apply_rules)
-    graph.add_node(route_retrieval)
-    graph.add_node(retrieve)
-    graph.add_node(critique)
-    graph.add_node(rewrite_query)
-    graph.add_node(generate_reply)
+    graph.add_node(traced(apply_rules))
+    graph.add_node(traced(route_retrieval))
+    graph.add_node(traced_async(retrieve))
+    graph.add_node(traced(critique))
+    graph.add_node(traced_async(rewrite_query))
+    graph.add_node(traced_async(generate_reply))
     graph.add_edge(START, "apply_rules")
     graph.add_conditional_edges("apply_rules", after_rules)
     graph.add_conditional_edges("route_retrieval", after_route)

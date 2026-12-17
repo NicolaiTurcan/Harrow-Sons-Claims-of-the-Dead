@@ -12,6 +12,7 @@ from typing import Literal, cast
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.types import Command, StateSnapshot
+from opentelemetry.trace import Tracer
 from pydantic import ValidationError
 
 from harrow.agents.graph import Choice, TurnInput, TurnState, first_turn_state, turn_graph
@@ -31,6 +32,7 @@ from harrow.engine.conditions import SUICIDE
 from harrow.engine.state import CaseState
 from harrow.engine.values import Id
 from harrow.saves import Saves
+from harrow.telemetry.tracing import NO_TRACER, turn_span
 
 ANSWERS: dict[Literal["deal", "accusation"], tuple[Choice, ...]] = {
     "deal": ("accept", "decline"),
@@ -105,7 +107,8 @@ class Game:
 
     async def run(self, given: TurnInput | Command[Choice]) -> Outcome:
         before = await self.state()
-        await self.games.graph.ainvoke(given, self.config, context=self.games.context)
+        with turn_span(self.games.tracer, self.thread_id):
+            await self.games.graph.ainvoke(given, self.config, context=self.games.context)
         snapshot = await self.snapshot()
         turn = values(snapshot)
         action = turn["action"]
@@ -124,15 +127,17 @@ class Game:
         reply, or reach the question of a loaded save."""
         snapshot = await self.snapshot()
         if snapshot.next and question(snapshot) is None:
-            await self.games.graph.ainvoke(None, self.config, context=self.games.context)
+            with turn_span(self.games.tracer, self.thread_id):
+                await self.games.graph.ainvoke(None, self.config, context=self.games.context)
 
 
 class Games:
-    """Every game of one case in the saves."""
+    """Every game of one case in the saves; with `tracer`, every turn is traced."""
 
-    def __init__(self, context: TurnContext, saves: Saves) -> None:
+    def __init__(self, context: TurnContext, saves: Saves, tracer: Tracer = NO_TRACER) -> None:
         self.context = context
         self.saves = saves
+        self.tracer = tracer
         self.graph = turn_graph(saves.checkpointer)
 
     @property

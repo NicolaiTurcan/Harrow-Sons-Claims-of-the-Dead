@@ -2,7 +2,9 @@
 
 Spans arrive from OpenTelemetry's background thread and events from the game's loop, so the one
 connection is shared behind a lock. Telemetry never stops the game: a failed write is logged once
-and dropped. `llm_calls` is a view over the spans of model calls, not a second record of them.
+and dropped. `llm_calls` is a view over the spans of model requests, not a second record of
+them; the span of a whole agent run (`invoke_agent`, retries included) is not in it, so no token
+is counted twice.
 """
 
 import json
@@ -29,8 +31,6 @@ THREAD_ATTRIBUTE = "harrow.thread_id"
 """The playthrough a span belongs to, on every span of a turn."""
 NODE_ATTRIBUTE = "harrow.node"
 """The graph node a span ran in, on every span started inside a node."""
-TTFT_ATTRIBUTE = "harrow.ttft_ms"
-"""Milliseconds to the first token of a streamed reply, on the span of the model call."""
 
 TABLES = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -78,11 +78,10 @@ SELECT
     json_extract(attributes, '$."gen_ai.request.model"') AS model,
     json_extract(attributes, '$."gen_ai.usage.input_tokens"') AS tokens_in,
     json_extract(attributes, '$."gen_ai.usage.output_tokens"') AS tokens_out,
-    json_extract(attributes, '$."harrow.ttft_ms"') AS ttft_ms,
     (end_ns - start_ns) / 1e6 AS total_ms,
     status
 FROM spans
-WHERE json_extract(attributes, '$."gen_ai.operation.name"') IS NOT NULL;
+WHERE json_extract(attributes, '$."gen_ai.operation.name"') IN ('chat', 'embeddings');
 """
 
 type EventKind = Literal[

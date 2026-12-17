@@ -61,6 +61,7 @@ from harrow.engine.cases.schema import Case
 from harrow.engine.choices import is_possible
 from harrow.engine.state import CaseState
 from harrow.engine.values import Id
+from harrow.telemetry.tracing import traced, traced_async
 
 # LangGraph brings LangSmith, which sends traces to the cloud when an environment variable asks
 # for it. The game is offline: no variable on a player's machine may switch that on.
@@ -285,14 +286,14 @@ type TurnGraph = CompiledStateGraph[TurnState, TurnContext, TurnInput, TurnState
 
 def turn_graph(checkpointer: Checkpointer = None) -> TurnGraph:
     graph = StateGraph(TurnState, context_schema=TurnContext, input_schema=TurnInput)
-    graph.add_node(dispatch)
-    graph.add_node(understand)
-    graph.add_node(scene_worker)
+    graph.add_node(traced(dispatch))
+    graph.add_node(traced_async(understand))
+    graph.add_node(traced(scene_worker))
     graph.add_node("npc_worker", npc_worker())
-    graph.add_node(accuse_pause)
-    graph.add_node(remember)
-    graph.add_node(finalize)
-    graph.add_node(deal_pause)
+    graph.add_node(traced(accuse_pause))
+    graph.add_node(traced_async(remember))
+    graph.add_node(traced(finalize))
+    graph.add_node(traced(deal_pause))
     graph.add_edge(START, "dispatch")
     graph.add_edge("dispatch", "understand")
     graph.add_conditional_edges("understand", after_understand)
