@@ -296,7 +296,7 @@ of a secret that is not the death (the paste necklace, Thomas's IOU), or nothing
   sets `missing_vial`), `doctors_bag` (a gap in a row of brown vials), `death_certificate`
   (half written: "self-administered?"), decoys `travelling_clock`, `medical_books`.
 - **boudoir:** **`paste_necklace`** (in the jewel case), **`blackmail_letters`** (in the writing
-  desk, signed "J.C."), decoys `perfume_bottles`, `constance_portrait`, `novel`.
+  desk, signed "J.C."; the last reads "The conservatory, half past nine, the 14th"), decoys `perfume_bottles`, `constance_portrait`, `novel`.
 - **boathouse:** **`thomas_iou`** (a wet letter from a London moneylender demanding £600 by the
   20th), `footprints` (a man's boots, going and coming back), decoys `rowing_boat`, `nets`.
 
@@ -313,7 +313,9 @@ evidence ids and these case subjects: `sir_edmund`, `the_night`, `the_quarrel`, 
 ## 9. Facts
 
 Format: `id` · topic · unlock → what it gives. *Lie* marks a fact the NPC tells in place of the
-truth until a later fact replaces it.
+truth until a later fact replaces it. *Broken by* (17 December) is what catches the lie: once it
+is told and this holds, in either order, the notebook strikes it through with Graves's thought
+on it (`broken` in `i18n/en/npcs/<id>.yaml`). It changes no rule.
 
 ### Constance (`constance`)
 - `c_policy` · the_policy · always → Edmund insured himself a week ago, "in case Croft finishes
@@ -321,7 +323,9 @@ truth until a later fact replaces it.
 - `c_marriage` · sir_edmund · always → a hard man, generous to her, to nobody else.
 - `c_thomas` · thomas · always → father and son quarrelled at dinner about money.
 - `c_croft` · croft · always → Croft came uninvited; she cannot bear him. (Hides the blackmail.)
-- `c_night_lie` · the_night · always → *lie:* went to bed at ten and slept until Molly screamed.
+- `c_night_lie` · the_night · always → *lie:* went straight up to bed after dinner, before nine,
+  and slept until Molly screamed. *Broken by* `blackmail_letters`: the last note names the
+  conservatory at half past nine.
 - `c_safe_key` · the_will · trust ≥ 50 → Edmund kept his will in the study safe; she gives Graves
   the key. Sets `safe_key_given`.
 - `c_jewels` · paste_necklace · presented `paste_necklace` → she sold the real stones in
@@ -336,7 +340,8 @@ truth until a later fact replaces it.
 - `t_father` · sir_edmund · always → cut off last year, refused again at dinner.
 - `t_will` · the_will · always → everything goes to Constance; he gets nothing. (No money motive.)
 - `t_croft` · croft · always → Croft and his father were thick as thieves once, then not.
-- `t_night_lie` · the_night · always → *lie:* slept all night.
+- `t_night_lie` · the_night · always → *lie:* slept all night. *Broken by* `muddy_boots` or flag
+  `thomas_went_out`.
 - `t_money` · money · trust ≥ 40 → owes £600 to Mr Isaac Shadbolt of Holborn, due on the 20th.
 - `t_went_out` · the_night · presented `muddy_boots` or pressure ≥ 50 → went out at half past
   one to cross to Marazion, found the causeway under water, tried the boat, came back soaked
@@ -346,7 +351,8 @@ truth until a later fact replaces it.
   Took it for a servant. Evidence `thomas_testimony_shawl`. Sets `grey_shawl_seen`.
 
 ### Croft (`croft`)
-- `cr_quarrel_lie` · the_quarrel · always → *lie:* a disagreement over old accounts.
+- `cr_quarrel_lie` · the_quarrel · always → *lie:* a disagreement over old accounts. *Broken by*
+  flag `quarrel_overheard` (Molly) or `reports_exist`.
 - `cr_wheal_grace_public` · wheal_grace · always → a tragedy; the inquest said accident.
 - `cr_quarrel_true` · the_quarrel · presented `letter_fragment` or pressure ≥ 50 → Vael threatened
   to prosecute him; he threatened to publish "certain reports". Sets `reports_exist`.
@@ -384,9 +390,10 @@ truth until a later fact replaces it.
 ### Agnes (`agnes`)
 - `a_service` · sir_edmund · always → thirty years in the house; the master was particular.
 - `a_night_lie` · the_night · always → *lie:* brought the brandy at half past ten, as every night;
-  he was writing; she went to bed at eleven and heard nothing.
+  he was writing; she went to bed at eleven and heard nothing. *Broken by* flags
+  `grey_shawl_seen` and `shawl_is_agnes`: the figure at the study door at two wore her shawl.
 - `a_key_lie` · the_study_key · always → *lie:* only the master had a key; he would have no one in
-  there.
+  there. *Broken by* flag `duplicate_key`.
 - `a_key` · chatelaine_key · presented `chatelaine_key` → *half lie:* she kept a key from the old
   owner's time and never used it. Pressure +15.
 - `a_shawl` · grey_shawl · presented `grey_shawl` → "There are a good many grey shawls in
@@ -401,7 +408,7 @@ Agnes never confesses in conversation; her confession is the Justice and Exposur
 
 ### Molly (`molly`)
 - `m_quarrel` · the_quarrel · always → shouting from the study at nine: "reports" and "I'll see you
-  hanged first".
+  hanged first". Sets `quarrel_overheard`.
 - `m_morning` · the_morning · always → knocked at half past seven with the tea, no answer, fetched
   the gentlemen.
 - `m_agnes_there` · the_quarrel · trust ≥ 65 → Mrs Treloar was at the study door too, with the coal
@@ -639,6 +646,12 @@ them and needs one for every ending. The sketches below were the plan; the files
 numbers made a shorter route: the memorial card shows once Agnes trusts Graves (55 + one
 persuasion = 61), so justice and mercy go through her and not through Penhallow, who cannot reach
 60 trust in one conversation (45 + 6 + 3 + 1). Thomas needs two persuasions to reach 40.
+
+Since 17 December every lie is also told and then caught in a golden path, and `validate-case`
+checks it. Justice asks Thomas about the night before showing him the boots, asks Agnes about
+the night and the study key, takes her key ring and her shawl, and shows the shawl to Molly.
+Exposure asks Molly and Croft about the quarrel, and Lady Vael about the night once the letters
+are in the notebook.
 
 - **justice:** study: examine `door_lock`, take `brandy_glass`, `laudanum_vial`; corridor: take
   `muddy_boots`; Molly: ask `the_morning` (→ `molly_keyhole` through `examined_lock`); Thomas:

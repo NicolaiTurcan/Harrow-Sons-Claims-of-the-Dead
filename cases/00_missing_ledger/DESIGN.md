@@ -88,6 +88,10 @@ on its spine. It is not evidence and nobody comments on it. Graves's examine tex
 Topics: `bell`, `gowan`, evidence ids, and the subjects `the_ledger`, `the_marigold` and
 `harrows_office`. (`tuesday` was dropped: no fact is on it; Tuesday is part of `the_marigold`.)
 
+*Broken by* (17 December) is what catches a lie: once it is told and this holds, in either
+order, the notebook strikes it through with Graves's thought on it. It changes no rule. The
+tutorial shows it with both of Gowan's lies.
+
 ### Bell (`bell`)
 - `b_ledger` · the_ledger · always → the ledger was on the shelf when he left last night and gone
   when he came in at eight.
@@ -99,12 +103,13 @@ Topics: `bell`, `gowan`, evidence ids, and the subjects `the_ledger`, `the_marig
   admits borrowing Mr Harrow's actuarial books after hours. Trust +10 (relief). Sets
   `bell_books`.
 - `b_gowan_late` · gowan · trust ≥ 60 → Mr Gowan stayed late on Wednesday; Bell saw the light
-  under the door when he went for his omnibus.
+  under the door when he went for his omnibus. Sets `gowan_stayed_late`.
 
 ### Gowan (`gowan`)
 - `g_ledger` · the_ledger · always → *lie:* young Bell was the last to leave last night; he has
-  been odd all week.
+  been odd all week. *Broken by* flag `gowan_stayed_late`.
 - `g_marigold_lie` · the_marigold · always → *lie:* a straightforward claim, properly surveyed.
+  *Broken by* `burnt_fragment` or flag `bell_noticed`.
 - `g_key` · harrows_office · always → yes, he holds Mr Harrow's key; nobody has been in there.
 - `g_fragment` · burnt_fragment · presented `burnt_fragment` → goes pale; "Old papers. Any of us
   might burn old papers." Pressure +20.
@@ -154,7 +159,9 @@ pounds on one man's life. Go and see."
 
 Recorded in `hs play-text` and kept in `playthroughs/<ending>.yaml`; pytest replays them.
 
-- **solved:** clerks' office: take `burnt_fragment`, take `crane_note`; Bell: ask `harrows_office`
+- **solved:** clerks' office: take `burnt_fragment`; Gowan: ask `the_ledger` and `the_marigold`
+  (two lies; the fragment catches the second at once); take `crane_note`; Bell: persuade on
+  `gowan` (→ `gowan_stayed_late`, which catches the first), ask `harrows_office`
   (→ `bell_testimony_key`); accuse Gowan with `crane_note` / `burnt_fragment` /
   `bell_testimony_key`.
 - **mistake:** accuse Bell with any items.

@@ -71,3 +71,7 @@ facts:
     topic: the_night
     unlock: {not: {flag: thomas_went_out}}
     knowledge: You went to bed early, drunk, and slept all night.
+    broken_by:
+      any:
+        - evidence: muddy_boots
+        - flag: thomas_went_out

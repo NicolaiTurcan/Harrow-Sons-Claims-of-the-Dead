@@ -9,7 +9,11 @@ facts:
     notebook: >-
       Croft: Sir Edmund threatened to prosecute him; he threatened to publish "certain reports".
       Sir Edmund said they were burnt twelve years ago.
-  cr_quarrel_lie: {notebook: "Croft: a disagreement over old accounts."}
+  cr_quarrel_lie:
+    notebook: "Croft: a disagreement over old accounts."
+    broken: >-
+      A disagreement over old accounts, he says. Men do not shout about reports, and about
+      hanging, over old accounts.
   cr_wheal_grace:
     notebook: >-
       Croft warned Sir Edmund in writing in 1878 that Wheal Grace was unsafe. Sir Edmund had the

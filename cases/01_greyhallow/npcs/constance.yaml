@@ -47,7 +47,9 @@ facts:
     topic: the_night
     unlock: {not: {flag: blackmail_known}}
     knowledge: >-
-      You went to bed at ten last night and slept until the maid raised the house this morning.
+      You went straight up to bed after dinner, before nine, and slept until the maid raised the
+      house this morning.
+    broken_by: {evidence: blackmail_letters}
   - id: c_safe_key
     topic: the_will
     unlock: {trust: {npc: constance, gte: 50}}

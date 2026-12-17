@@ -55,3 +55,5 @@ facts:
     knowledge: >-
       Mr Gowan stayed late on Wednesday evening: when you left for your omnibus you saw the light
       still burning under the door.
+    effects:
+      - set_flag: gowan_stayed_late

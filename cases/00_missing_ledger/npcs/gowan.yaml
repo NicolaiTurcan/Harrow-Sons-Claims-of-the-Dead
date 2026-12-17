@@ -21,6 +21,7 @@ facts:
     unlock: always
     knowledge: >-
       Young Bell was the last to leave last night, and he has been odd all week.
+    broken_by: {flag: gowan_stayed_late}
   - id: g_marigold_true
     topic: the_marigold
     unlock:
@@ -37,6 +38,10 @@ facts:
     unlock: {not: {flag: marigold_overpaid}}
     knowledge: >-
       The Marigold was a straightforward cargo claim, properly surveyed and properly paid.
+    broken_by:
+      any:
+        - evidence: burnt_fragment
+        - flag: bell_noticed
   - id: g_key
     topic: harrows_office
     unlock: always

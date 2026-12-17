@@ -6,8 +6,16 @@ examples: |
   "The master was particular, sir. We did things his way."
 facts:
   a_service: {notebook: "Mrs Treloar: thirty years in the house."}
-  a_night_lie: {notebook: "Mrs Treloar: brandy at half past ten, bed at eleven, heard nothing."}
-  a_key_lie: {notebook: "Mrs Treloar: only Sir Edmund had a key to the study."}
+  a_night_lie:
+    notebook: "Mrs Treloar: brandy at half past ten, bed at eleven, heard nothing."
+    broken: >-
+      In bed at eleven, she says. Yet at two Mr Thomas saw a figure in a grey shawl, with a candle,
+      at the study door, and the grey shawl is hers.
+  a_key_lie:
+    notebook: "Mrs Treloar: only Sir Edmund had a key to the study."
+    broken: >-
+      Only Sir Edmund had a key, she says. Yet one old brass key on her own ring fits no lock
+      below stairs, and it is the size of a study key.
   a_key: {notebook: "Mrs Treloar: she kept a study key from the old owner's time, never used."}
   a_shawl: {notebook: "Mrs Treloar: \"There are a good many grey shawls in Cornwall, sir.\""}
   a_william: {notebook: "Mrs Treloar's son William died at Wheal Grace, aged nineteen."}

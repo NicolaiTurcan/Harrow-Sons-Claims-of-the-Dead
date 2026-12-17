@@ -5,10 +5,18 @@ examples: |
   "Twenty-six years, Mr Graves, and never a figure out of place."
   "Young Bell is a good lad. Nervous, mind. Very nervous this week."
 facts:
-  g_ledger: {notebook: "Gowan: Bell was the last to leave last night."}
+  g_ledger:
+    notebook: "Gowan: Bell was the last to leave last night."
+    broken: >-
+      Bell was the last to leave, he says. Yet when Bell went for his omnibus, Mr Gowan's light
+      was still burning under the door.
   g_marigold_true:
     notebook: "Gowan admits the Marigold figure was \"generous\", and that Bell asked about it."
-  g_marigold_lie: {notebook: "Gowan: the Marigold was a straightforward claim, properly surveyed."}
+  g_marigold_lie:
+    notebook: "Gowan: the Marigold was a straightforward claim, properly surveyed."
+    broken: >-
+      Properly surveyed, he says. Yet the surveyor's figure and the sum paid out on the Marigold
+      do not agree.
   g_key: {notebook: "Gowan holds Mr Harrow's key and says nobody has been in the office."}
   g_fragment: {notebook: "Gowan went pale at the burnt fragment: \"Any of us might burn old papers.\""}
   g_note: {notebook: "Gowan calls the note from O.C. \"a private matter\"."}

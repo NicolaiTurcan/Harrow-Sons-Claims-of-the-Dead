@@ -19,6 +19,8 @@ facts:
     knowledge: >-
       At nine last night, carrying hot water up the guest corridor, you heard shouting from the
       study: "reports", and "I'll see you hanged first".
+    effects:
+      - set_flag: quarrel_overheard
   - id: m_agnes_there
     topic: the_quarrel
     unlock: {trust: {npc: molly, gte: 65}}

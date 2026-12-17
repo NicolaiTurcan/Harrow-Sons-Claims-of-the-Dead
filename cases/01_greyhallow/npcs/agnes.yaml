@@ -26,10 +26,15 @@ facts:
     knowledge: >-
       Last night you brought the master his brandy at half past ten, as every night. He was writing.
       You went to bed at eleven and heard nothing.
+    broken_by:
+      all:
+        - flag: grey_shawl_seen
+        - flag: shawl_is_agnes
   - id: a_key_lie
     topic: the_study_key
     unlock: {not: {presented: {evidence: chatelaine_key, npc: agnes}}}
     knowledge: Only the master had a key to the study. He would have no one in there.
+    broken_by: {flag: duplicate_key}
   - id: a_key
     topic: chatelaine_key
     unlock: {presented: {evidence: chatelaine_key, npc: agnes}}

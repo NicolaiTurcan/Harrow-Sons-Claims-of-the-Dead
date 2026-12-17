@@ -285,7 +285,8 @@ scenes:
         name: Writing desk
         description: >-
           In the back of the writing desk, a bundle of notes on cheap paper, each asking for money
-          in a clipped hand, each signed "J.C.".
+          in a clipped hand, each signed "J.C.". The last is the shortest: "The conservatory,
+          half past nine, the 14th. J.C."
         thought: >-
           Someone has been bleeding Lady Vael for money and signing with two initials. Not the
           death, but a secret that could make anyone desperate. This goes in the notebook.
@@ -401,7 +402,9 @@ evidence:
     description: Lady Vael's diamonds, replaced with glass.
   blackmail_letters:
     name: Letters signed J.C.
-    description: Demands for money sent to Lady Vael, each signed "J.C.".
+    description: >-
+      Demands for money sent to Lady Vael, each signed "J.C.". The last: "The conservatory,
+      half past nine, the 14th."
   croft_reports_1879:
     name: Croft's reports
     description: >-

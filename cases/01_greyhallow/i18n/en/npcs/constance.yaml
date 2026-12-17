@@ -14,7 +14,11 @@ facts:
   c_croft: {notebook: "Lady Vael: Mr Croft came uninvited; she cannot bear him."}
   c_night_true:
     notebook: "Lady Vael: she paid Mr Croft in the conservatory at half past nine, then went to bed."
-  c_night_lie: {notebook: "Lady Vael: in bed at ten, slept until morning."}
+  c_night_lie:
+    notebook: "Lady Vael: straight to bed after dinner, before nine; slept until morning."
+    broken: >-
+      Straight to bed after dinner, she says. Yet the last note in her desk asked her to the
+      conservatory at half past nine that night, and it was signed J.C.
   c_safe_key: {notebook: Lady Vael gave me the key to the study safe; the will is inside.}
   c_jewels: {notebook: Lady Vael sold her diamonds in Plymouth and wears copies. She will not say why.}
   c_blackmail:

@@ -10,6 +10,7 @@ actions:
   - examine: muddy_boots
   - take: muddy_boots
   - talk: {npc: molly, topic: the_morning}
+  - talk: {npc: molly, topic: the_quarrel}
   - move: billiard_room
   - present: {evidence: muddy_boots, npc: thomas}
   - talk: {npc: thomas, topic: the_night, tactic: persuade}
@@ -22,7 +23,10 @@ actions:
   - move: boudoir
   - examine: blackmail_letters
   - take: blackmail_letters
+  - move: drawing_room
+  - talk: {npc: constance, topic: the_night}
   - move: library
+  - talk: {npc: croft, topic: the_quarrel}
   - present: {evidence: letter_fragment, npc: croft}
   - talk: {npc: croft, topic: the_quarrel}
   - talk: {npc: croft, topic: wheal_grace}

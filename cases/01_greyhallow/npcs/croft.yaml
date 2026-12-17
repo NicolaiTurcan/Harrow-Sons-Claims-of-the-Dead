@@ -30,6 +30,10 @@ facts:
     topic: the_quarrel
     unlock: {not: {flag: reports_exist}}
     knowledge: You and Edmund had a disagreement over old accounts, nothing more.
+    broken_by:
+      any:
+        - flag: quarrel_overheard
+        - flag: reports_exist
   - id: cr_wheal_grace
     topic: wheal_grace
     unlock:

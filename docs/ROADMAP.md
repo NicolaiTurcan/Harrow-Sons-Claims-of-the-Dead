@@ -1726,7 +1726,7 @@ culprit (three of the five liars in Greyhallow are innocent).
    | Agnes `a_key_lie`: only the master had a key | flag `duplicate_key` |
    | Agnes `a_night_lie`: bed at eleven, heard nothing | flags `grey_shawl_seen` and `shawl_is_agnes` |
    | Thomas `t_night_lie`: slept all night | evidence `muddy_boots` or flag `thomas_went_out` |
-   | Constance `c_night_lie`: bed at ten | evidence `blackmail_letters`; the last note now reads "The conservatory, half past nine, the 14th. J.C." |
+   | Constance `c_night_lie`: straight to bed after dinner, before nine (was "bed at ten", which her truth also says) | evidence `blackmail_letters`; the last note now reads "The conservatory, half past nine, the 14th. J.C." |
    | Croft `cr_quarrel_lie`: a disagreement over old accounts | new flag `quarrel_overheard` (Molly's `m_quarrel`) or flag `reports_exist` |
    | Gowan `g_marigold_lie`: properly surveyed | evidence `burnt_fragment` or flag `bell_noticed` |
    | Gowan `g_ledger`: young Bell was the last to leave | new flag `gowan_stayed_late` (Bell's `b_gowan_late`) |
@@ -1752,7 +1752,7 @@ German texts.
 | 3 | A broken lie stays broken when the evidence is put back | ✅ tested with the evidence gone from the notebook (a testimony cannot be put back) |
 | 4 | A save without `broken` loads, with nothing broken | ✅ |
 | 5 | `validate-case` reports a `broken_by` with unknown evidence or flag, a flag nobody sets, a lie without its thought, and a lie that no golden path tells and then breaks | ✅ tested on copies of `manor`: never told, and told but never broken |
-| 6 | `validate-case` passes on both cases: 7 lies, each told and broken in a golden path | ⬜ |
+| 6 | `validate-case` passes on both cases: 7 lies, each told and broken in a golden path | ✅ Greyhallow's `justice` catches Thomas and Agnes twice, `exposure` Croft and Lady Vael; Case 0's `solved` catches both of Gowan's lies |
 | 7 | `play-text` shows the thought and `broken + …`; telemetry records `lie_broken` | ⬜ |
 | 8 | The notebook function returns the testimony in the order told, with the broken mark and the thought | ⬜ |
 | 9 | ruff, pyright and pytest green | ⬜ |
@@ -1774,8 +1774,11 @@ German texts.
    NPCs, flags some effect sets); after replaying the golden paths, a lie that none of them
    tells and then breaks is a problem at its place in the NPC file. The manor's `justice` path
    catches the widow's lie. Criterion 5 tested.
-3. ⬜ Content of Greyhallow and Case 0: conditions, flags, the note, 7 thoughts (read by the
-   author), both `DESIGN.md` files, golden-path steps where needed.
+3. ✅ Content of Greyhallow and Case 0: `broken_by` on the 7 lies as in the table; the flags
+   `quarrel_overheard` (Molly's `m_quarrel`) and `gowan_stayed_late` (Bell's `b_gowan_late`);
+   the last blackmail note names the conservatory at half past nine; Lady Vael's lie became
+   "straight to bed after dinner, before nine", since her truth also has her in bed at ten;
+   7 thoughts, read by the author; both `DESIGN.md` files; the golden paths above.
 4. ⬜ Output: `play-text`, the telemetry event, the notebook function.
 5. ⬜ README and ARCHITECTURE where they describe the notebook.
 

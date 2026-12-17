@@ -17,4 +17,8 @@ facts:
     notebook: >-
       Thomas: about two, a figure in a grey shawl, with a candle, at the study door. He took it for
       a servant.
-  t_night_lie: {notebook: "Thomas: slept all night."}
+  t_night_lie:
+    notebook: "Thomas: slept all night."
+    broken: >-
+      Slept all night, he says. He did not: he was out in the dark, down by the sea, and came
+      back soaked to the knees.

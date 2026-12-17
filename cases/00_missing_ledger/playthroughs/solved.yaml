@@ -3,7 +3,10 @@ ending: solved
 actions:
   - examine: fireplace
   - take: burnt_fragment
+  - talk: {npc: gowan, topic: the_ledger}
+  - talk: {npc: gowan, topic: the_marigold}
   - examine: gowans_coat
   - take: crane_note
+  - talk: {npc: bell, topic: gowan, tactic: persuade}
   - talk: {npc: bell, topic: harrows_office}
   - accuse: {suspect: gowan, motive: crane_note, means: burnt_fragment, opportunity: bell_testimony_key}

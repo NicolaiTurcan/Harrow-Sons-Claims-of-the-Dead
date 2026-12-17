@@ -9,12 +9,21 @@ actions:
   - take: muddy_boots
   - talk: {npc: molly, topic: the_morning}
   - move: billiard_room
+  - talk: {npc: thomas, topic: the_night}
   - present: {evidence: muddy_boots, npc: thomas}
   - talk: {npc: thomas, topic: the_night, tactic: persuade}
   - talk: {npc: thomas, topic: the_night, tactic: persuade}
   - move: kitchen
   - talk: {npc: agnes, tactic: persuade}
+  - talk: {npc: agnes, topic: the_night}
+  - talk: {npc: agnes, topic: the_study_key}
   - move: housekeepers_room
   - examine: memorial_card
   - take: memorial_card
+  - examine: chatelaine_key
+  - take: chatelaine_key
+  - examine: grey_shawl
+  - take: grey_shawl
+  - move: guest_corridor
+  - present: {evidence: grey_shawl, npc: molly}
   - accuse: {suspect: agnes, motive: memorial_card, means: brandy_glass, opportunity: thomas_testimony_shawl}
