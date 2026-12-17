@@ -275,7 +275,8 @@ conditions, golden paths) is in `cases/01_greyhallow/DESIGN.md`; this is the out
 - **Searching private rooms:** the longer the search, the likelier the owner walks in; caught,
   Graves is put out, the owner trusts him less and the room is closed for a while (stage 2,
   decision 9).
-- **Notebook:** evidence, testimony, open questions (leads), character cards.
+- **Notebook:** evidence, testimony, open questions (leads), character cards. A lie the player
+  has evidence against is struck through, with Graves's thought on it (stage 3, decided 17 Dec).
 - **Deals (human in the loop):** some NPCs offer a choice (Croft: "the papers in exchange for
   silence about the blackmail"). The graph pauses with `interrupt()`, the player presses
   "Accept" or "Decline", and the graph goes on with `Command(resume=...)`.
@@ -1280,6 +1281,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | [M] | Turn graph in LangGraph: dispatch → workers → finalize; SQLite checkpoints; NPC memory; `interrupt` for deals and the accusation | ✅ 15 Dec, approved by the author: `harrow.agents.graph` (dispatch → scene / npc worker or accusation pause → remember → finalize → deal pause), the `npc_worker` subgraph with the lore search as nodes, NPC memory with a model summary, `harrow.saves` (SQLite checkpoints, 3 slots per case, `--continue`, old saves checked), `play-text` always through the graph; all 12 golden paths give the same state as `act()` |
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ✅ 17 Dec, approved by the author: dataset (1032 lines), notebook, `classifiers/intent.json`, `harrow.agents.intent` (classifier + one LLM call for the topic), the graph node `understand`, free lines in `play-text`, `tools/eval_intents.py`; test macro-F1 0.905, classification 165 ms median, the LLM's topic right for 70% of lines with a topic (9B); decisions below |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ✅ 17 Dec, approved by the author: `harrow.telemetry` (store, tracing, events, report), `hs telemetry` and its export; first latency numbers in section 2 |
+| [S] | Contradictions in the notebook: a lie the player has evidence against is struck through, with Graves's thought on it (added 17 Dec after the mentor's review of the plot) | ⬜ |
 | [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
 
 **Result by 26 Dec:** players can talk to NPCs freely without breaking the plot; every turn is
@@ -1700,6 +1702,77 @@ comes now), comparing sessions, the A/B test.
    again, so the embedder's context or the embedder on the CPU (stage 4) comes first for the
    latency targets. README (what is recorded, the flags, `hs telemetry`) and ARCHITECTURE (a
    telemetry section with a diagram); CREDITS already had `opentelemetry-sdk` from step 1.
+
+#### Decisions: contradictions in the notebook (grill-me, 17 Dec)
+
+The mentor asked whether the chain of evidence survives a witness who might be lying. Every NPC
+lie in the cases is already broken by evidence, but the player is never told so. This task
+shows it: an engine rule, not the model's judgement, and a pointer to contradictions, not to the
+culprit (three of the five liars in Greyhallow are innocent).
+
+1. **A lie is a fact with `broken_by: Condition`.** The field marks the fact as a lie.
+2. **A broken lie stays broken.** `CaseState.broken` holds the ids of broken lies (empty by
+   default, so old saves load). After every action the engine adds each lie that has been told
+   and whose `broken_by` holds. The order does not matter: a lie told while the evidence is
+   already in the notebook is broken on the same turn; a lie told earlier is broken when the
+   evidence comes. A lie never told is never broken.
+3. **The notebook only.** Breaking a lie changes no rule: the truth still comes from showing the
+   evidence or from pressure, so the balance stays as it is.
+4. **One thought per lie,** worded to fit both orders: `npcs.<npc>.facts.<fact>.broken` in i18n.
+5. **Both cases.** The tutorial teaches the mechanic with Gowan's two lies.
+
+   | Lie | Broken by |
+   |---|---|
+   | Agnes `a_key_lie`: only the master had a key | flag `duplicate_key` |
+   | Agnes `a_night_lie`: bed at eleven, heard nothing | flags `grey_shawl_seen` and `shawl_is_agnes` |
+   | Thomas `t_night_lie`: slept all night | evidence `muddy_boots` or flag `thomas_went_out` |
+   | Constance `c_night_lie`: bed at ten | evidence `blackmail_letters`; the last note now reads "The conservatory, half past nine, the 14th. J.C." |
+   | Croft `cr_quarrel_lie`: a disagreement over old accounts | new flag `quarrel_overheard` (Molly's `m_quarrel`) or flag `reports_exist` |
+   | Gowan `g_marigold_lie`: properly surveyed | evidence `burnt_fragment` or flag `bell_noticed` |
+   | Gowan `g_ledger`: young Bell was the last to leave | new flag `gowan_stayed_late` (Bell's `b_gowan_late`) |
+
+6. **`validate-case`** checks statically that every `broken_by` refers to known evidence and
+   flags, that every flag it reads is set somewhere and that every lie has its thought; and
+   dynamically that every lie is told and then broken in at least one golden path.
+7. **Output now:** in `play-text`, `Graves: <thought>` under the NPC's line, `broken + <fact>`
+   among the changes and a `broken:` line in the status; the telemetry event `lie_broken`
+   {npc, fact}; a public function that returns the notebook's testimony with the broken mark and
+   the thought, for the notebook screen of stage 4.
+
+Out of scope for this task: the notebook screen itself (stage 4), the NPC knowing it is caught
+and nervous tells in the voice, open questions and the inner voice, pressure for a broken lie,
+German texts.
+
+#### Acceptance criteria: contradictions in the notebook
+
+| # | Criterion | Status |
+|---|---|---|
+| 1 | A lie told before its evidence is broken on the turn the evidence comes; a lie told with the evidence already in the notebook is broken on the same turn (engine tests on `manor`) | ⬜ |
+| 2 | A lie not yet told is not broken, even when `broken_by` holds | ⬜ |
+| 3 | A broken lie stays broken when the evidence is put back | ⬜ |
+| 4 | A save without `broken` loads, with nothing broken | ⬜ |
+| 5 | `validate-case` reports a `broken_by` with unknown evidence or flag, a flag nobody sets, a lie without its thought, and a lie that no golden path tells and then breaks | ⬜ |
+| 6 | `validate-case` passes on both cases: 7 lies, each told and broken in a golden path | ⬜ |
+| 7 | `play-text` shows the thought and `broken + …`; telemetry records `lie_broken` | ⬜ |
+| 8 | The notebook function returns the testimony in the order told, with the broken mark and the thought | ⬜ |
+| 9 | ruff, pyright and pytest green | ⬜ |
+
+#### Risks: contradictions in the notebook
+
+- Golden paths grow to tell and break every lie; a path may run out of game time and need
+  rebuilding.
+- The thought on Agnes's night lie nearly names the culprit; it comes only once both threads,
+  Thomas's figure and Molly's shawl, are in hand.
+
+#### Steps: contradictions in the notebook
+
+1. ⬜ Schema and engine: `Fact.broken_by`, `CaseState.broken`, lies broken after every action;
+   tests on `manor`.
+2. ⬜ `validate-case`: the static checks and the golden-path check.
+3. ⬜ Content of Greyhallow and Case 0: conditions, flags, the note, 7 thoughts (read by the
+   author), both `DESIGN.md` files, golden-path steps where needed.
+4. ⬜ Output: `play-text`, the telemetry event, the notebook function.
+5. ⬜ README and ARCHITECTURE where they describe the notebook.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 

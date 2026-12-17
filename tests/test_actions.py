@@ -351,3 +351,41 @@ def test_case_state_survives_a_json_round_trip(manor: Case) -> None:
     assert state.revealed
 
     assert CaseState.model_validate_json(state.model_dump_json()) == state
+
+
+ASK_WIDOW_NIGHT: list[object] = [{"talk": {"npc": "widow", "topic": "the_night"}}]
+PERSUADE_HOBBS = {"talk": {"npc": "hobbs", "topic": "widow", "tactic": "persuade"}}
+BUTLER_TESTIMONY: list[object] = [PERSUADE_HOBBS, PERSUADE_HOBBS]  # trust 40 -> 55 -> 62
+
+
+def test_a_lie_told_first_is_caught_when_the_evidence_comes(manor: Case) -> None:
+    told = play(manor, [{"move": "pantry"}, *ASK_WIDOW_NIGHT])
+    assert "slept_lie" in told.revealed
+    assert told.broken == set()
+
+    caught = play(manor, [{"move": "library"}, *BUTLER_TESTIMONY], told)
+
+    assert caught.notebook == {"butler_testimony"}
+    assert caught.broken == {"slept_lie"}
+
+
+def test_a_lie_told_against_evidence_in_hand_is_caught_at_once(manor: Case) -> None:
+    found = play(manor, BUTLER_TESTIMONY)
+    assert found.broken == set()  # the evidence alone catches nothing: no lie told yet
+
+    caught = play(manor, [{"move": "pantry"}, *ASK_WIDOW_NIGHT], found)
+
+    assert caught.broken == {"slept_lie"}
+
+
+def test_a_caught_lie_stays_caught_without_its_evidence(manor: Case) -> None:
+    caught = play(manor, [*BUTLER_TESTIMONY, {"move": "pantry"}, *ASK_WIDOW_NIGHT])
+    without = caught.model_copy(update={"notebook": frozenset[str]()})
+
+    assert play(manor, [{"move": "library"}], without).broken == {"slept_lie"}
+
+
+def test_a_state_saved_before_lies_were_caught_loads(manor: Case) -> None:
+    saved = manor.first_state().model_dump(mode="json", exclude={"broken"})
+
+    assert CaseState.model_validate(saved).broken == set()

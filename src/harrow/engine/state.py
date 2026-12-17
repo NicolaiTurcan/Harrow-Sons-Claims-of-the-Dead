@@ -53,6 +53,9 @@ class CaseState(BaseModel):
     presented: frozenset[Presentation] = frozenset()
     revealed: frozenset[Id] = frozenset()
     """Facts the NPCs have told: their effects apply once."""
+    broken: frozenset[Id] = frozenset()
+    """Lies told and then caught by what Graves found. A lie stays caught, even if the evidence
+    goes back where it was."""
     refusing: Mapping[Id, int] = Field(default_factory=dict[Id, int])
     """NPCs who will not talk until this clock."""
     talking_to: Id | None = None

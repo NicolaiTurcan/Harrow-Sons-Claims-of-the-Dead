@@ -4,6 +4,9 @@ rebuff: You forget yourself, Mr Graves.
 examples: |
   "And why should that concern you?"
 facts:
+  slept_lie:
+    notebook: The widow slept all night and never left her room.
+    broken: Yet the butler saw her leave the library at midnight with an empty glass.
   bought_poison: {notebook: The widow admits buying arsenic.}
 deals:
   quiet_settlement: {offer: She offers a settlement if the report says suicide.}

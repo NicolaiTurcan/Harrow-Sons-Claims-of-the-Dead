@@ -111,7 +111,7 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
     library, pantry = manor.scenes["library"], manor.scenes["pantry"]
     drawer = library.hotspot("drawer")
     hook = pantry.hotspot("key_hook")
-    confession = manor.npcs["widow"].facts[0]
+    confession = next(f for f in manor.npcs["widow"].facts if f.id == "bought_poison")
     receipt = manor.evidence["receipt"]
     assert drawer is not None
     assert hook is not None
@@ -164,7 +164,7 @@ def test_effects_open_hidden_objects_and_facts(manor: Case) -> None:
             "npcs/widow.yaml",
             "id: bought_poison",
             "id: saw_widow",
-            "npcs/widow.yaml: facts[0]: fact 'saw_widow' is already told by 'hobbs'",
+            "npcs/widow.yaml: facts[1]: fact 'saw_widow' is already told by 'hobbs'",
         ),
         (
             "npcs/widow.yaml",
@@ -376,8 +376,8 @@ def test_validate_case_reports_translation_progress(capsys: pytest.CaptureFixtur
     assert main(["validate-case", str(MANOR)]) == 0
 
     output = capsys.readouterr().out
-    assert "no problems; 52 English texts" in output
-    assert "de: 2 of 52 texts translated" in output
+    assert "no problems; 54 English texts" in output
+    assert "de: 2 of 54 texts translated" in output
 
 
 def test_validate_case_lists_problems_and_fails(

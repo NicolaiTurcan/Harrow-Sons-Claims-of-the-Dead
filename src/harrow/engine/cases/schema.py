@@ -200,6 +200,9 @@ class Fact(BaseModel):
     effects: list[Effect] = []
     evidence: Id | None = None
     """Testimony that goes into the notebook as evidence once the fact is told."""
+    broken_by: Condition | None = None
+    """Set on a lie only: once the lie is told and this holds, Graves has caught it, and the
+    notebook strikes it through with his thought on it. It changes no rule."""
 
 
 class Deal(BaseModel):

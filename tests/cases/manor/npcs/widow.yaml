@@ -8,6 +8,11 @@ tactics:
   refuse_below: 10
   refuse_for: 120
 facts:
+  - id: slept_lie
+    topic: the_night
+    unlock: always
+    knowledge: You slept all night and never left your room.
+    broken_by: {evidence: butler_testimony}
   - id: bought_poison
     topic: receipt
     unlock:

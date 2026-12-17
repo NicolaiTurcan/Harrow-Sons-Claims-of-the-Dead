@@ -16,6 +16,7 @@ Moving, examining and starting a conversation cost the minutes `case.yaml` gives
 lines of a conversation, presenting evidence in it, taking or putting back evidence and the
 accusation are free. A line of dialogue or a presented piece of evidence reveals the facts on
 its topic that are unlocked by then, so the engine, not the model, decides what an NPC tells.
+After every action, a lie that has been told and is now broken by what Graves found is caught.
 """
 
 from random import Random
@@ -155,6 +156,26 @@ def act(case: Case, state: CaseState, action: Action) -> CaseState:
     """The state after the player does `action`; `RefusedError` if it cannot be done now."""
     if case.is_over(state):
         raise RefusedError("the case is over")
+    return catch_lies(case, perform(case, state, action))
+
+
+def catch_lies(case: Case, state: CaseState) -> CaseState:
+    """Mark each lie that has been told and is now broken, whichever came first."""
+    caught = {
+        fact.id
+        for npc in case.npcs.values()
+        for fact in npc.facts
+        if fact.broken_by is not None
+        and fact.id in state.revealed
+        and fact.id not in state.broken
+        and holds(fact.broken_by, state)
+    }
+    if not caught:
+        return state
+    return state.model_copy(update={"broken": state.broken | caught})
+
+
+def perform(case: Case, state: CaseState, action: Action) -> CaseState:
     match action:
         case Move(move=scene_id):
             return move(case, state, scene_id)
