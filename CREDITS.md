@@ -123,6 +123,21 @@ exported weights (`classifiers/intent.json`) and runs them with numpy.
 | beautifulsoup4, soupsieve, debugpy, executing, jedi, parso, pure-eval, stack-data, narwhals, turbohtml, wcwidth | MIT |
 | defusedxml | PSF-2.0 |
 
+## Game master's console (development only, not shipped)
+
+`hs gm` is an MCP server for looking into a saved game and granting evidence or flags while
+testing. It is a dev dependency and never part of the release build.
+
+| Package | License |
+|---|---|
+| fastmcp, fastmcp-slim, cyclopts, jsonschema-path, pathable, py-key-value-aio, aiofile, caio | Apache-2.0 |
+| mcp, mcp-types, beartype, cachetools, docstring_parser, exceptiongroup, jsonref, openapi-pydantic, pyjwt, rich-rst, uncalled-for | MIT |
+| joserfc, sse-starlette, pyperclip | BSD-3-Clause |
+| cryptography | Apache-2.0 OR BSD-3-Clause |
+| dnspython | ISC |
+| email-validator | Unlicense |
+| pywin32 (Windows) | PSF-2.0 |
+
 ## Fonts
 
 To choose; SIL Open Font License only, with German umlauts and ß.

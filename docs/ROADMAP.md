@@ -1803,7 +1803,7 @@ player does not need it, and the game loses nothing without it.
    `{thread}:{base checkpoint}:{tool}:{target}`: a call repeated against the same checkpoint
    returns the stored result and writes nothing; once the game has moved on, the same grant is
    allowed again. Order: ledger, guard, write, ledger, audit.
-8. **`fastmcp` 2.x** (Apache-2.0) over stdio, started with `uv run hs gm`; the hooks are its
+8. **`fastmcp`** (Apache-2.0; 4.2 is current, not the 2.x first named) over stdio, started with `uv run hs gm`; the hooks are its
    Middleware (`on_call_tool`); tests go through its in-memory `Client(server)`. Logs go to
    stderr only, since stdout carries the protocol.
 9. **No `MCPToolProvider`:** the graph does not go through MCP.
@@ -1831,7 +1831,7 @@ console.
 
 #### Risks: the game master's console
 
-- `fastmcp` 2.x changes its Middleware API and brings many dependencies: pin the version and
+- `fastmcp` changes its Middleware API and brings many dependencies: pin the version and
   check the licences of the whole tree before adding it.
 - A checkpoint written outside a graph run (with the wrong node) could send the next turn the
   wrong way: a test writes, plays a turn and resumes a pause.
@@ -1842,10 +1842,18 @@ console.
 
 #### Steps: the game master's console
 
-1. ⬜ `uv add --dev fastmcp` after a licence check; the `ledger` table in `harrow.saves`; pure
-   functions for the grants (evidence and flag, then `catch_lies`) and for the guard's checks,
-   with tests.
-2. ⬜ The server with the 5 read tools; the test that no locked fact leaks.
+1. ✅ `uv add --dev fastmcp` (4.2.10; 26 new packages, all permissive, in `CREDITS.md` as
+   development only); the `ledger` table in `harrow.saves` (`ledger_result`, `put_ledger`: the
+   first result is kept); `harrow.engine.gm`: `give_evidence` and `set_flag` (known ids only,
+   not twice, not once the case is over; `collect` with `on_collect`, then `catch_lies`; the
+   clock does not move); `flags_set(case)` in the case checks; 9 tests on `manor`.
+2. ✅ `harrow.mcp_server` (`gm_server(saves, cases)`, FastMCP `harrow-gm`) with the 5 read
+   tools on the latest checkpoint of a thread; a save the case no longer fits is refused with
+   the game's own `save_problems`; unknown ids are tool errors; `Saves.playthroughs()`. 11 tests
+   through the in-memory client; the leak test calls every read tool for every NPC and evidence
+   at the start of Greyhallow and finds no prompt or notebook text of a locked fact (checked to
+   fail without the filter). Found for step 5: PyInstaller would follow `hs gm`'s import, so the
+   build must exclude `harrow.mcp_server` and `fastmcp`.
 3. ⬜ The write tools: a new checkpoint in the thread, idempotent through the ledger.
 4. ⬜ `secret_guard` and `audit_hook` as Middleware, the `gm_tool` event, `hs gm`.
 5. ⬜ `.mcp.json`, README, ARCHITECTURE, sections 8.2 and 8.4–8.6 of this roadmap, `CREDITS.md`;

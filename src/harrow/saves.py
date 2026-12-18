@@ -4,6 +4,9 @@ player's data folder.
 Each playthrough is a thread, and its checkpoint after each turn is the autosave. A manual slot
 (three per case) points at a thread and one of its checkpoints. Loading a slot continues in a new
 thread, so playing on never changes what the slot holds.
+
+The ledger keeps what the game master's console (`hs gm`, development only) has written, so a
+call repeated against the same checkpoint gets the first result and changes nothing.
 """
 
 from collections.abc import AsyncIterator
@@ -37,6 +40,13 @@ CREATE TABLE IF NOT EXISTS slots (
     version TEXT NOT NULL,
     saved_at TEXT NOT NULL,
     PRIMARY KEY (case_id, slot)
+);
+CREATE TABLE IF NOT EXISTS ledger (
+    key TEXT PRIMARY KEY,
+    thread_id TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    result TEXT NOT NULL,
+    created_at TEXT NOT NULL
 );
 """
 
@@ -87,6 +97,14 @@ class Saves:
             row = await cursor.fetchone()
         return str(row[0]) if row else None
 
+    async def playthroughs(self) -> list[tuple[str, Id]]:
+        """Every playthrough, as its thread id and case id, in the order they were started."""
+        async with self.connection.execute(
+            "SELECT thread_id, case_id FROM playthroughs ORDER BY number"
+        ) as cursor:
+            rows = await cursor.fetchall()
+        return [(str(thread_id), str(case_id)) for thread_id, case_id in rows]
+
     async def put_slot(self, case_id: Id, slot: int, thread_id: str, checkpoint_id: str) -> None:
         if not 1 <= slot <= SLOTS:
             raise ValueError(f"a slot is a number from 1 to {SLOTS}")
@@ -111,6 +129,23 @@ class Saves:
 
     async def slot(self, case_id: Id, slot: int) -> Slot | None:
         return next((each for each in await self.slots(case_id) if each.slot == slot), None)
+
+    async def ledger_result(self, key: str) -> str | None:
+        """The result written under `key`, if a call with that key has been done."""
+        async with self.connection.execute(
+            "SELECT result FROM ledger WHERE key = ?", (key,)
+        ) as cursor:
+            row = await cursor.fetchone()
+        return str(row[0]) if row else None
+
+    async def put_ledger(self, key: str, thread_id: str, tool: str, result: str) -> str:
+        """Write the result of a call under `key` unless one is there; the result kept."""
+        await self.connection.execute(
+            "INSERT OR IGNORE INTO ledger VALUES (?, ?, ?, ?, ?)",
+            (key, thread_id, tool, result, datetime.now(UTC).isoformat()),
+        )
+        await self.connection.commit()
+        return await self.ledger_result(key) or result
 
 
 @asynccontextmanager

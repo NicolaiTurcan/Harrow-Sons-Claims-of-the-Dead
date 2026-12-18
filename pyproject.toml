@@ -42,6 +42,7 @@ module-name = "harrow"
 
 [dependency-groups]
 dev = [
+    "fastmcp>=4.2.10",
     "ipykernel>=7.4.0",
     "matplotlib>=3.11.2",
     "nbconvert>=7.18.0",

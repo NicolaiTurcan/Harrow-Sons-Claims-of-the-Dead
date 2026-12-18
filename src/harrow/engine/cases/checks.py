@@ -123,6 +123,19 @@ def leaves(condition: Condition, place: Place) -> Iterator[tuple[Place, Conditio
 
 
 def check_case(case: Case) -> list[Problem]:
+    checker = checked(case)
+    for flag, place in checker.flags_read:
+        if flag not in checker.flags_set:
+            checker.report(place, f"flag '{flag}' is never set by any effect")
+    return checker.problems
+
+
+def flags_set(case: Case) -> frozenset[str]:
+    """Every flag that some effect of the case sets."""
+    return frozenset(checked(case).flags_set)
+
+
+def checked(case: Case) -> Checker:
     checker = Checker(case)
     check_manifest(checker)
     check_scenes(checker)
@@ -130,10 +143,7 @@ def check_case(case: Case) -> list[Problem]:
     check_evidence(checker)
     check_endings(checker)
     check_lore(checker)
-    for flag, place in checker.flags_read:
-        if flag not in checker.flags_set:
-            checker.report(place, f"flag '{flag}' is never set by any effect")
-    return checker.problems
+    return checker
 
 
 def check_manifest(checker: Checker) -> None:
