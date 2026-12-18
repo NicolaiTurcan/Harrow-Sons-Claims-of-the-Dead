@@ -1263,7 +1263,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ✅ 17 Dec, approved by the author: dataset (1032 lines), notebook, `classifiers/intent.json`, `harrow.agents.intent` (classifier + one LLM call for the topic), the graph node `understand`, free lines in `play-text`, `tools/eval_intents.py`; test macro-F1 0.905, classification 165 ms median, the LLM's topic right for 70% of lines with a topic (9B); decisions below |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ✅ 17 Dec, approved by the author: `harrow.telemetry` (store, tracing, events, report), `hs telemetry` and its export; first latency numbers in section 2 |
 | [S] | Contradictions in the notebook: a lie the player has evidence against is struck through, with Graves's thought on it (added 17 Dec after the mentor's review of the plot) | ✅ 17 Dec, approved by the author: `Fact.broken_by`, `CaseState.broken`, `harrow.engine.notebook`; 7 lies in both cases with Graves's thoughts, each caught in a golden path and checked by `validate-case`; `play-text` and the `lie_broken` event |
-| [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger | ⬜ |
+| [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger. Changed 18 Dec: a game master's console for development only, not in the release build; no `MCPToolProvider` (decisions below) | ⬜ |
 
 **Result by 26 Dec:** players can talk to NPCs freely without breaking the plot; every turn is
 recorded in the telemetry.
@@ -1768,6 +1768,88 @@ German texts.
 5. ✅ README (what works now, the case checks, the telemetry events, the console) and
    ARCHITECTURE (the engine's package row, `CaseState`, the `act` diagram, a paragraph on
    caught lies, the case files and the validation diagram).
+
+#### Decisions: the game master's console (MCP) (grill-me, 18 Dec)
+
+The plan in 8.4 was written before the engine took every decision: graph nodes were to call
+`set_flag` and `give_item` through MCP, and `secret_guard` was to stop the model's unjustified
+actions. Now the engine alone changes the state, and the model calls no tools. MCP stays as a
+small tool for development and for the W10 row of the bootcamp table (MCP, FastMCP, hooks); the
+player does not need it, and the game loses nothing without it.
+
+1. **A game master's console, for development only.** A FastMCP server outside the game; the
+   turn graph keeps calling the engine directly; the model calls no tools. It is not in the
+   release build: `fastmcp` is a dev dependency, and `hs gm` works only in the repository.
+2. **It works on a saved game.** Every tool takes a `thread_id` from `saves.sqlite`. A write adds
+   a new checkpoint to that thread, so the next turn, or `play-text --continue`, plays on from
+   the change.
+3. **Read tools:** `list_games` (threads: case, turns, over or paused, last saved),
+   `get_case_state` (scene, clock, notebook, flags, trust and pressure, caught lies, ending),
+   `list_unlocked_facts(npc_id)`, `check_evidence(evidence_id)` (held or not, where it lies, its
+   English text), `get_notebook` (the statements with caught lies). Ids and English texts.
+4. **Write tools:** `set_flag` and `give_evidence`, as if Graves had done it: `give_evidence`
+   calls the engine's `collect()` (the notebook, and its `on_collect` effects the first time,
+   wherever Graves is), `set_flag` adds the flag; then `catch_lies` runs. The clock does not
+   move. The plan's `give_item` became `give_evidence`: the engine has no items.
+5. **`secret_guard`,** a pre-hook before every tool: only known ids (a flag some effect of the
+   case sets; evidence of the case not already in the notebook); no writes to a case that is
+   over or a thread paused on a deal or the accusation; no locked secrets: no read tool returns
+   the text of a locked fact or the true solution. A refusal changes nothing and comes back as a
+   tool error with its reason.
+6. **`audit_hook`,** a post-hook: every call, allowed or refused, becomes a `gm_tool` event
+   (tool, arguments, allowed, reason) in `telemetry.sqlite`; nothing with `--no-telemetry`.
+7. **The ledger** is a table `ledger(key PRIMARY KEY, thread_id, tool, result, created_at)` in
+   `saves.sqlite`, next to the checkpoints it guards. The key is
+   `{thread}:{base checkpoint}:{tool}:{target}`: a call repeated against the same checkpoint
+   returns the stored result and writes nothing; once the game has moved on, the same grant is
+   allowed again. Order: ledger, guard, write, ledger, audit.
+8. **`fastmcp` 2.x** (Apache-2.0) over stdio, started with `uv run hs gm`; the hooks are its
+   Middleware (`on_call_tool`); tests go through its in-memory `Client(server)`. Logs go to
+   stderr only, since stdout carries the protocol.
+9. **No `MCPToolProvider`:** the graph does not go through MCP.
+10. **Shown with a project `.mcp.json`** (server `harrow-gm`), so Claude Code or the MCP
+    Inspector connects in one step; a README section; ARCHITECTURE and 8.2, 8.4–8.6 of this
+    roadmap rewritten.
+
+Out of scope for this task: MCP inside the graph, tools for the model, a sandbox game, other
+cheats (clock, trust), `get_dialogue`, an HTTP transport, `--allow-writes`, German texts in the
+console.
+
+#### Acceptance criteria: the game master's console
+
+| # | Criterion | Status |
+|---|---|---|
+| 1 | `hs gm` starts a stdio server; an in-memory client sees 7 tools | ⬜ |
+| 2 | `list_games` shows the threads of a temporary `saves.sqlite` with case, turns, over and paused | ⬜ |
+| 3 | `get_case_state` matches the thread's latest checkpoint | ⬜ |
+| 4 | At the start of Greyhallow no read tool returns the text of any locked fact (every output checked against every locked fact) | ⬜ |
+| 5 | `give_evidence` writes one new checkpoint, applies `on_collect` and catches a lie the evidence breaks; `--continue` plays on with it in the notebook | ⬜ |
+| 6 | `secret_guard` refuses an unknown id, evidence already held, a case that is over and a paused thread; a refusal adds no checkpoint | ⬜ |
+| 7 | A call repeated against the same checkpoint gives the same result and one checkpoint; after the game moves on (evidence put back), the grant works again | ⬜ |
+| 8 | One `gm_tool` event per call, with the reason of a refusal; none with `--no-telemetry` | ⬜ |
+| 9 | `fastmcp` is a dev dependency, in `CREDITS.md`, not in the release build; `.mcp.json` and the docs are in place; ruff, pyright and pytest green, tests offline | ⬜ |
+
+#### Risks: the game master's console
+
+- `fastmcp` 2.x changes its Middleware API and brings many dependencies: pin the version and
+  check the licences of the whole tree before adding it.
+- A checkpoint written outside a graph run (with the wrong node) could send the next turn the
+  wrong way: a test writes, plays a turn and resumes a pause.
+- A game running while the console writes to the same thread: SQLite keeps it whole and the game
+  sees the change on its next turn; the README says to use the console on a stopped game.
+- Anything printed to stdout breaks the stdio protocol.
+- Time: an [S] task; if it slips, cut the demo and the docs, not the tests.
+
+#### Steps: the game master's console
+
+1. ⬜ `uv add --dev fastmcp` after a licence check; the `ledger` table in `harrow.saves`; pure
+   functions for the grants (evidence and flag, then `catch_lies`) and for the guard's checks,
+   with tests.
+2. ⬜ The server with the 5 read tools; the test that no locked fact leaks.
+3. ⬜ The write tools: a new checkpoint in the thread, idempotent through the ledger.
+4. ⬜ `secret_guard` and `audit_hook` as Middleware, the `gm_tool` event, `hs gm`.
+5. ⬜ `.mcp.json`, README, ARCHITECTURE, sections 8.2 and 8.4–8.6 of this roadmap, `CREDITS.md`;
+   the release build leaves the console out.
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 
