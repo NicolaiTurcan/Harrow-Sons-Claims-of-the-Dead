@@ -376,16 +376,19 @@ background). The dialogue box is at the bottom of the screen:
                           │ player's turn             │ reads
                           ▼                           │
    voice/ (whisper) ─► agents/graph.py (LangGraph) ◄──┘
-                          │       │        │
-          ┌───────────────┘       │        └──────────────┐
-          ▼                       ▼                       ▼
-   engine/ (rules,         knowledge/ (Chroma RAG,  mcp_server/ (FastMCP:
-   conditions, clock,      NPC memory)              game state tools)
+                          │       │
+          ┌───────────────┘       │
+          ▼                       ▼
+   engine/ (rules,         knowledge/ (Chroma RAG,
+   conditions, clock,      NPC memory)
    endings; no LLM)               │
           │                       ▼
           │                llm/ (OpenAI-compatible API → Ollama in dev | llama-server in release)
           ▼
    SQLite: checkpoints · events · ledger · memory   ──►  telemetry/ (JSONL + OTel)
+          ▲
+          │ development only, not in the game
+   mcp_server/ (FastMCP, `hs gm`): the game master's console over the saved games
 ```
 
 [ARCHITECTURE.md](ARCHITECTURE.md) draws this with Mermaid diagrams and marks what exists
@@ -413,7 +416,6 @@ apply_rules       Python: time, trust and pressure, flags, the list of unlocked 
                     → still low → the NPC "does not know" (in character)
  → generate_reply   Pydantic: NPCReply{text, emotion}; facts and deals stay with the engine
  → validate_output  facts ⊆ unlocked, language, anachronisms, length, no markdown → ModelRetry (up to 2)
- → game_hooks       pre-hook secret_guard (may forbid give_item/set_flag) + audit_hook
  → [interrupt]      if offers_deal → wait for the player's decision
 ```
 
@@ -424,6 +426,10 @@ and `finalize` asks about a deal; see the decisions in stage 3 and `ARCHITECTURE
 
 Since stage 2 the engine itself decides which fact is revealed (by topic) and the model only
 words it (stage 2, decision 7).
+
+Changed 18 Dec: no `game_hooks` node. The engine alone changes the state and the model calls no
+tools, so there is no action of the model's for a hook to forbid; `secret_guard` and
+`audit_hook` guard the game master's console instead (8.4, 8.5).
 
 ### 8.3 Knowledge and memory
 
@@ -441,14 +447,22 @@ words it (stage 2, decision 7).
   by `npc_id`: an NPC does not know what the player told the others.
 - [C] Tracking the player's lies: an NPC catches the player contradicting what the NPC knows.
 
-### 8.4 MCP server (FastMCP)
+### 8.4 MCP server (FastMCP): the game master's console
 
-Tools: `get_case_state`, `list_unlocked_facts(npc_id)`, `check_evidence(evidence_id)`,
-`set_flag` (guarded by a hook), `give_item(npc_id, item_id)` (idempotent through the ledger),
-`get_notebook`.
-- Graph nodes call them through `MCPToolProvider`; tests use the in-memory transport.
-- An external MCP client can connect to the same server as a **"game master's console"** for
-  debugging and demos.
+Changed 18 Dec (decisions in stage 3): a console for development, not part of the game. The
+graph calls the engine directly and the model calls no tools, so there is no `MCPToolProvider`.
+
+- `uv run hs gm` serves 7 tools over stdio to an MCP client (Claude Code through the project's
+  `.mcp.json`, or the MCP Inspector): `list_games`, `get_case_state`,
+  `list_unlocked_facts(npc_id)`, `check_evidence(evidence_id)`, `get_notebook`, and the writes
+  `give_evidence(evidence_id)` and `set_flag(flag)`. Every tool but `list_games` works on the
+  latest checkpoint of a playthrough (`thread_id`).
+- A write gives Graves what he could have got himself (`harrow.engine.gm`): evidence through
+  `collect`, with its `on_collect` effects the first time, or a flag some effect sets; then the
+  lies it breaks are caught; the clock does not move. It adds a checkpoint, so the game plays on
+  from there. The plan's `give_item` became `give_evidence`: the engine has no items.
+- Tests go through the in-memory `Client(server)`, one through a real `hs gm` over stdio.
+- `fastmcp` is a dev dependency; the release build excludes the console.
 
 ### 8.5 Safety: 4 independent layers
 
@@ -457,14 +471,21 @@ Tools: `get_case_state`, `list_unlocked_facts(npc_id)`, `check_evidence(evidence
 2. **Context authorisation:** only unlocked facts reach the prompt. This gives the 0% leak of
    hard secrets.
 3. **Reply contract:** a Pydantic schema, a validator and `ModelRetry`.
-4. **Game hooks and player confirmation:** `secret_guard` forbids unjustified actions;
-   irreversible actions (the accusation, a deal) need `interrupt()`.
+4. **Player confirmation:** irreversible actions (the accusation, a deal) need `interrupt()`.
+   Changed 18 Dec: `secret_guard` no longer guards the game, where the model calls no tools and
+   the engine alone changes the state. It guards the game master's console (8.4): known ids
+   only, a grant only if the engine would take it, no write to a case that is over or a game
+   waiting on a question, and no answer that holds a locked fact. `audit_hook` records every
+   call of the console as a `gm_tool` event.
 
 ### 8.6 Idempotency
 
-The table `ledger(key PRIMARY KEY, ...)`, with keys such as `{session}:{case}:evidence:{id}` and
-`{session}:{case}:ending`. Evidence is added, an item is given and an ending is recorded exactly
-once, even when a turn is repeated or restored from a checkpoint.
+Changed 18 Dec: the game needs no ledger. A turn is applied once by the graph, and a pause that
+resumes runs the engine again as a pure function of the state, so nothing is applied twice. The
+table `ledger(key PRIMARY KEY, thread_id, tool, result, created_at)` in `saves.sqlite` serves
+the console: the key `{thread}:{base checkpoint}:{tool}:{target}` keeps the first result of a
+grant, so a call repeated right after it returns that result and writes nothing; once the game
+has moved on from that checkpoint, the same grant is allowed again.
 
 ## 9. Case engine and localisation
 
@@ -686,8 +707,8 @@ the `greyhallow_boathouse` entry in `art/manifest.yaml` and delete this note.
 
 - **SQLite tables:** `sessions`, `events` (scene_enter, hotspot_click with x and y,
   evidence_found, dialogue_turn, intent, guard_trigger, validator_retry, deal_decision,
-  accusation, ending), `llm_calls` (node, model, tokens_in, tokens_out, total_ms),
-  `ledger`. NPC memory is in the graph checkpoints (8.3).
+  accusation, ending), `llm_calls` (node, model, tokens_in, tokens_out, total_ms). NPC memory
+  is in the graph checkpoints (8.3); the console's `ledger` is in `saves.sqlite` (8.6).
 - **Traces:** OpenTelemetry, one span per graph node, exported offline to JSONL. `run_id` and
   `thread_id` tie a turn together across an `interrupt`.
 - **Logs:** JSON lines, one record per step, the same format for every kind of tool.
@@ -769,7 +790,8 @@ Technology: pandas → Plotly inside NiceGUI (`ui.plotly`).
 - Content: `validate-case` for every case.
 - Golden paths: a playthrough to every ending.
 - Fuzzer: random playthroughs that look for soft-locks.
-- Integration: the whole graph with an LLM stub and in-memory MCP.
+- Integration: the whole graph with an LLM stub; the game master's console through the
+  in-memory MCP client.
 - Safety: no locked fact in the assembled prompt, for every NPC and every state.
 - [S] **Bot player:** an LLM agent with a ReAct loop and an iteration limit plays through the
   same tools (look, examine, talk, present, accuse). It makes sessions for the dashboard and
@@ -792,7 +814,7 @@ Technology: pandas → Plotly inside NiceGUI (`ui.plotly`).
 | **W7** tool calling, ReAct, iteration limit, JSONL logs | Structured output, the bot player, step-by-step logging |
 | **W8** StateGraph, conditional edges, checkpoints, `interrupt`/`Command`, idempotency, OTel | The turn graph, saves, deals and the accusation, the ledger, traces |
 | **W9** RAG agent, critique and retry, adaptive routing, scoped memory | `route_retrieval`, `critique`, the NPC's in-character "I don't know" after weak retrieval, memory by `npc_id` |
-| **W10** MCP, FastMCP, hooks, Pydantic AI, an offline stack | Game state MCP server, `secret_guard` + `audit_hook`, `NPCReply` + `ModelRetry`, tests with stubs |
+| **W10** MCP, FastMCP, hooks, Pydantic AI, an offline stack | A game master's console over MCP (development only), `secret_guard` + `audit_hook` as FastMCP middleware, `NPCReply` + `ModelRetry`, tests with stubs |
 | **W11D1** orchestrator–worker | `dispatch` → npc / examine / hint / system workers, each with its own `WorkerState` |
 | **W11D2** cost and latency, model tiers | Latency and tokens/s metrics, `high` / `lite` profiles |
 | **W11D3** evals, LLM judge | deepeval: deterministic metrics + a calibrated judge |
@@ -819,7 +841,7 @@ Harrow-Sons-Claims-of-the-Dead/
 │   ├── agents/                         # graph, dispatch, workers/, intent, guards, validators, hooks
 │   ├── knowledge/                      # ingest, retriever, npc_memory
 │   ├── llm/                            # OpenAI-compatible client, profiles, prompts/
-│   ├── mcp_server/                     # FastMCP: game state tools
+│   ├── mcp_server/                     # FastMCP: the game master's console (development only)
 │   ├── voice/                          # recorder, stt
 │   ├── i18n/                           # t(), fallback
 │   ├── ml/                             # training and inference of the intent classifier
@@ -1263,7 +1285,7 @@ German case texts, art for new scenes, hints from the inner voice, NPC schedules
 | [M] | Intent classifier (notebook, baselines, threshold) and a fast path | ✅ 17 Dec, approved by the author: dataset (1032 lines), notebook, `classifiers/intent.json`, `harrow.agents.intent` (classifier + one LLM call for the topic), the graph node `understand`, free lines in `play-text`, `tools/eval_intents.py`; test macro-F1 0.905, classification 165 ms median, the LLM's topic right for 70% of lines with a topic (9B); decisions below |
 | [M] | Telemetry, written with the graph (from stage 5): events in SQLite, an OpenTelemetry span for each graph node, JSONL export | ✅ 17 Dec, approved by the author: `harrow.telemetry` (store, tracing, events, report), `hs telemetry` and its export; first latency numbers in section 2 |
 | [S] | Contradictions in the notebook: a lie the player has evidence against is struck through, with Graves's thought on it (added 17 Dec after the mentor's review of the plot) | ✅ 17 Dec, approved by the author: `Fact.broken_by`, `CaseState.broken`, `harrow.engine.notebook`; 7 lies in both cases with Graves's thoughts, each caught in a golden path and checked by `validate-case`; `play-text` and the `lie_broken` event |
-| [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger. Changed 18 Dec: a game master's console for development only, not in the release build; no `MCPToolProvider` (decisions below) | ⬜ |
+| [S] | MCP server and `MCPToolProvider`, `secret_guard` and `audit_hook` hooks, ledger. Changed 18 Dec: a game master's console for development only, not in the release build; no `MCPToolProvider` (decisions below) | ✅ 18 Dec, approved by the author: `harrow.mcp_server` (7 tools: 5 read, 2 write), `harrow.engine.gm`, `secret_guard` and `audit_hook` as FastMCP middleware, the ledger in `saves.sqlite`, `hs gm` and `.mcp.json`; left out of the release build |
 
 **Result by 26 Dec:** players can talk to NPCs freely without breaking the plot; every turn is
 recorded in the telemetry.
@@ -1827,7 +1849,7 @@ console.
 | 6 | `secret_guard` refuses an unknown id, evidence already held, a case that is over and a paused thread; a refusal adds no checkpoint | ✅ |
 | 7 | A call repeated against the same checkpoint gives the same result and one checkpoint; after the game moves on (evidence put back), the grant works again | ✅ |
 | 8 | One `gm_tool` event per call, with the reason of a refusal; none with `--no-telemetry` | ✅ |
-| 9 | `fastmcp` is a dev dependency, in `CREDITS.md`, not in the release build; `.mcp.json` and the docs are in place; ruff, pyright and pytest green, tests offline | ⬜ |
+| 9 | `fastmcp` is a dev dependency, in `CREDITS.md`, not in the release build; `.mcp.json` and the docs are in place; ruff, pyright and pytest green, tests offline | ✅ |
 
 #### Risks: the game master's console
 
@@ -1872,8 +1894,11 @@ console.
    id and serves stdio without a banner, logs on stderr. 3 more tests (23 in all), one through
    a real `hs gm` over stdio; the hook order, the ledger first and the answer check each
    checked to fail without the fix.
-5. ⬜ `.mcp.json`, README, ARCHITECTURE, sections 8.2 and 8.4–8.6 of this roadmap, `CREDITS.md`;
-   the release build leaves the console out.
+5. ✅ `.mcp.json` (`harrow-gm`: `uv run hs gm`); a README section with the 7 tools; ARCHITECTURE
+   (the console outside the game in the overview, its own section 6 with a diagram, safety
+   layer 4 without tool hooks); sections 8.1, 8.2, 8.4–8.6 and 12.1 of this roadmap, the W10
+   row and the project-table text rewritten; `tools/build_exe.py` excludes
+   `harrow.mcp_server` and `fastmcp` (`CREDITS.md` since step 1).
 
 ### Stage 4 (27 Dec – 3 Jan, vacation): interface and art
 
@@ -2024,7 +2049,7 @@ what exactly the PM meetings expect.
 > Metrics: hard-secret leak 0% by design (unit-tested); soft-leak rate < 5% and false-refusal rate < 10% on adversarial sets; intent macro-F1 ≥ 0.85; lore/character faithfulness ≥ 0.8 (calibrated LLM judge); language adherence ≥ 98% in German; p95 turn latency < 6 s on an RTX 3080; all endings reachable with zero soft-locks; ≥ 3/5 playtesters finish a case.
 
 **APIs, tool servers or services the agent calls**
-> A local OpenAI-compatible model server (Ollama in development, bundled llama.cpp server in release) running Qwen 3.5 9B / 4B and multilingual embeddings; custom FastMCP game-state server (facts, evidence, flags, idempotent item ledger), LangGraph with SQLite checkpointer (save/load, interrupt for player decisions), Chroma, Pydantic AI, whisper.cpp (voice input), OpenTelemetry + in-game Plotly dashboard. No cloud APIs. Assets are pre-generated locally through the ComfyUI API (Z-Image Turbo, FLUX.2 klein 4B, both Apache-2.0).
+> A local OpenAI-compatible model server (Ollama in development, bundled llama.cpp server in release) running Qwen 3.5 9B / 4B and multilingual embeddings; a FastMCP game master's console for development (reads a saved game without its secrets, grants evidence or a flag through an idempotent ledger), LangGraph with SQLite checkpointer (save/load, interrupt for player decisions), Chroma, Pydantic AI, whisper.cpp (voice input), OpenTelemetry + in-game Plotly dashboard. No cloud APIs. Assets are pre-generated locally through the ComfyUI API (Z-Image Turbo, FLUX.2 klein 4B, both Apache-2.0).
 
 **Documents, datasets or APIs it draws knowledge from**
 > Hand-written English lore bible per case (Markdown), NPC character sheets and fact/unlock rules (YAML), per-NPC player memory and decision/event logs (SQLite), labelled eval datasets (intents, attacks, legitimate questions, lore QA, EN/DE), playtest and bot-player sessions.

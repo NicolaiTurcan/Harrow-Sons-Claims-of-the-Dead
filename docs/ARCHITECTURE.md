@@ -43,6 +43,13 @@ flowchart TB
     cases --> engine
     cases --> knowledge
 
+    gm["hs gm: game master's console<br/>MCP over stdio, development only"]
+    client(["MCP client<br/>Claude Code, MCP Inspector"])
+    client --> gm
+    gm -->|"grants"| engine
+    gm -->|"reads a game,<br/>writes a checkpoint"| sqlite
+    gm -->|"gm_tool events"| events
+
 ```
 
 | Package | What it does | Status |
@@ -58,7 +65,7 @@ flowchart TB
 | `harrow.knowledge` | Lore chunks, the Chroma index with the visibility filter, the query rewrite, retrieval metrics | done (stage 3) |
 | `harrow.game`, `harrow.saves` | A game in progress over the graph: turns, questions, save slots, `--continue`, the check of old saves | done (stage 3) |
 | `harrow.telemetry` | A span for each turn, graph node and model request; the events of each turn; `hs telemetry` and its export | done (stage 3) |
-| `mcp_server` | Game-state tools for the graph and a game master's console | stage 3 [S] |
+| `harrow.mcp_server` | The game master's console: an MCP server over the saved games for development, with `secret_guard`, `audit_hook` and the ledger; not in the release build | done (stage 3) |
 
 ## 2. The engine
 
@@ -244,7 +251,44 @@ flowchart LR
   whole before it is shown, so there is no first token to measure.
 - A failed write warns once and the game plays on; tests and `validate-case` record nothing.
 
-## 6. Safety: four independent layers
+## 6. The game master's console (MCP)
+
+The engine alone changes the state and the model calls no tools, so the game has no use for
+MCP. `hs gm` is a tool for development: an MCP client looks into a saved game and changes it
+while testing. `fastmcp` is a dev dependency, and the release build leaves the console out.
+
+```mermaid
+flowchart LR
+    client(["MCP client<br/>Claude Code, MCP Inspector"])
+    subgraph gm["hs gm (FastMCP, stdio)"]
+        audit["audit_hook<br/>a gm_tool event per call"]
+        guard["secret_guard<br/>ledger first, known ids,<br/>the engine's dry run;<br/>no locked fact in an answer"]
+        tools["7 tools<br/>5 read · 2 write"]
+    end
+    saves[("saves.sqlite<br/>checkpoints · ledger")]
+    events[("telemetry.sqlite")]
+
+    client --> audit --> guard --> tools
+    tools -->|"latest checkpoint;<br/>a grant writes the next"| saves
+    audit --> events
+```
+
+- **Reads** take the latest checkpoint of a playthrough and give ids and English texts: the
+  facts an NPC would tell now, the notebook, where a piece of evidence lies. Never a locked fact.
+- **Writes** are the engine's grants (`harrow.engine.gm`): `give_evidence` goes through
+  `collect`, with its `on_collect` effects the first time, `set_flag` adds a flag some effect
+  sets; then the lies they break are caught. The clock does not move. The new state is written
+  as if `finalize` had just run, so a deal the grant opens is asked about.
+- **`secret_guard`** checks before the tool: a grant repeated at once passes to the ledger;
+  then only known ids, and a grant only if the engine would take it, on a case not over and a
+  game waiting on no question. It holds one lock from its check to the end of the write. After
+  a read it withholds any answer that holds the text of a locked fact.
+- **`audit_hook`** sits outside the guard, so refusals are recorded too.
+- **The ledger** in `saves.sqlite` keys a grant by `{thread}:{base checkpoint}:{tool}:{target}`:
+  a call repeated right after it gets the first result and writes nothing; once the game has
+  moved on, the same grant works again.
+
+## 7. Safety: four independent layers
 
 Each layer works even if the one before it fails.
 
@@ -254,7 +298,7 @@ flowchart LR
     l1["1. Input guard<br/>injection rules + classifier,<br/>length limit, PII redacted in logs"]
     l2["2. Context authorisation<br/>only unlocked facts and<br/>visible lore reach the prompt"]
     l3["3. Reply contract<br/>Pydantic schema, validator,<br/>retry"]
-    l4["4. Game hooks<br/>secret_guard; the accusation<br/>and deals need the player's OK"]
+    l4["4. Player confirmation<br/>the accusation and deals<br/>wait for the player's OK"]
     reply["NPC reply"]
 
     line --> l1 --> l2 --> l3 --> l4 --> reply
@@ -265,7 +309,10 @@ get it out. Its parts that exist already: the engine reveals only unlocked facts
 carry a visibility, and `validate-case` fails if a key secret appears in the lore. The rest
 comes in stages 3 and 5; adversarial questions in `evals/datasets/attacks.jsonl` measure it.
 
-## 7. Running offline
+Layer 4 has no tool hooks: the model calls no tools, so there is no action of its own to forbid.
+`secret_guard` guards the game master's console instead (section 6).
+
+## 8. Running offline
 
 ```mermaid
 flowchart LR
@@ -285,7 +332,7 @@ flowchart LR
 - Development uses Ollama behind the same API: changing servers changes a URL, not the code.
 - Thinking mode is off for dialogue; one model is loaded at a time.
 
-## 8. Testing
+## 9. Testing
 
 - pytest, fully offline: the model server, the microphone and whisper are replaced by fakes.
 - Behaviour that matters is tested through public functions: rules, conditions, endings,

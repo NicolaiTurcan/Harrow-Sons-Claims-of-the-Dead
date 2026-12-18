@@ -51,6 +51,9 @@ def build_executable() -> None:
         "--workpath", str(BUILD),
         "--specpath", str(BUILD),
         "--add-data", f"{nicegui_dir}{os.pathsep}nicegui",  # NiceGUI's web files
+        # `hs gm` imports the game master's console, a development tool the game never runs
+        "--exclude-module", "harrow.mcp_server",
+        "--exclude-module", "fastmcp",
         str(ROOT / "tools" / "prototype_exe.py"),
     ]  # fmt: skip
     subprocess.run(command, check=True)  # noqa: S603 - our own interpreter and arguments

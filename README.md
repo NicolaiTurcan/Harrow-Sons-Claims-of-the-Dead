@@ -51,6 +51,10 @@ spoiler-safe.
   game's events (scenes, evidence, lines and replies, intents, guards, lies caught, deals, the
   accusation, the ending) go into `telemetry.sqlite` next to the saves. `hs telemetry` sums it up; nothing is
   ever sent anywhere.
+- **A game master's console (MCP), for development:** `hs gm` serves the saved games to an MCP
+  client such as Claude Code. Five tools read a playthrough, never a locked fact; two give
+  Graves evidence or a flag, as if he had found it. `secret_guard` checks every call and
+  `audit_hook` records it. Not part of the game or its build.
 
 Coming next: the real game screens and art.
 
@@ -149,6 +153,37 @@ that uses every part of the format.
 > **Spoilers.** Each case's `DESIGN.md` holds its whole truth: the timeline, the culprit and
 > how every ending is reached. The NPC files (`npcs/*.yaml`) and the golden paths
 > (`playthroughs/`) give the solution away too. Read none of them if you want to play first.
+
+### Game master's console (MCP)
+
+`hs gm` is an MCP server over the saved games, for testing and demos; the game does not use it
+and the release build leaves it out. The project's `.mcp.json` registers it as `harrow-gm`, so
+Claude Code offers it when opened in this folder (approve it once); the MCP Inspector connects
+with `npx @modelcontextprotocol/inspector uv run hs gm`.
+
+| Tool | What it does |
+|---|---|
+| `list_games` | every saved playthrough: thread, case, turns, over, the question it waits on |
+| `get_case_state` | scene, clock, notebook, flags, trust and pressure, caught lies, the ending |
+| `list_unlocked_facts` | what an NPC would tell now or has told; never a locked fact |
+| `check_evidence` | a piece of evidence: its text, whether Graves has it, where it is found |
+| `get_notebook` | the evidence and the statements, caught lies with Graves's thought |
+| `give_evidence` | put evidence into the notebook, as if Graves had taken it |
+| `set_flag` | set a flag that some effect of the case sets |
+
+Every tool but `list_games` takes the `thread_id` of a playthrough, such as `greyhallow-1`. A
+write adds a checkpoint to the thread, so `hs play-text --continue` plays on from it; the clock
+does not move. `secret_guard` refuses unknown ids, a grant the engine would not take, a case
+that is over and a game waiting on a deal or the accusation, and withholds any answer that
+holds a locked fact. A call repeated right after it gets the first result from the ledger in
+`saves.sqlite` and writes nothing. `audit_hook` records every call as a `gm_tool` event in
+`telemetry.sqlite` (`--no-telemetry`: nothing). Use it on a game that is not running: the game
+sees the change on its next turn.
+
+```bash
+uv run hs gm                                              # cases/ and the saves in your data folder
+uv run hs gm --cases tests/cases --saves my_saves.sqlite  # other cases, another saves file
+```
 
 ### Evals
 

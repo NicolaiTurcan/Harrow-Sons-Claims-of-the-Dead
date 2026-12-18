@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "harrow-gm": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "hs", "gm"]
+    }
+  }
+}
