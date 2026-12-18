@@ -1819,14 +1819,14 @@ console.
 
 | # | Criterion | Status |
 |---|---|---|
-| 1 | `hs gm` starts a stdio server; an in-memory client sees 7 tools | ⬜ |
-| 2 | `list_games` shows the threads of a temporary `saves.sqlite` with case, turns, over and paused | ⬜ |
-| 3 | `get_case_state` matches the thread's latest checkpoint | ⬜ |
-| 4 | At the start of Greyhallow no read tool returns the text of any locked fact (every output checked against every locked fact) | ⬜ |
-| 5 | `give_evidence` writes one new checkpoint, applies `on_collect` and catches a lie the evidence breaks; `--continue` plays on with it in the notebook | ⬜ |
-| 6 | `secret_guard` refuses an unknown id, evidence already held, a case that is over and a paused thread; a refusal adds no checkpoint | ⬜ |
-| 7 | A call repeated against the same checkpoint gives the same result and one checkpoint; after the game moves on (evidence put back), the grant works again | ⬜ |
-| 8 | One `gm_tool` event per call, with the reason of a refusal; none with `--no-telemetry` | ⬜ |
+| 1 | `hs gm` starts a stdio server; an in-memory client sees 7 tools | ✅ |
+| 2 | `list_games` shows the threads of a temporary `saves.sqlite` with case, turns, over and paused | ✅ |
+| 3 | `get_case_state` matches the thread's latest checkpoint | ✅ |
+| 4 | At the start of Greyhallow no read tool returns the text of any locked fact (every output checked against every locked fact) | ✅ |
+| 5 | `give_evidence` writes one new checkpoint, applies `on_collect` and catches a lie the evidence breaks; `--continue` plays on with it in the notebook | ✅ |
+| 6 | `secret_guard` refuses an unknown id, evidence already held, a case that is over and a paused thread; a refusal adds no checkpoint | ✅ |
+| 7 | A call repeated against the same checkpoint gives the same result and one checkpoint; after the game moves on (evidence put back), the grant works again | ✅ |
+| 8 | One `gm_tool` event per call, with the reason of a refusal; none with `--no-telemetry` | ✅ |
 | 9 | `fastmcp` is a dev dependency, in `CREDITS.md`, not in the release build; `.mcp.json` and the docs are in place; ruff, pyright and pytest green, tests offline | ⬜ |
 
 #### Risks: the game master's console
@@ -1854,8 +1854,24 @@ console.
    at the start of Greyhallow and finds no prompt or notebook text of a locked fact (checked to
    fail without the filter). Found for step 5: PyInstaller would follow `hs gm`'s import, so the
    build must exclude `harrow.mcp_server` and `fastmcp`.
-3. ⬜ The write tools: a new checkpoint in the thread, idempotent through the ledger.
-4. ⬜ `secret_guard` and `audit_hook` as Middleware, the `gm_tool` event, `hs gm`.
+3. ✅ The write tools `give_evidence` and `set_flag`: the grant is applied to the latest
+   checkpoint and written as a new one (`as_node="finalize"`, the deal on offer computed
+   again, so a grant that opens a deal makes the game ask about it); one write at a time. A
+   call repeated right after finds its result in the ledger under the parent checkpoint and
+   writes nothing; once the game has moved on, the grant works again. Refused, with no
+   checkpoint: unknown ids, evidence held, a flag set, a case over, a game waiting on a deal
+   or the accusation, an unfinished turn. 9 more tests (20 in all), among them `--continue`
+   playing on from the grant; the ledger and the deal checked to fail without the fix.
+4. ✅ `secret_guard` and `audit_hook` as FastMCP Middleware (`harrow.mcp_server.hooks`; the
+   package split into `console`, `hooks` and `server`). The guard checks known ids, and for a
+   grant asks the ledger first, then the engine (a dry run), holding the write lock to the end
+   of the write; after a read tool it withholds an answer that holds the text of a locked fact.
+   The audit runs outside the guard: one `gm_tool` event per call (tool, arguments, allowed,
+   reason) on the playthrough's thread and turn, in the console's own session `gm`. `hs gm`
+   (`--cases`, `--saves`, `--telemetry`, `--no-telemetry`) loads every case of the folder by
+   id and serves stdio without a banner, logs on stderr. 3 more tests (23 in all), one through
+   a real `hs gm` over stdio; the hook order, the ledger first and the answer check each
+   checked to fail without the fix.
 5. ⬜ `.mcp.json`, README, ARCHITECTURE, sections 8.2 and 8.4–8.6 of this roadmap, `CREDITS.md`;
    the release build leaves the console out.
 

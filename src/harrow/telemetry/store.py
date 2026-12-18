@@ -101,6 +101,7 @@ type EventKind = Literal[
     "accusation",
     "ending",
     "refused",
+    "gm_tool",
 ]
 
 log = logging.getLogger(__name__)

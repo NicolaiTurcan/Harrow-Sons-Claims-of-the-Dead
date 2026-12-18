@@ -4,157 +4,66 @@ A developer, or an MCP client such as Claude Code, looks into a playthrough in `
 while testing. Every tool but `list_games` takes the `thread_id` of a playthrough and reads its
 latest checkpoint. The tools give ids and English texts, and never a locked secret: an NPC's
 facts are listed only once unlocked, the notebook holds only what was told, and the solution of
-the case is never read. The turn graph does not go through this server; the game does not need
-it, and the release build leaves it out.
+the case is never read.
+
+Two tools write: `give_evidence` and `set_flag` give Graves what he could have got himself (see
+`harrow.engine.gm`) and add a checkpoint to the thread, so the game plays on from there. A call
+repeated right after it returns the first result and writes nothing. Use them on a game that is
+not running.
+
+`secret_guard` checks every call before its tool runs, and the answer of every tool that reads;
+`audit_hook` records every call, allowed or refused, in the telemetry (see
+`harrow.mcp_server.hooks`).
+
+The turn graph does not go through this server; the game does not need it, and the release
+build leaves it out.
 """
 
+import asyncio
+import logging
+import sqlite3
 from collections.abc import Mapping
-from dataclasses import dataclass
-from typing import Literal, cast
+from pathlib import Path
 
 from fastmcp import FastMCP
-from fastmcp.exceptions import ToolError
-from langchain_core.runnables import RunnableConfig
-from langgraph.types import StateSnapshot
-from pydantic import BaseModel
+from fastmcp.server.middleware import Middleware
 
-from harrow.agents.graph import TurnGraph, turn_graph
-from harrow.engine.cases.schema import CANONICAL_LANGUAGE, Case
-from harrow.engine.conditions import holds
-from harrow.engine.notebook import statements
-from harrow.engine.state import CaseState
-from harrow.engine.values import Id, clock_from_minutes
-from harrow.game import question, save_problems
-from harrow.saves import Saves
+from harrow.agents.graph import turn_graph
+from harrow.engine.cases.loader import load_case
+from harrow.engine.cases.problems import CaseError
+from harrow.engine.cases.schema import Case
+from harrow.engine.values import Id
+from harrow.mcp_server.console import (
+    Console,
+    EvidenceView,
+    FactView,
+    GameRow,
+    GrantView,
+    NotebookView,
+    StateView,
+    evidence_view,
+    game_row,
+    notebook_view,
+    state_view,
+    unlocked_facts,
+)
+from harrow.mcp_server.hooks import AuditHook, SecretGuard
+from harrow.saves import Saves, open_saves
+from harrow.telemetry.store import TelemetryStore, open_telemetry
 
-type Waiting = Literal["deal", "accusation"]
-
-
-class GameRow(BaseModel):
-    thread_id: str
-    case: Id
-    turn: int
-    over: bool
-    waiting_on: Waiting | None
-    """The question the game waits on before it goes on, if any."""
-    saved_at: str | None
-
-
-class StateView(BaseModel):
-    case: Id
-    scene: Id
-    clock: str
-    notebook: list[Id]
-    flags: list[Id]
-    trust: dict[Id, int]
-    pressure: dict[Id, int]
-    talking_to: Id | None
-    caught_lies: list[Id]
-    accused: Id | None
-    ending: Id | None
-    """The ending reached, once the case is over."""
+log = logging.getLogger(__name__)
 
 
-class FactView(BaseModel):
-    id: Id
-    topic: Id
-    knowledge: str
-    """What the NPC knows, in English, as the model's prompt has it."""
-    told: bool
-    lie: bool
-    caught: bool
-
-
-class EvidenceView(BaseModel):
-    id: Id
-    name: str
-    description: str
-    in_notebook: bool
-    collected: bool
-    """Taken at least once, even if put back since."""
-    found_at: list[str]
-    """`scene/hotspot` for an object, `npc/fact` for testimony."""
-
-
-class EvidenceLine(BaseModel):
-    id: Id
-    name: str
-
-
-class StatementLine(BaseModel):
-    npc: Id
-    fact: Id
-    text: str
-    caught: bool
-    thought: str | None
-    """Graves's thought on a caught lie."""
-
-
-class NotebookView(BaseModel):
-    evidence: list[EvidenceLine]
-    statements: list[StatementLine]
-
-
-@dataclass(frozen=True)
-class SavedGame:
-    thread_id: str
-    case: Case
-    snapshot: StateSnapshot
-
-    @property
-    def state(self) -> CaseState:
-        return CaseState.model_validate(self.snapshot.values["state"])
-
-    @property
-    def waiting_on(self) -> Waiting | None:
-        waiting = question(self.snapshot)
-        return None if waiting is None else waiting["kind"]
-
-    def text(self, key: str) -> str:
-        return self.case.texts[CANONICAL_LANGUAGE].get(key, key)
-
-
-@dataclass(frozen=True)
-class Console:
-    saves: Saves
-    cases: Mapping[Id, Case]
-    graph: TurnGraph
-
-    async def games(self) -> list[SavedGame]:
-        games: list[SavedGame] = []
-        for thread_id, case_id in await self.saves.playthroughs():
-            if case_id in self.cases:
-                snapshot = await self.graph.aget_state(config(thread_id))
-                if snapshot.values:
-                    games.append(SavedGame(thread_id, self.cases[case_id], snapshot))
-        return games
-
-    async def game(self, thread_id: str) -> SavedGame:
-        """The playthrough as of its latest checkpoint; `ToolError` if there is none, or if its
-        case is not here or no longer fits the save."""
-        case_id = dict(await self.saves.playthroughs()).get(thread_id)
-        if case_id is None:
-            raise ToolError(f"no saved game '{thread_id}'; list_games shows them")
-        case = self.cases.get(case_id)
-        if case is None:
-            raise ToolError(f"the case '{case_id}' of '{thread_id}' is not loaded")
-        snapshot = await self.graph.aget_state(config(thread_id))
-        if not snapshot.values:
-            raise ToolError(f"'{thread_id}' has not played a turn yet")
-        problems = save_problems(case, snapshot.values)
-        if problems:
-            raise ToolError(f"'{thread_id}' no longer fits the case: {'; '.join(problems)}")
-        return SavedGame(thread_id, case, snapshot)
-
-
-def config(thread_id: str) -> RunnableConfig:
-    return {"configurable": {"thread_id": thread_id}}
-
-
-def gm_server(saves: Saves, cases: Mapping[Id, Case]) -> FastMCP:
-    """The console over `saves`, for the games of `cases` (by case id)."""
+def gm_server(
+    saves: Saves, cases: Mapping[Id, Case], telemetry: TelemetryStore | None = None
+) -> FastMCP:
+    """The console over `saves`, for the games of `cases` (by case id); with `telemetry`, every
+    call is recorded there."""
     console = Console(saves, cases, turn_graph(saves.checkpointer))
-    server = FastMCP("harrow-gm", instructions=__doc__)
+    hooks: list[Middleware] = [SecretGuard(console)]
+    if telemetry is not None:
+        hooks.insert(0, AuditHook(console, telemetry))
+    server = FastMCP("harrow-gm", instructions=__doc__, middleware=hooks)
 
     @server.tool
     async def list_games() -> list[GameRow]:
@@ -166,7 +75,8 @@ def gm_server(saves: Saves, cases: Mapping[Id, Case]) -> FastMCP:
     async def get_case_state(thread_id: str) -> StateView:
         """Where Graves is, the clock, the notebook, the flags, trust and pressure, the lies he
         caught and the ending, once the case is over."""
-        return state_view(await console.game(thread_id))
+        game = await console.game(thread_id)
+        return state_view(game.case, game.state)
 
     @server.tool
     async def list_unlocked_facts(thread_id: str, npc_id: str) -> list[FactView]:
@@ -183,100 +93,62 @@ def gm_server(saves: Saves, cases: Mapping[Id, Case]) -> FastMCP:
         """Graves's notebook: the evidence in it and what the NPCs told, caught lies marked."""
         return notebook_view(await console.game(thread_id))
 
+    @server.tool
+    async def give_evidence(thread_id: str, evidence_id: str) -> GrantView:
+        """Put evidence into Graves's notebook, as if he had taken it: its effects on taking
+        apply the first time, and a lie it breaks is caught. The clock does not move."""
+        return await console.grant(thread_id, "give_evidence", evidence_id)
+
+    @server.tool
+    async def set_flag(thread_id: str, flag: str) -> GrantView:
+        """Set a flag that some effect of the case sets, as if Graves had done it; a lie it
+        breaks is caught. The clock does not move."""
+        return await console.grant(thread_id, "set_flag", flag)
+
     return server
 
 
-def game_row(game: SavedGame) -> GameRow:
-    values = cast(dict[str, object], game.snapshot.values)
-    turn = values.get("turn")
-    return GameRow(
-        thread_id=game.thread_id,
-        case=game.case.manifest.id,
-        turn=turn if isinstance(turn, int) else 0,
-        over=game.case.is_over(game.state),
-        waiting_on=game.waiting_on,
-        saved_at=game.snapshot.created_at,
-    )
+def run_console(cases_folder: Path, saves: Path, telemetry: Path | None) -> int:
+    """`hs gm`: serve the console over stdio until the client closes it. Stdout carries the
+    protocol, so every message goes to stderr."""
+    logging.basicConfig(level=logging.WARNING)
+    cases = console_cases(cases_folder)
+    if not cases:
+        log.error("No case loads from %s", cases_folder)
+        return 1
+    asyncio.run(serve(cases, saves, telemetry))
+    return 0
 
 
-def state_view(game: SavedGame) -> StateView:
-    case, state = game.case, game.state
-    over = case.is_over(state)
-    return StateView(
-        case=case.manifest.id,
-        scene=state.scene,
-        clock=clock_from_minutes(state.clock),
-        notebook=sorted(state.notebook),
-        flags=sorted(state.flags),
-        trust=dict(state.trust),
-        pressure=dict(state.pressure),
-        talking_to=state.talking_to,
-        caught_lies=sorted(state.broken),
-        accused=state.accused,
-        ending=case.ending(state).id if over else None,
-    )
+def console_cases(folder: Path) -> dict[Id, Case]:
+    """Every case in `folder`, by its id; one that does not load is left out with a warning."""
+    cases: dict[Id, Case] = {}
+    for case_folder in sorted(folder.iterdir()):
+        if not (case_folder / "case.yaml").is_file():
+            continue
+        try:
+            case = load_case(case_folder)
+        except CaseError as exc:
+            log.warning("The case in %s is left out: %s", case_folder, exc)
+            continue
+        cases[case.manifest.id] = case
+    return cases
 
 
-def unlocked_facts(game: SavedGame, npc_id: str) -> list[FactView]:
-    npc = game.case.npcs.get(npc_id)
-    if npc is None:
-        raise ToolError(f"no NPC '{npc_id}' in the case '{game.case.manifest.id}'")
-    state = game.state
-    return [
-        FactView(
-            id=fact.id,
-            topic=fact.topic,
-            knowledge=fact.knowledge,
-            told=fact.id in state.revealed,
-            lie=fact.broken_by is not None,
-            caught=fact.id in state.broken,
-        )
-        for fact in npc.facts
-        if fact.id in state.revealed or holds(fact.unlock, state)
-    ]
+async def serve(cases: Mapping[Id, Case], saves: Path, telemetry: Path | None) -> None:
+    store = None if telemetry is None else open_store(telemetry)
+    try:
+        async with open_saves(saves) as opened:
+            await gm_server(opened, cases, store).run_stdio_async(show_banner=False)
+    finally:
+        if store is not None:
+            store.close()
 
 
-def evidence_view(game: SavedGame, evidence_id: str) -> EvidenceView:
-    case, state = game.case, game.state
-    if evidence_id not in case.evidence:
-        raise ToolError(f"no evidence '{evidence_id}' in the case '{case.manifest.id}'")
-    objects = [
-        f"{scene_id}/{hotspot.id}"
-        for scene_id, scene in case.scenes.items()
-        for hotspot in scene.hotspots
-        if hotspot.evidence == evidence_id
-    ]
-    testimony = [
-        f"{npc_id}/{fact.id}"
-        for npc_id, npc in case.npcs.items()
-        for fact in npc.facts
-        if fact.evidence == evidence_id
-    ]
-    return EvidenceView(
-        id=evidence_id,
-        name=game.text(f"evidence.{evidence_id}.name"),
-        description=game.text(f"evidence.{evidence_id}.description"),
-        in_notebook=evidence_id in state.notebook,
-        collected=evidence_id in state.collected,
-        found_at=objects + testimony,
-    )
-
-
-def notebook_view(game: SavedGame) -> NotebookView:
-    state = game.state
-    return NotebookView(
-        evidence=[
-            EvidenceLine(id=evidence_id, name=game.text(f"evidence.{evidence_id}.name"))
-            for evidence_id in sorted(state.notebook)
-        ],
-        statements=[
-            StatementLine(
-                npc=entry.npc,
-                fact=entry.fact,
-                text=game.text(f"{entry.key}.notebook"),
-                caught=entry.broken,
-                thought=game.text(f"{entry.key}.broken") if entry.broken else None,
-            )
-            for entry in statements(game.case, state)
-        ],
-    )
+def open_store(path: Path) -> TelemetryStore | None:
+    """The telemetry in `path`; None, with a warning, if it cannot be opened."""
+    try:
+        return open_telemetry(path)
+    except (sqlite3.Error, OSError) as exc:
+        log.warning("The console's calls are not recorded: %s", exc)
+        return None

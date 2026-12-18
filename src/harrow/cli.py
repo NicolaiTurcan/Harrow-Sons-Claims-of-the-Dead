@@ -116,6 +116,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="embedding model file for the lore, used with --gguf; default from --profile",
     )
 
+    gm = commands.add_parser(
+        "gm",
+        help="game master's console: an MCP server over the saved games, for development",
+    )
+    gm.add_argument(
+        "--cases", type=Path, default=CASES_DIR, help="folder of case folders; default cases/"
+    )
+    gm.add_argument(
+        "--saves", type=Path, default=SAVES_FILE, help="the saves file; default in your data folder"
+    )
+    gm.add_argument(
+        "--telemetry",
+        type=Path,
+        default=TELEMETRY_FILE,
+        help="where every call is recorded; default the game's telemetry file",
+    )
+    gm.add_argument("--no-telemetry", action="store_true", help="record no calls")
     telemetry = commands.add_parser(
         "telemetry",
         help="summary of the recorded games: latency, model requests, intents, lore, guards",
@@ -204,6 +221,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             saves=args.saves,
             telemetry=None if args.no_telemetry else args.telemetry,
         )
+    if args.command == "gm":
+        # Imported here: the console is for development, and the release build leaves it out.
+        from harrow.mcp_server.server import run_console
+
+        return run_console(args.cases, args.saves, None if args.no_telemetry else args.telemetry)
     if args.command == "telemetry":
         export = args.folder if args.telemetry_action == "export" else None
         return show_telemetry(args.file, args.thread, export=export)
